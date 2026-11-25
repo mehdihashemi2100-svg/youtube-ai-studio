@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YouTube AI Studio HyperFrames smoke test</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071321;color:#f4fbff;font-family:Arial,sans-serif}
+#root{position:relative;width:360px;height:640px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#183653,#071321 70%)}
+.card{position:absolute;left:45px;top:190px;width:270px;height:230px;border-radius:26px;border:3px solid #5de2d0;background:#0d2034;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 45px #5de2d055}
+.chip{width:90px;height:90px;border:3px solid #ffb46e;border-radius:18px;display:grid;place-items:center;color:#ffb46e;font-weight:bold;font-size:20px}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-width="360" data-height="640" data-fps="24" data-duration="2">
+  <section id="scene-01" class="clip" data-start="0" data-duration="2" data-track-index="1">
+    <div id="card" class="card"><div class="chip">CPU</div><h1 id="label">2D RENDER OK</h1></div>
+  </section>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({paused:true});
+tl.fromTo('#card',{opacity:0,y:60,scale:.8},{opacity:1,y:0,scale:1,duration:.7,ease:'power3.out'},0);
+tl.fromTo('#label',{opacity:0},{opacity:1,duration:.4},.65);
+tl.to({}, {duration:.01}, 1.99);
+window.__timelines.main = tl;
+</script>
+</body>
+</html>
