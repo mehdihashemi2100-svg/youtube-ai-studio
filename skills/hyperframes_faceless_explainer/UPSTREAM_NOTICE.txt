@@ -1,0 +1,6 @@
+This application adapter is an original workflow guide inspired by the public HyperFrames repository and its faceless-explainer, hyperframes-animation, and hyperframes-creative skills.
+
+Upstream project: https://github.com/heygen-com/hyperframes
+Pinned runtime target: HyperFrames 0.9.92, Apache-2.0
+The upstream SKILL.md files are not reproduced verbatim here. Follow the upstream repository's LICENSE and NOTICE for any separately obtained upstream files.
+The application does not claim endorsement by HeyGen or the HyperFrames maintainers.

@@ -1,0 +1,29 @@
+مقایسه و انتخاب موتور دوبعدی — YouTube AI Studio 1.2.2
+تاریخ بررسی: 2026-11-24
+
+انتخاب اصلی: HeyGen HyperFrames + GSAP + adapter رسمی‌محور `faceless-explainer`
+- مخزن: https://github.com/heygen-com/hyperframes
+- در نتایج GitHub زمان بررسی حدود 89 هزار ستاره داشت؛ ستاره‌ها نشانه محبوبیت هستند، نه معیار عینی کیفیت خروجی.
+- مجوز HyperFrames: Apache-2.0. GSAP 3.15.1 با Standard no-charge license.
+- خروجی از compositionهای HTML/CSS/SVG و timelineهای GSAP به MP4 با Chromium headless و FFmpeg.
+- مناسب موشن‌گرافیک توضیحی فناوری، تایپوگرافی، نمودار، نقشه و صحنه‌های برداری کنترل‌پذیر.
+- مخزن رسمی مجموعه workflow/skillهایی از جمله `faceless-explainer`, `hyperframes-animation`, `hyperframes-creative` دارد.
+
+ادغام در برنامه
+- `skills/hyperframes_faceless_explainer/` یک adapter محلی original از workflowهای عمومی رسمی است؛ متن upstream verbatim کپی نشده است.
+- فقط در Full 2D Animation وارد prompt مدل محلی می‌شود؛ Documentary از آن مستقل و real-footage-only باقی می‌ماند.
+- خروجی storyboard: heading، narration، visual_summary، 1 تا 3 visual directions.
+- صحنه‌ها می‌توانند timeline، comparison، process_flow یا چیدمان موضوعی مناسب انتخاب کنند.
+- چهار سبک هنری: Sketchbook، Clean Editorial، Cinematic و Technical Blueprint.
+- runtime در Windows build برای Node private، HyperFrames، GSAP، Chromium و FFmpeg آماده‌سازی می‌شود؛ GSAP محلی است و CDN لازم نیست.
+
+جایگزین‌های ارزیابی‌شده
+- Motion Canvas (MIT): مناسب موشن‌گرافیک برنامه‌نویسی‌شده و انیمیشن آموزشی صحنه‌به‌صحنه؛ نیازمند توسعه backend و authoring اختصاصی بیشتر.
+- Manim (MIT): بسیار مناسب ریاضی، فرمول، هندسه و نمایش علمی؛ برای تمام انواع ویدئوی فناوری محدودتر از یک سیستم HTML/SVG/GSAP عمومی.
+- Remotion: موتور ویدئوی React قدرتمند؛ محدودیت‌های مجوز/استفاده تجاری و هزینه‌های شرکتی باید برای هر deployment جداگانه بررسی شود.
+- Cavalry: نرم‌افزار حرفه‌ای طراحی موشن برای هنرمند؛ بسته‌بندی و headless automation داخل یک اپ محلی پیچیده‌تر است.
+- Claude Animation Skill: دستورالعمل/Skill است، نه به‌تنهایی موتور رندر مستقل.
+
+محدودیت اجرایی مهم
+- نصب npm در محیط فعلی با `EAI_AGAIN registry.npmjs.org` شکست خورد؛ بنابراین HyperFrames runtime و Chromium در این محیط نصب نشده و رندر واقعی upstream اجرا نشده است.
+- نسخه و checksum در Windows build pin شده‌اند، اما فقط Windows CI موفق می‌تواند نصب و رندر موتور را تأیید کند.

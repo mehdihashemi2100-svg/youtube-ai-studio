@@ -1,0 +1,11 @@
+{
+  "name": "youtube-ai-studio-hyperframes-runtime",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pinned local renderer runtime for YouTube AI Studio 2D animation mode",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "hyperframes": "0.9.92",
+    "gsap": "3.15.1"
+  }
+}

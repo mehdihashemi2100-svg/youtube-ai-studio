@@ -1,0 +1,41 @@
+تحویل پروژه — YouTube AI Studio 1.2.4
+
+هدف
+تکمیل Windows x64 installer واقعی برای کاربر نهایی؛ کاربر نباید CMD یا Python/Node سیستم را نصب یا اجرا کند.
+
+تصمیم‌های غیرقابل تغییر
+- سه‌بعدی کاملاً حذف است.
+- Documentary فقط فوتیج واقعی دارد؛ حداقل دو فایل ویدیویی مستقل باید واقعاً در خروجی مصرف شوند.
+- Full 2D فقط با انتخاب صریح کاربر و به‌صورت mode جدا؛ هیچ انیمیشنی به مستند عادی تزریق نشود.
+- HyperFrames 0.9.92 + GSAP 3.15.1 + Node 24.22.3 portable؛ Pillow/FFmpeg fallback حفظ شود.
+- Ollama/Qwen از داخل GUI آماده شود و نصب موجود و مدل‌های موجود reuse شوند.
+- Piper voice مدل کاربر پس از Setup است، نه جزء اجباری Setup. مقصد: `%LOCALAPPDATA%\\YouTube AI Studio\\voices`.
+
+اصلاحات 1.2.4
+1. prepare_bundled_voice.py دیگر در BUILD_WINDOWS_APP.ps1 فراخوانی نمی‌شود. مدل را CI فقط بعد از ساخت Setup برای smoke test واقعی دانلود می‌کند؛ این مدل وارد Setup نمی‌شود.
+2. YouTubeAIStudio.spec فقط README داخل voices را بسته‌بندی می‌کند و وزن ONNX را وارد نمی‌کند. PiperWorker همچنان به‌صورت جدا ساخته و در اپ قرار می‌گیرد.
+3. UI دکمه Open voice folder دارد. کپی دستی باید هر دو فایل `en_US-ljspeech-medium.onnx` و `en_US-ljspeech-medium.onnx.json` را شامل شود؛ MODEL_CARD برای ثبت منبع و مجوز حفظ شود. GUI downloader موجود نیز همچنان راهکار پیشنهادی است.
+4. Whisper در حالت frozen اگر `assets/whisper_tiny_en/model.bin` وجود نداشته باشد، خطای روشن repair/reinstall می‌دهد؛ fallback به دانلود `tiny.en` فقط در Developer/source mode مجاز است.
+5. huggingface-hub صریحاً در requirements قرار گرفت.
+6. prepare_hyperframes_runtime.ps1 از Gyan FFmpeg 9.1 essentials zip استفاده می‌کند؛ SHA-256 رسمی archive به‌صورت ثابت در سورس pin شده و هر دو ffmpeg.exe و ffprobe.exe استخراج می‌شوند. خروجی مجوز و build configuration خود FFmpeg و notices نیز در runtime حفظ و توسط build بررسی می‌شوند.
+7. Build و GitHub Actions `doctor --json` را parse می‌کنند و Node/FFmpeg/FFprobe/Chrome را check می‌کنند؛ به exit code صفر doctor اکتفا نمی‌شود.
+8. hyperframes_engine.py مسیر ffmpeg/ffprobe را با HYPERFRAMES_FFMPEG_PATH و HYPERFRAMES_FFPROBE_PATH به subprocess می‌دهد، چون HyperFrames در auto-discovery مسیرهای داخل project را نادیده می‌گیرد.
+9. INSTALL_WINDOWS.bat فقط ابزار توسعه است و پیام انتهایی‌اش دیگر کاربر نهایی را به چند BAT پس از نصب ارجاع نمی‌دهد.
+
+آزمون‌های Linux اجراشده
+- 164 تست واحد/GUI glue/standalone 2D PASS.
+- 5 تست رندر مستند FFmpeg PASS.
+- py_compile برای 49 فایل Python PASS.
+- مجموع 169 PASS.
+
+کارهای لازم برای پذیرش واقعی
+- اجرای `.github/workflows/windows-build.yml` روی windows-2022 با اینترنت.
+- بررسی اینکه نسخه دقیق npm HyperFrames pin شده با `0.9.92` نصب می‌شود؛ browser ensure و doctor --json و render smoke قبل و بعد PyInstaller باید موفق شوند.
+- بررسی FFmpeg 9.1/FFprobe 9.1 در doctor و رندر واقعی.
+- CI مدل Piper را بعد از ساخت Setup فقط برای تولید WAV آزمایشی دریافت می‌کند؛ بررسی شود وزن صدا در dist/Setup نیست.
+- اجرای Whisper tiny.en واقعی و بررسی word timestamps از WAV تولیدشده.
+- Silent install، اجرای GUI، میانبر Desktop، uninstall و حذف فایل‌ها.
+- artifact Setup.exe + BUILD_MANIFEST.txt + SHA256 باید از همان اجرای موفق CI دانلود شود.
+
+هشدار
+این محیط Linux است و PowerShell/Windows/Inno Setup را اجرا نکرده است. DNS/npm/Hugging Face از این محیط در دسترس نیست. نسخه 1.2.4 سورس RC اصلاح‌شده است، نه Windows installer نهایی. نباید ادعا شود Setup.exe ساخته یا تست شده مگر artifact واقعی از Windows workflow موجود باشد.

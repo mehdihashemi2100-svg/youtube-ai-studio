@@ -1,0 +1,566 @@
+{
+  "version": "1.0",
+  "description": "Editable English technology pronunciation glossary. Spoken forms are used only for TTS; captions and on-screen text keep original spelling.",
+  "entries": {
+    "AI": {
+      "spoken": "A I",
+      "type": "acronym"
+    },
+    "A.I.": {
+      "spoken": "A I",
+      "type": "acronym"
+    },
+    "API": {
+      "spoken": "A P I",
+      "type": "acronym"
+    },
+    "SDK": {
+      "spoken": "S D K",
+      "type": "acronym"
+    },
+    "CLI": {
+      "spoken": "C L I",
+      "type": "acronym"
+    },
+    "UI": {
+      "spoken": "U I",
+      "type": "acronym"
+    },
+    "UX": {
+      "spoken": "U X",
+      "type": "acronym"
+    },
+    "GPU": {
+      "spoken": "G P U",
+      "type": "acronym"
+    },
+    "CPU": {
+      "spoken": "C P U",
+      "type": "acronym"
+    },
+    "TPU": {
+      "spoken": "T P U",
+      "type": "acronym"
+    },
+    "NPU": {
+      "spoken": "N P U",
+      "type": "acronym"
+    },
+    "DPU": {
+      "spoken": "D P U",
+      "type": "acronym"
+    },
+    "FPGA": {
+      "spoken": "F P G A",
+      "type": "acronym"
+    },
+    "ASIC": {
+      "spoken": "A S I C",
+      "type": "acronym"
+    },
+    "SoC": {
+      "spoken": "S O C",
+      "type": "acronym"
+    },
+    "RAM": {
+      "spoken": "ram",
+      "type": "term"
+    },
+    "ROM": {
+      "spoken": "rom",
+      "type": "term"
+    },
+    "SSD": {
+      "spoken": "S S D",
+      "type": "acronym"
+    },
+    "HDD": {
+      "spoken": "H D D",
+      "type": "acronym"
+    },
+    "NVMe": {
+      "spoken": "N V M E",
+      "type": "acronym"
+    },
+    "PCIe": {
+      "spoken": "P C I express",
+      "type": "term"
+    },
+    "USB": {
+      "spoken": "U S B",
+      "type": "acronym"
+    },
+    "HDMI": {
+      "spoken": "H D M I",
+      "type": "acronym"
+    },
+    "BIOS": {
+      "spoken": "BY oss",
+      "type": "term"
+    },
+    "UEFI": {
+      "spoken": "U E F I",
+      "type": "acronym"
+    },
+    "FPS": {
+      "spoken": "F P S",
+      "type": "acronym"
+    },
+    "HDR": {
+      "spoken": "H D R",
+      "type": "acronym"
+    },
+    "OLED": {
+      "spoken": "O led",
+      "type": "term"
+    },
+    "QLED": {
+      "spoken": "Q led",
+      "type": "term"
+    },
+    "LCD": {
+      "spoken": "L C D",
+      "type": "acronym"
+    },
+    "LED": {
+      "spoken": "L E D",
+      "type": "acronym"
+    },
+    "Wi-Fi": {
+      "spoken": "why fie",
+      "type": "term"
+    },
+    "WiFi": {
+      "spoken": "why fie",
+      "type": "term"
+    },
+    "Bluetooth": {
+      "spoken": "blue tooth",
+      "type": "term"
+    },
+    "Ethernet": {
+      "spoken": "EE thur net",
+      "type": "term"
+    },
+    "NFC": {
+      "spoken": "N F C",
+      "type": "acronym"
+    },
+    "IoT": {
+      "spoken": "I O T",
+      "type": "acronym"
+    },
+    "AR": {
+      "spoken": "A R",
+      "type": "acronym"
+    },
+    "VR": {
+      "spoken": "V R",
+      "type": "acronym"
+    },
+    "XR": {
+      "spoken": "X R",
+      "type": "acronym"
+    },
+    "MR": {
+      "spoken": "M R",
+      "type": "acronym"
+    },
+    "LLM": {
+      "spoken": "L L M",
+      "type": "acronym"
+    },
+    "GPT": {
+      "spoken": "G P T",
+      "type": "acronym"
+    },
+    "ChatGPT": {
+      "spoken": "chat G P T",
+      "type": "brand"
+    },
+    "OpenAI": {
+      "spoken": "open A I",
+      "type": "brand"
+    },
+    "NVIDIA": {
+      "spoken": "en VID ee uh",
+      "type": "brand"
+    },
+    "GeForce": {
+      "spoken": "jee force",
+      "type": "brand"
+    },
+    "CUDA": {
+      "spoken": "KOO duh",
+      "type": "brand"
+    },
+    "DLSS": {
+      "spoken": "D L S S",
+      "type": "acronym"
+    },
+    "RTX": {
+      "spoken": "R T X",
+      "type": "brand"
+    },
+    "AMD": {
+      "spoken": "A M D",
+      "type": "brand"
+    },
+    "Intel": {
+      "spoken": "IN tell",
+      "type": "brand"
+    },
+    "Qualcomm": {
+      "spoken": "KWAHL kom",
+      "type": "brand"
+    },
+    "MediaTek": {
+      "spoken": "media tek",
+      "type": "brand"
+    },
+    "Ryzen": {
+      "spoken": "RYE zen",
+      "type": "brand"
+    },
+    "Threadripper": {
+      "spoken": "thread ripper",
+      "type": "brand"
+    },
+    "EPYC": {
+      "spoken": "EP ic",
+      "type": "brand"
+    },
+    "Xeon": {
+      "spoken": "ZEE on",
+      "type": "brand"
+    },
+    "Snapdragon": {
+      "spoken": "snap dragon",
+      "type": "brand"
+    },
+    "Exynos": {
+      "spoken": "X eye noss",
+      "type": "brand"
+    },
+    "TSMC": {
+      "spoken": "T S M C",
+      "type": "brand"
+    },
+    "ASML": {
+      "spoken": "A S M L",
+      "type": "brand"
+    },
+    "ARM": {
+      "spoken": "arm",
+      "type": "brand"
+    },
+    "Apple Silicon": {
+      "spoken": "Apple Silicon",
+      "type": "brand"
+    },
+    "MacBook": {
+      "spoken": "Mac book",
+      "type": "brand"
+    },
+    "iPhone": {
+      "spoken": "eye phone",
+      "type": "brand"
+    },
+    "iPad": {
+      "spoken": "eye pad",
+      "type": "brand"
+    },
+    "Samsung": {
+      "spoken": "SAM sung",
+      "type": "brand"
+    },
+    "Xiaomi": {
+      "spoken": "shao mee",
+      "type": "brand"
+    },
+    "Huawei": {
+      "spoken": "wah way",
+      "type": "brand"
+    },
+    "Lenovo": {
+      "spoken": "luh NOH voh",
+      "type": "brand"
+    },
+    "ASUS": {
+      "spoken": "AY soos",
+      "type": "brand"
+    },
+    "Acer": {
+      "spoken": "AY ser",
+      "type": "brand"
+    },
+    "Sony": {
+      "spoken": "SOH nee",
+      "type": "brand"
+    },
+    "Anthropic": {
+      "spoken": "an THROP ik",
+      "type": "brand"
+    },
+    "Claude": {
+      "spoken": "clawed",
+      "type": "brand"
+    },
+    "Gemini": {
+      "spoken": "JEM uh nye",
+      "type": "brand"
+    },
+    "DeepMind": {
+      "spoken": "deep mind",
+      "type": "brand"
+    },
+    "Sora": {
+      "spoken": "SOR uh",
+      "type": "brand"
+    },
+    "DALL-E": {
+      "spoken": "Dolly",
+      "type": "brand"
+    },
+    "Llama": {
+      "spoken": "YAH mah",
+      "type": "brand"
+    },
+    "Qwen": {
+      "spoken": "choo en",
+      "type": "brand"
+    },
+    "Mistral": {
+      "spoken": "MIS trahl",
+      "type": "brand"
+    },
+    "Perplexity": {
+      "spoken": "per plex ity",
+      "type": "brand"
+    },
+    "Midjourney": {
+      "spoken": "mid journey",
+      "type": "brand"
+    },
+    "Runway": {
+      "spoken": "runway",
+      "type": "brand"
+    },
+    "TensorFlow": {
+      "spoken": "tensor flow",
+      "type": "software"
+    },
+    "PyTorch": {
+      "spoken": "pie torch",
+      "type": "software"
+    },
+    "ROCm": {
+      "spoken": "rock em",
+      "type": "software"
+    },
+    "ONNX": {
+      "spoken": "ON ex",
+      "type": "software"
+    },
+    "Kubernetes": {
+      "spoken": "koo ber NET ees",
+      "type": "software"
+    },
+    "Docker": {
+      "spoken": "dock er",
+      "type": "software"
+    },
+    "GitHub": {
+      "spoken": "git hub",
+      "type": "software"
+    },
+    "GitLab": {
+      "spoken": "git lab",
+      "type": "software"
+    },
+    "Linux": {
+      "spoken": "LIN uks",
+      "type": "software"
+    },
+    "Ubuntu": {
+      "spoken": "oo BOON too",
+      "type": "software"
+    },
+    "Debian": {
+      "spoken": "DEB ee an",
+      "type": "software"
+    },
+    "macOS": {
+      "spoken": "mack O S",
+      "type": "software"
+    },
+    "iOS": {
+      "spoken": "eye O S",
+      "type": "software"
+    },
+    "Android": {
+      "spoken": "AN droid",
+      "type": "software"
+    },
+    "Chrome": {
+      "spoken": "krome",
+      "type": "software"
+    },
+    "Firefox": {
+      "spoken": "FIRE fox",
+      "type": "software"
+    },
+    "AWS": {
+      "spoken": "A W S",
+      "type": "brand"
+    },
+    "Azure": {
+      "spoken": "AZH er",
+      "type": "brand"
+    },
+    "GCP": {
+      "spoken": "G C P",
+      "type": "acronym"
+    },
+    "HTTP": {
+      "spoken": "H T T P",
+      "type": "acronym"
+    },
+    "HTTPS": {
+      "spoken": "H T T P S",
+      "type": "acronym"
+    },
+    "URL": {
+      "spoken": "U R L",
+      "type": "acronym"
+    },
+    "DNS": {
+      "spoken": "D N S",
+      "type": "acronym"
+    },
+    "VPN": {
+      "spoken": "V P N",
+      "type": "acronym"
+    },
+    "SSH": {
+      "spoken": "S S H",
+      "type": "acronym"
+    },
+    "TCP": {
+      "spoken": "T C P",
+      "type": "acronym"
+    },
+    "UDP": {
+      "spoken": "U D P",
+      "type": "acronym"
+    },
+    "IP": {
+      "spoken": "I P",
+      "type": "acronym"
+    },
+    "MCP": {
+      "spoken": "M C P",
+      "type": "acronym"
+    },
+    "RAG": {
+      "spoken": "rag",
+      "type": "acronym"
+    },
+    "LoRA": {
+      "spoken": "LOR uh",
+      "type": "term"
+    },
+    "Hugging Face": {
+      "spoken": "hugging face",
+      "type": "brand"
+    },
+    "Stable Diffusion": {
+      "spoken": "stable diffusion",
+      "type": "software"
+    },
+    "ComfyUI": {
+      "spoken": "comfy U I",
+      "type": "software"
+    },
+    "MHz": {
+      "spoken": "megahertz",
+      "type": "unit"
+    },
+    "GHz": {
+      "spoken": "gigahertz",
+      "type": "unit"
+    },
+    "TB": {
+      "spoken": "terabytes",
+      "type": "unit"
+    },
+    "GB": {
+      "spoken": "gigabytes",
+      "type": "unit"
+    },
+    "MB": {
+      "spoken": "megabytes",
+      "type": "unit"
+    },
+    "4K": {
+      "spoken": "four K",
+      "type": "format"
+    },
+    "8K": {
+      "spoken": "eight K",
+      "type": "format"
+    },
+    "5G": {
+      "spoken": "five G",
+      "type": "format"
+    },
+    "6G": {
+      "spoken": "six G",
+      "type": "format"
+    },
+    "2FA": {
+      "spoken": "two factor authentication",
+      "type": "term"
+    },
+    "Wi-Fi 6": {
+      "spoken": "why fie six",
+      "type": "term"
+    },
+    "Wi-Fi 7": {
+      "spoken": "why fie seven",
+      "type": "term"
+    },
+    "Blackwell": {
+      "spoken": "black well",
+      "type": "brand"
+    },
+    "Hopper": {
+      "spoken": "HOP er",
+      "type": "brand"
+    },
+    "Ada Lovelace": {
+      "spoken": "Ada Lovelace",
+      "type": "name"
+    },
+    "Grace Hopper": {
+      "spoken": "Grace Hopper",
+      "type": "name"
+    },
+    "Tim Cook": {
+      "spoken": "Tim Cook",
+      "type": "name"
+    },
+    "Jensen Huang": {
+      "spoken": "Jensen Huang",
+      "type": "name"
+    },
+    "Sam Altman": {
+      "spoken": "Sam Altman",
+      "type": "name"
+    },
+    "Elon Musk": {
+      "spoken": "Elon Musk",
+      "type": "name"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+گزارش آزمون — YouTube AI Studio 1.2.4
+تاریخ: 25 نوامبر 2026
+محیط: Linux x64؛ FFmpeg موجود در محیط؛ Windows/PowerShell و HyperFrames upstream به‌علت محدودیت شبکه/سیستم اجرا نشدند.
+
+نتایج:
+- 165 تست واحد و standalone 2D: PASS، صفر شکست و صفر خطا.
+- 5 تست رندر مستند با FFmpeg: PASS، هر تست در اجرای جداگانه.
+- 49 فایل Python (فایل‌های اصلی و tests) با py_compile: PASS.
+- مجموع تست‌های یکتا: 170 PASS.
+
+گروه اصلاحات 1.2.4 که با تست سورس پوشش داده شدند:
+- Piper voice بعد از نصب: تست دانلود GUI، حفظ Model Card و manifest hash، مسیر نصب و نیاز به ONNX + JSON.
+- Whisper: بررسی checksum به‌صورت streaming و fail-closed در برنامه frozen در صورت نبود مدل محلی.
+- HyperFrames: استفاده از ffmpeg/ffprobe خصوصی با مسیر صریح؛ نسخه و workflow doctor --json در تست‌های static بررسی شدند.
+- Setup: مدل صدا به شکل پیش‌فرض در PyInstaller بسته‌بندی نمی‌شود؛ راهنمای نصب دستی و دکمه بازکردن پوشه وجود دارد.
+- نصب‌کنندهٔ source/developer دیگر کاربر نهایی را به اجرای چند BAT پس از نصب هدایت نمی‌کند.
+
+محدودیت‌های تأیید:
+- py_compile و 165 تست واحد/2D در Linux اجرا شدند.
+- پنج تست رندر FFmpeg واقعی با ابزار موجود در Linux موفق شدند.
+- PowerShell، Node/npm، Chromium، PyInstaller Windows و Inno Setup در این محیط اجرا نشدند.
+- مدل واقعی Piper و Whisper در این محیط دریافت و آزمون end-to-end نشدند.
+- بنابراین این گزارش تأیید Windows Setup.exe یا رندر upstream HyperFrames نیست.

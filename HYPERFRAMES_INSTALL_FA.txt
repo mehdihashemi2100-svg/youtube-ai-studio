@@ -1,0 +1,43 @@
+راهنمای نصب HyperFrames در YouTube AI Studio
+
+کاربر نهایی لازم نیست HyperFrames، Node.js، Chromium یا FFmpeg را جداگانه نصب کند. هدف نسخهٔ نهایی این است که تمام این اجزا به‌صورت private داخل پوشهٔ برنامه قرار بگیرند و از طریق یک فایل Setup نصب شوند.
+
+روش نصب در فرایند ساخت Windows
+1. اسکریپت prepare_hyperframes_runtime.ps1 نسخهٔ رسمی portable از Node.js 24.22.3 x64 را از nodejs.org دریافت و SHA-256 آن را با SHASUMS رسمی تطبیق می‌دهد. Node به‌صورت سراسری روی ویندوز نصب نمی‌شود.
+2. npm با Node خصوصی اجرا می‌شود و HyperFrames نسخهٔ دقیق 0.9.92 و GSAP نسخهٔ 3.15.1 را از registry رسمی npm در پوشهٔ runtime نرم‌افزار نصب می‌کند.
+3. فرمان رسمی `hyperframes browser ensure` مرورگر Chromium headless سازگار با همان نسخه را در cache خصوصی runtime آماده می‌کند.
+4. FFmpeg، فایل‌های مجوز وابستگی‌ها و manifestهای نسخه/hash در runtime نگهداری می‌شوند.
+5. قبل از PyInstaller، فرمان‌های lint، doctor و render روی fixture آزمایشی اجرا می‌شوند. بعد از PyInstaller نیز render واقعی دوباره از runtime بسته‌بندی‌شده اجرا می‌شود.
+6. فقط در صورت موفقیت مراحل فوق، Piper/Whisper smoke tests، ساخت Inno Setup و تست نصب/اجرا/حذف، artifact نهایی Setup منتشر می‌شود.
+
+کاربر نهایی چه می‌کند؟
+- فقط فایل Setup را اجرا می‌کند؛ Node.js یا HyperFrames را دستی نصب نمی‌کند و نیازی به CMD ندارد.
+- پس از آنکه runtime در Setup قرار گرفت، رندر دوبعدی محلی به اینترنت/CDN احتیاج ندارد.
+- خودِ فرایند ساخت Setup به اینترنت نیاز دارد تا Node، بسته‌های npm، Chromium و مدل‌ها را دریافت کند.
+
+خطای مشاهده‌شده در محیط ساخت فعلی
+دستور بررسی npm برای hyperframes@0.9.92 این خطا را بازگرداند:
+`npm error code EAI_AGAIN`
+`npm error syscall getaddrinfo`
+`request to https://registry.npmjs.org/hyperframes failed`
+`reason: getaddrinfo EAI_AGAIN registry.npmjs.org`
+
+این خطای DNS/شبکه است؛ یعنی محیط ساخت نتوانست نام registry.npmjs.org را به IP تبدیل کند. این خطا به کارت گرافیک، Windows کاربر یا منطق انیمیشن نسبت داده نمی‌شود. اسکریپت build اکنون retry و timeout دارد، اما اگر DNS در Windows runner هم مسدود باشد، build عمداً متوقف می‌شود و Setup ناقص تحویل نمی‌دهد. از mirror ناشناس استفاده نمی‌شود.
+
+توسل به مهندسی معکوس لازم نیست: HyperFrames نرم‌افزار متن‌باز با مجوز Apache-2.0 است؛ استفاده از بستهٔ رسمی و حفظ NOTICE/LICENSE از کپی غیررسمی مطمئن‌تر است. برنامه یک adapter اختصاصی برای تولید composition دارد و از CLI/engine رسمی برای رندر استفاده می‌کند.
+
+تست دستی فقط برای توسعه‌دهنده (نه کاربر عادی)
+پیش‌نیازها: Node.js 22+ و FFmpeg. دستورهای رسمی:
+`npm install -g hyperframes`
+`hyperframes browser ensure`
+`hyperframes doctor`
+در پوشهٔ پروژه: `hyperframes lint` سپس `hyperframes render --output output.mp4 --fps 24 --quality standard`.
+
+منابع رسمی
+- https://github.com/heygen-com/hyperframes
+- https://www.npmjs.com/package/hyperframes
+- https://hyperframes.app/docs/5-packages/cli
+- https://hyperframes.app/docs/1-startup/2-quickstart
+
+وضعیت این نسخه
+HyperFrames 0.9.92 به‌صورت دقیق pin شده و build script/workflow آمادهٔ دریافت و تست آن است؛ اما در محیط Linux فعلی، نصب npm به‌دلیل EAI_AGAIN انجام نشد. بنابراین render smoke با runtime واقعی هنوز PASS نشده و نسخهٔ فعلی Setup نهایی Windows نیست.

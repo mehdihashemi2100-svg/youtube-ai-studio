@@ -1,0 +1,112 @@
+راهنمای منابع فیلم واقعی — نسخه 0.8 — به‌روزرسانی 18 نوامبر 2026
+
+هدف این فهرست، پوشش دادن مهم‌ترین آرشیوهای عمومی، دولتی و استوک دارای فیلم‌های قابل استفاده است. هیچ فهرستی نمی‌تواند «تمام اینترنت» را پوشش دهد؛ سایت‌های جدید، مجوزهای متفاوت و آرشیوهای منطقه‌ای دائماً اضافه می‌شوند. برنامه فقط از API یا مخزنی به‌صورت خودکار دانلود می‌کند که مسیر دسترسی و مجوز عمومی آن قابل تشخیص باشد.
+
+A) منابع متصل به جست‌وجوی خودکار برنامه
+
+1) Pixabay — https://pixabay.com/videos/ | API: https://pixabay.com/api/docs/
+مجوز Pixabay Content License استفاده رایگان و تجاری و ویرایش را در چارچوب شروط خود مجاز می‌کند. API key لازم دارد و سهمیه پیش‌فرض 100 درخواست در 60 ثانیه است. مستندات API می‌گوید نتایج جست‌وجو 24 ساعت cache شود و دانلود سیستماتیک/انبوه انجام نشود. برنامه تعداد محدودی نتیجه مرتبط را برای هر صحنه بررسی می‌کند؛ نه کل سایت را دانلود می‌کند.
+
+2) Wikimedia Commons — https://commons.wikimedia.org/
+API عمومی بدون کلید. هر فایل مجوز جداگانه دارد. برنامه فقط Public Domain/PDM، CC0 و CC BY استاندارد را می‌پذیرد. CC BY در توضیحات خروجی اعتباردهی می‌شود. CC BY-SA، NC، ND و مجوزهای مبهم رد می‌شوند.
+
+3) DVIDS — https://www.dvidshub.net/ | API: https://api.dvidshub.net/docs
+آرشیو رسانه‌های وزارت دفاع آمریکا و سازمان‌های همکار. API key رایگان پس از ثبت‌نام لازم دارد. شرایط API استفاده تجاری از رسانه‌های قابل دسترسی از طریق API را رایگان اعلام می‌کند. موارد دارای توضیح محدودیت، محتوای شخص ثالث، اشخاص/علائم و هر استثنا باید در صفحه اصلی asset بررسی شوند.
+
+4) Pexels — https://www.pexels.com/videos/ | API: https://www.pexels.com/api/
+مجوز Pexels استفاده تجاری و ویرایش را با محدودیت‌های مشخص مجاز می‌کند. فقط در صورت داشتن کلید API معتبر فعالش کن؛ وضعیت صدور کلید و سهمیه را در مستندات رسمی همان روز بررسی کن.
+
+5) NASA Image and Video Library — https://images.nasa.gov/ | API عمومی: https://images.nasa.gov/docs/images.nasa.gov_api_docs.pdf
+برای فضا، پرتاب، مأموریت‌ها، زمین و تاریخ ناسا. از v0.8 به‌صورت خودکار جست‌وجو می‌شود (در حداکثر حدود 12 صحنه هر پروژه) و فایل‌های ویدئویی مستقیم را پیدا می‌کند. نشانگرهای آشکار محتوای دارای copyright شخص ثالث فیلتر می‌شوند؛ با این حال صفحه اصلی هر آیتم باید بررسی شود، چون metadata کامل حقوقی نیست.
+
+6) Library of Congress Film & Video — https://www.loc.gov/film-and-videos/ | API: https://www.loc.gov/apis/json-and-yaml/
+از v0.8 به‌صورت خودکار جست‌وجو می‌شود (در حداکثر حدود 12 صحنه هر پروژه). برنامه فقط آیتم‌هایی را می‌پذیرد که metadata آن‌ها صریحاً Public Domain یا «No known restrictions on publication» را نشان دهد و فایل ویدئویی مستقیم در دسترس باشد. خود LOC هشدار می‌دهد که مسئولیت نهایی بررسی حقوق استفاده بر عهده منتشرکننده است.
+
+7) Internet Archive Moving Images — https://archive.org/details/movies | API: https://doc-tools.readthedocs.io/en/ia-test-gsod/item-search-apis.html
+از v0.8 به‌صورت خودکار جست‌وجو می‌شود (در حداکثر حدود 12 صحنه هر پروژه). فقط فایل‌های ویدئویی دارای licenseurl/rights روشن از نوع Public Domain، CC0 یا CC BY پذیرفته می‌شوند. نتیجه‌های بدون مجوز روشن رد می‌شوند. Prelinger نیز در این مخزن است، اما همه فیلم‌هایش Public Domain نیستند.
+
+8) National Archives and Records Administration (NARA) — https://catalog.archives.gov/
+برای فیلم‌های دولتی، تاریخی و نظامی. لینک جست‌وجوی متناسب با موضوع در گزارش برنامه آماده می‌شود، اما برنامه محتوای API را ذخیره یا ingest نمی‌کند؛ شرایط رسمی NARA می‌گوید محتوای برگشتی از API را cache/store نکنید. فایل‌ها باید از طریق صفحه اصلی و با بررسی Use Restrictions دستی انتخاب شوند.
+
+B) آرشیوهای دولتی/علمی/تاریخی — لینک جست‌وجوی کمکی و بررسی تک‌فایل
+
+9) National Park Service (NPS) B-roll — https://www.nps.gov/ و https://www.nps.gov/media/
+برای مناظر، پارک‌ها و طبیعت. بعضی آرشیوهای B-roll، مثل صفحات مخصوص برخی پارک‌ها، فیلم‌های Public Domain را صریحاً معرفی می‌کنند. این موضوع به همه محتوای NPS تعمیم داده نمی‌شود؛ credit و حقوق جانبی را بررسی کن.
+
+10) NOAA — https://www.noaa.gov/ و https://www.noaa.gov/multimedia
+11) NOAA Fisheries — https://www.fisheries.noaa.gov/news/multimedia
+12) US Geological Survey (USGS) Multimedia — https://www.usgs.gov/products/multimedia-gallery
+13) Centers for Disease Control (CDC) Public Health Image Library — https://phil.cdc.gov/
+14) FEMA Media Library — https://www.fema.gov/about/news-multimedia
+15) National Science Foundation Multimedia — https://www.nsf.gov/news/mmg/
+این سازمان‌ها مجموعه‌های رسانه‌ای علمی/دولتی دارند. برخی محتوای تولیدشده توسط دولت آمریکا Public Domain است، اما محتوای قراردادی/شخص ثالث و عکس افراد می‌تواند محدودیت داشته باشد. بررسی صفحه هر فایل الزامی است؛ برنامه فعلاً این‌ها را auto-allow نمی‌کند.
+
+16) Smithsonian Open Access — https://www.si.edu/openaccess
+یک منبع بزرگ CC0 برای بسیاری از اشیای مجموعه و تصاویر؛ مناسب تصاویر ثابت و منابع تصویری علمی/تاریخی. این طرح را نباید به همه ویدئوهای Smithsonian تعمیم داد.
+
+17) Europeana — https://www.europeana.eu/
+مخزن جست‌وجوی مجموعه‌های فرهنگی اروپا. فیلد edm:rights در هر آیتم مهم است. برنامه فقط PDM/CC0/CC BY را می‌پذیرد؛ ولی API و شرایط هر ارائه‌دهنده باید جدا بررسی شود.
+
+C) سایت‌های استوک و ویدئوی رایگان — مجوز هر فایل متفاوت یا نیازمند attribution
+
+19) Mixkit — https://mixkit.co/free-stock-video/
+بعضی فیلم‌ها تحت Free License برای استفاده تجاری و یوتیوب‌اند؛ بعضی Restricted License یا شرایط متفاوت دارند. فقط وقتی متن مجوز خود همان فایل روشن باشد استفاده شود.
+
+20) Coverr — https://coverr.co/
+مجوزهای Stock و API دارد؛ مستندات مختلف سایت در بعضی موارد درباره محدودیت Demo/API یکسان نیستند. تا روشن شدن نوع مجوز و انتساب، فقط دستی بررسی شود.
+
+21) Videvo — https://www.videvo.net/
+چندین نوع مجوز دارد؛ بعضی Free و بعضی پولی. در بعضی فایل‌ها attribution الزامی است. فیلتر Free به‌تنهایی کافی نیست.
+
+22) Videezy — https://www.videezy.com/
+مجوزهای Standard، Creative Commons و Pro دارد. برای هر کلیپ، فیلتر تجاری و الزام attribution را بررسی کن.
+
+23) Dareful — https://dareful.com/
+بخش بزرگی از مجموعه با CC BY 4.0 ارائه می‌شود؛ استفاده تجاری و ویرایش با اعتباردهی سازنده/منبع و لینک مجوز ممکن است. برنامه در حال حاضر auto-download ندارد.
+
+24) Pond5 Free Collection — https://www.pond5.com/free
+مجموعه‌ای از فیلم‌ها و موسیقی‌های رایگان با شرایط مشخص؛ صفحه هر فایل و الزام credit را بخوان. Public Domain Project آن را با Free Collection اشتباه نگیر؛ شرایط استفاده می‌تواند متفاوت باشد.
+
+25) Vidsplay — https://www.vidsplay.com/
+بعضی فایل‌های رایگان با شرط attribution/link-back ارائه می‌شوند. قبل از استفاده تجاری، متن جاری مجوز همان فایل را بررسی کن.
+
+26) Life of Vids — https://www.lifeofvids.com/
+مجموعه‌ای از فیلم‌های استوک با شروط استفاده خاص و محدودیت بازتوزیع. برای مجوز تجاری همان فایل، terms جاری را بررسی کن.
+
+27) Splitshire — https://www.splitshire.com/
+عکس/ویدئوی استوک با شروط اختصاصی؛ نسخه 0.8 اجازه خودکار را فرض نمی‌کند و به بررسی شرایط فعلی ارجاع می‌دهد.
+
+28) Motion Places — https://www.motionplaces.com/
+فیلم‌های استوک، بعضی رایگان و بعضی پولی؛ موارد رایگان می‌توانند شرط attribution یا استفاده خاص داشته باشند. مجوز هر آیتم بررسی شود.
+
+29) Mazwai — https://mazwai.com/
+بعضی فیلم‌ها با CC BY و برخی مجوزهای اختصاصی منتشر می‌شوند. CC BY باید اعتباردهی کامل داشته باشد؛ مجوزهای دیگر قابل تعمیم نیست.
+
+D) منابعی که صرفاً برای پیدا کردن سرنخ به کار می‌روند
+
+30) YouTube Creative Commons — https://www.youtube.com/
+YouTube Data API فیلتر creativeCommon دارد. برنامه می‌تواند لینک نتایج را در YOUTUBE_CC_DISCOVERY_LEADS.txt ثبت کند، اما دانلود خودکار ویدئوی یوتیوب انجام نمی‌دهد. برای دریافت فایل اصلی، از سازنده مجوز و فایل اصلی را بگیر؛ صرف برچسب CC به تنهایی تضمین صحت مالکیت آپلودکننده نیست.
+
+31) Vimeo — https://vimeo.com/
+برخی سازندگان ویدئوها را با مجوز Creative Commons منتشر می‌کنند؛ به صفحه ویدئو و هویت/مالکیت بارگذاری‌کننده توجه کن. برنامه در این نسخه دانلود خودکار ندارد.
+
+E) سیاست قطعی برنامه
+
+- مجوزهای خودکار پذیرفته‌شده: Pixabay Content License؛ Pexels License (فقط کلید موجود)؛ DVIDS API terms (مشروط به عدم وجود استثنای آیتم)؛ NASA media guidance با بازبینی آیتم؛ LOC فقط با rights advisory صریح؛ Internet Archive فقط با Public Domain/CC0/CC BY روشن؛ Public Domain/PDM؛ CC0؛ CC BY استاندارد با درج اعتبار سازنده و لینک مجوز.
+- رد خودکار: هرگونه NC، ND، SA، Creative Commons ترکیبی شامل این شروط، لایسنس نامشخص، صرفاً برچسب Royalty-free/Free بدون مجوز روشن، یا فایل بدون صفحه منبع معتبر.
+- CC BY از نظر استفاده تجاری و ویرایش مجاز است اما اعتباردهی نیاز دارد. برنامه credit را تهیه می‌کند و در فایل YOUTUBE_UPLOAD.txt می‌نویسد.
+- Creative Commons مجوزهای مختلفی دارد. CC BY-SA ممکن است استفاده تجاری را مجاز کند اما برای آثار اقتباسی الزام ShareAlike ایجاد می‌کند؛ چون هدف کاربر مسیر ساده است، این برنامه آن را رد می‌کند.
+- «Public Domain» و «CC0» با مجوز «Creative Commons Attribution» یکی نیستند. CC BY هنوز حق نشر دارد ولی با رعایت attribution قابل استفاده است.
+- هیچ برنامه‌ای نمی‌تواند تمام اینترنت را بگردد یا تضمین کند که هیچ claim یا حق جانبی (موسیقی داخل کلیپ، لوگو، تصویر شخص، برند یا مالکیت ثالث) وجود ندارد. COPYRIGHT_REPORT فقط مدرک metadata و صفحه منبعی است که برنامه دریافت کرده؛ تضمین حقوقی نیست.
+
+منابع رسمی برای بازبینی:
+- Creative Commons license chooser: https://creativecommons.org/cc-licenses/
+- Pixabay License: https://pixabay.com/service/license-summary/
+- Pexels License: https://www.pexels.com/license/
+- DVIDS API Terms: https://api.dvidshub.net/docs/tos
+- Wikimedia reuse: https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia
+- NASA media usage: https://www.nasa.gov/nasa-brand-center/images-and-media/
+- Library of Congress API and rights metadata: https://www.loc.gov/apis/json-and-yaml/
+- Internet Archive metadata rights fields: https://internetarchive.readthedocs.io/en/stable/metadata.html
+- NARA API terms: https://www.archives.gov/research/catalog/help/api
+- YouTube Audio Library: https://www.youtube.com/audiolibrary

@@ -1,0 +1,29 @@
+YouTube AI Studio — نصب صدای انگلیسی Piper
+
+صدای پیش‌فرض برنامه: en_US-ljspeech-medium
+نسخهٔ مدل: bae641dcb5a608cff81ccaf7ff018baaca1a33e1
+
+روش پیشنهادی: داخل برنامه، در زبانهٔ Voice، روی «Download / install selected voice» بزنید.
+برنامه مدل، فایل تنظیمات و Model Card را از مخزن رسمی دریافت می‌کند و صحت فایل‌ها را بررسی می‌کند.
+
+روش کپی دستی (بدون CMD):
+۱) برنامه را باز کنید و در همان زبانه روی «Open voice folder» بزنید.
+۲) هر دو فایل زیر را در همان پوشه قرار دهید:
+   en_US-ljspeech-medium.onnx
+   en_US-ljspeech-medium.onnx.json
+۳) فایل MODEL_CARD را نیز کنار آن‌ها نگه دارید تا اطلاعات مجوز و منبع مدل همراه صدا بماند.
+۴) برنامه را ببندید و دوباره باز کنید.
+
+مسیر پوشه در نصب ویندوز:
+%LOCALAPPDATA%\YouTube AI Studio\voices
+
+لینک رسمی مدل (حدود 63.5 MB):
+https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx
+
+لینک فایل تنظیمات:
+https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json
+
+لینک Model Card رسمی:
+https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/MODEL_CARD
+
+نکته: فایل ONNX به‌تنهایی کافی نیست؛ فایل .onnx.json نیز الزامی است. مدل صدا و موتور Piper مجوزهای جداگانه دارند. Model Card را نگه دارید و قبل از انتشار تجاری، شرایط جاری upstream را بررسی کنید.

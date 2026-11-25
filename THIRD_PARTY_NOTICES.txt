@@ -1,0 +1,41 @@
+THIRD-PARTY NOTICES — YouTube AI Studio 1.2.4 Windows RC Source
+
+Piper TTS engine
+- piper-tts==1.8.0, GPL-3.0-or-later. Piper source/license notice and GPL text are included. Piper runs as a separate worker.
+
+Piper voice model
+- en_US-ljspeech-medium from a pinned rhasspy/piper-voices snapshot. Preserve the exact upstream MODEL_CARD, metadata and SHA256 manifest. The model card reports the training dataset license separately from the engine license; this notice is not legal advice or a guarantee about every jurisdiction/use case.
+
+HyperFrames
+- hyperframes==0.9.92, Apache-2.0; pinned local CLI/runtime for standalone 2D rendering. Preserve upstream LICENSE.
+
+GSAP
+- gsap==3.15.1, GreenSock Standard no-charge license. The upstream package states GSAP is free for commercial use. Preserve its package license/notice and official license reference: https://gsap.com/standard-license. This does not remove the duty to keep all attribution and third-party notices with redistributed binaries.
+
+Node.js
+- Node.js v24.22.3 official Windows x64 portable runtime, MIT license. Runtime is private to the app; no system-wide Node install. Preserve Node LICENSE and official archive SHA256.
+
+Chromium
+- Pinned Chrome Headless Shell downloaded through HyperFrames/Puppeteer browser tooling. Preserve the distributed Chromium license files (including applicable third-party licenses) in runtime/hyperframes-licenses.
+
+FFmpeg / FFprobe
+- Windows binaries are sourced from Gyan's FFmpeg essentials build distribution: https://www.gyan.dev/ffmpeg/builds/
+- The private runtime includes the matching ffmpeg.exe and ffprobe.exe from the pinned 9.1 essentials archive. The build verifies the pinned official archive SHA-256 and records binary hashes in BUILD_MANIFEST.txt. It also preserves the binary licence output, build configuration, upstream notices and archive provenance under runtime/hyperframes-licenses/ffmpeg/.
+- These Gyan static essentials builds are GPL builds. Preserve all upstream notices, source/build provenance, and comply with the applicable GPLv3 distribution requirements. The FFmpeg project download page identifies Gyan as a Windows binary distributor: https://ffmpeg.org/download.html
+
+Whisper tiny.en
+- Systran/faster-whisper-tiny.en at pinned commit. Preserve the exact model README/Model Card and SHA256 manifest. Build must verify the license field before bundling.
+
+Natural Earth
+- Natural Earth Admin-0 Country boundaries, 1:110m. Public domain per project statement. Preserve dataset source and policy notes. Displayed national borders follow the Natural Earth de facto depiction policy and are not legal boundary determinations.
+
+Other runtime dependencies
+- The Windows build enumerates npm package name/version/license and copies available LICENSE/LICENCE/COPYING files into runtime/hyperframes-licenses. See NPM_DEPENDENCY_LICENSES.json in the Windows build.
+- Python packages and their respective licenses are installed from requirements.txt; preserve notices required by the upstream packages.
+
+This file is a practical inventory, not legal advice. Review exact model cards, binary build configurations and jurisdiction-specific distribution obligations before public commercial redistribution.
+
+
+HyperFrames Faceless Explainer application adapter
+- `skills/hyperframes_faceless_explainer/` and `animation_skill.py` are original application-authored workflow instructions inspired by the public HyperFrames `faceless-explainer`, `hyperframes-animation` and `hyperframes-creative` workflows. They are not copied verbatim upstream skill files.
+- Upstream project: https://github.com/heygen-com/hyperframes (Apache-2.0). See `UPSTREAM_NOTICE.txt` within the adapter folder. No endorsement is implied.

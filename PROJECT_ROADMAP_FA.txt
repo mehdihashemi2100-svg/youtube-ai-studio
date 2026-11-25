@@ -1,0 +1,26 @@
+نقشهٔ راه YouTube AI Studio 1.2.2
+
+انجام‌شده و در Linux آزمایش‌شده
+- جداسازی Documentary و Full 2D؛ حذف 3D.
+- مستند فقط فوتیج واقعی؛ کنترل دو منبع مستقل؛ تخصیص صحنه و نما بر اساس ارزش و طول قابل‌استفاده.
+- موتور داخلی Pillow/FFmpeg و adapter HyperFrames با HTML/SVG/GSAP.
+- چهار سبک و چند archetype گرافیکی؛ مهارت محلی فقط برای Full 2D تزریق می‌شود.
+- موسیقی تولیدی/ducking، Piper worker packaging path، Whisper word-timing option، Natural Earth map, claim review queue.
+- Python/Node private packaging configuration؛ Inno Setup version naming dynamic.
+- HyperFrames pin به 0.9.92؛ CLI به `doctor` و `render --output` اصلاح شد.
+- 157 unit/2D tests و 5 FFmpeg documentary render tests PASS.
+
+باقی‌ماندهٔ انتشار (وابسته به Windows و شبکه)
+1. اجرای prepare_hyperframes_runtime.ps1 روی Windows runner با دسترسی npm و nodejs.org.
+2. تأیید نسخه/مجوز/Chromium و smoke render واقعی HyperFrames.
+3. تهیهٔ Piper voice و Whisper/Natural Earth assets با hash.
+4. PyInstaller + PiperWorker + Inno Setup build.
+5. HyperFrames render پس از PyInstaller، WAV واقعی Piper و word timestamps واقعی Whisper.
+6. نصب، اجرای رابط و میانبر، حذف کامل Setup.
+7. انتشار artifact Setup و BUILD_MANIFEST/SHA-256.
+
+موانع محیط فعلی
+- npm registry DNS: EAI_AGAIN registry.npmjs.org.
+- Linux sandbox ابزار Inno Setup و Windows GUI را ندارد.
+
+هیچ‌یک از موارد بالا را تا اجرای واقعی Windows CI، PASS فرض نکن.

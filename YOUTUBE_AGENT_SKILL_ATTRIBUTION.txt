@@ -1,0 +1,12 @@
+Attribution and inspiration
+
+Project: youtube-agent-skill
+Author: Jake Schincariol
+Repository: https://github.com/Jakeschincariol/youtube-agent-skill
+License: MIT
+
+This application includes an adapted reference set of the 21 hook-formula names/concepts from the upstream project's documented 21-formula approach. The upstream README and MIT license are included as attribution context; this application does not bundle the entire Claude skill pack.
+
+The app's title/thumbnail pairing checklist is informed by the upstream /yt-package workflow, which treats title and thumbnail text as one click-surface promise. The app's local thumbnail renderer (thumbnail_studio.py and skills/thumbnail/THUMBNAIL_SKILL.md) is an original implementation. The upstream YouTube Agent Skill is a title/thumbnail linter and creator workflow pack, not an image-generation engine.
+
+Upstream license: MIT. See https://github.com/Jakeschincariol/youtube-agent-skill/blob/main/LICENSE for the current license text. The original upstream authorship and license remain theirs. This application's original code is separately distributed under the app's LICENSE.

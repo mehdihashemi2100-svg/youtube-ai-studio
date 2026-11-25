@@ -1,0 +1,133 @@
+{
+  "source": "YouTube Agent Skill 21 hook formula names; adapted for this local app",
+  "source_url": "https://github.com/Jakeschincariol/youtube-agent-skill",
+  "license": "MIT",
+  "hooks": [
+    {
+      "name": "The Statistic",
+      "recipe": "Open with a verified, surprising number; immediately explain what it measures and why it matters.",
+      "example": "In [verified year], [verified number] of [group] did [specific thing]—and the reason is not what most people think.",
+      "avoid": "Never invent a number or use an unsourced statistic."
+    },
+    {
+      "name": "Someone Else's Result",
+      "recipe": "Start with a documented result or outcome achieved by a real person, team, or institution.",
+      "example": "When [documented person/group] tried [specific action], the result changed [specific outcome].",
+      "avoid": "Do not imply a result that sources do not support."
+    },
+    {
+      "name": "The Mistake",
+      "recipe": "Name a common, consequential misunderstanding and promise to show the evidence.",
+      "example": "The biggest mistake people make about [topic] is [misconception].",
+      "avoid": "Do not create a straw-man or overstate how common it is."
+    },
+    {
+      "name": "Contrarian Flip",
+      "recipe": "Challenge a familiar interpretation, then give a precise, evidence-based alternative.",
+      "example": "Most accounts say [common version]. The records point to something more complicated.",
+      "avoid": "Do not manufacture controversy or present opinion as fact."
+    },
+    {
+      "name": "The Reveal",
+      "recipe": "Lead with a concrete discovery, object, document, or result and delay its explanation briefly.",
+      "example": "This small [object/document/detail] helps explain [large event].",
+      "avoid": "Do not promise a reveal the video cannot deliver."
+    },
+    {
+      "name": "The Superlative",
+      "recipe": "Use a defensible best, first, largest, smallest, or most consequential claim with a stated basis.",
+      "example": "This was one of the most [measurable quality] [things] of its era—and here is why.",
+      "avoid": "Avoid absolute superlatives unless a reliable source proves them."
+    },
+    {
+      "name": "The Clock",
+      "recipe": "Open with a real countdown, deadline, or rapidly narrowing time window.",
+      "example": "They had [verified time period] to [specific objective].",
+      "avoid": "The time limit must be historically accurate."
+    },
+    {
+      "name": "I Tried It",
+      "recipe": "Use a test or experiment only when the creator actually performed it; for a documentary, adapt to a documented test.",
+      "example": "Researchers tested [thing] by [method]. Here is what happened.",
+      "avoid": "Do not pretend the channel personally conducted an experiment."
+    },
+    {
+      "name": "The Question",
+      "recipe": "Ask one precise question whose answer the video can genuinely resolve.",
+      "example": "How did [specific event] happen when [specific obstacle] seemed impossible?",
+      "avoid": "Avoid broad questions with obvious answers."
+    },
+    {
+      "name": "Before and After",
+      "recipe": "Contrast two documented states separated by an event, decision, or discovery.",
+      "example": "Before [event], [place/system] looked like this. Afterwards, almost everything changed.",
+      "avoid": "Show the actual contrast; don't imply causation without evidence."
+    },
+    {
+      "name": "The Teardown",
+      "recipe": "Promise to break a complex object, event, strategy, or system into understandable parts.",
+      "example": "To understand [topic], we need to look inside three parts of it.",
+      "avoid": "Don't promise detail the runtime cannot cover."
+    },
+    {
+      "name": "The Stack",
+      "recipe": "Open by combining several concrete factors that together create an unexpected outcome.",
+      "example": "It took [factor one], [factor two], and one decision to make [outcome] possible.",
+      "avoid": "Every factor must appear in the documentary."
+    },
+    {
+      "name": "The Warning",
+      "recipe": "Start with a historically grounded warning, failure mode, or risk and explain its significance.",
+      "example": "One overlooked danger in [system/event] nearly changed [outcome].",
+      "avoid": "Don't use fearbait or unsupported danger claims."
+    },
+    {
+      "name": "The List",
+      "recipe": "Promise a short, specific list of discoveries, turning points, or reasons that the video will actually cover.",
+      "example": "Three decisions explain why [event] unfolded the way it did.",
+      "avoid": "The list must be complete and delivered."
+    },
+    {
+      "name": "The Receipt",
+      "recipe": "Open with a primary-source document, photograph, recording, artifact, or verifiable piece of evidence.",
+      "example": "This [letter/photo/map/record] shows a detail that summaries often miss.",
+      "avoid": "Verify the artifact's provenance and date."
+    },
+    {
+      "name": "The Insider",
+      "recipe": "Use a documented first-hand account or specialist testimony, clearly naming the source in context.",
+      "example": "In a recorded account, [person/role] described [documented event].",
+      "avoid": "Do not fabricate an insider quote or imply secret access."
+    },
+    {
+      "name": "The Impossible Claim",
+      "recipe": "State a surprising claim only if the evidence supports it, then immediately qualify and investigate it.",
+      "example": "It sounds impossible that [documented claim] happened. The evidence says otherwise—with caveats.",
+      "avoid": "Never state a falsehood merely to provoke curiosity."
+    },
+    {
+      "name": "The Comparison",
+      "recipe": "Compare two clearly defined cases, objects, places, or strategies to reveal a meaningful difference.",
+      "example": "Why did [A] succeed while [B], facing similar conditions, did not?",
+      "avoid": "Ensure the cases are genuinely comparable."
+    },
+    {
+      "name": "The Origin",
+      "recipe": "Trace a recognizable object, custom, system, or conflict to an unexpected, verifiable origin.",
+      "example": "The story of [familiar thing] begins somewhere most people would not expect.",
+      "avoid": "Do not reduce a complex origin to one simplistic cause."
+    },
+    {
+      "name": "The Deadline",
+      "recipe": "Start with a real, fixed date or deadline that shaped the events being covered.",
+      "example": "By [verified date], [group] had to decide [specific decision].",
+      "avoid": "Do not invent urgency or misstate historical timing."
+    },
+    {
+      "name": "The Direct Address",
+      "recipe": "Address the viewer with a specific perspective-taking prompt tied directly to the footage and topic.",
+      "example": "Imagine standing at [real place] on [verified date]. What would you have seen?",
+      "avoid": "Do not use generic 'you won't believe' language."
+    }
+  ]
+}

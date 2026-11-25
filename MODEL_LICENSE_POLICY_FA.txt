@@ -1,0 +1,27 @@
+سیاست مجوز مدل‌ها و صدا — YouTube AI Studio 1.2.4
+
+مدل زبانی
+- مدل‌های پیش‌فرض خانواده Qwen3 با برچسب‌های qwen3:1.7b و qwen3:4b تحت Apache License 2.0 منتشر شده‌اند؛ مخزن رسمی Qwen3 این مجوز را برای مدل‌های open-weight اعلام می‌کند.
+- انتخاب خودکار به RAM کل و RAM آزاد وابسته است: حدود ۴ گیگابایت RAM از qwen3:1.7b استفاده می‌کند؛ اگر RAM آزاد به کمتر از ۱٫۳۵ گیگابایت برسد qwen3:0.6b انتخاب می‌شود. روی سیستم ۸ گیگابایتی فقط وقتی دست‌کم ۴٫۲ گیگابایت RAM آزاد باشد qwen3:4b انتخاب می‌شود؛ در غیر این صورت qwen3:1.7b.
+- اندازه‌های فعلی Ollama در tagهای اصلی: Qwen3 1.7B حدود ۱٫۴ GB و Qwen3 4B حدود ۲٫۵ GB؛ حافظهٔ زمان اجرا بیشتر است و به Context و سیستم وابسته است.
+- مدل‌های سفارشی/قدیمی همچنان باید بر اساس مجوز دقیق همان tag بررسی شوند؛ Qwen2.5 3B در allowlist تجاری قرار ندارد.
+
+Piper
+- موتور Piper و voice model مستقل و با مجوزهای جدا هستند.
+- موتور piper-tts==1.8.0 تحت GPL-3.0-or-later است؛ متن مجوز در بسته حفظ می‌شود.
+- voice en_US-ljspeech-medium در revision bae641dcb5a608cff81ccaf7ff018baaca1a33e1 پین شده و Model Card exact revision باید کنار مدل باشد.
+- Model Card دیتاست LJSpeech را Public Domain معرفی می‌کند؛ hash model/config/card در manifest ثبت می‌شود. وضعیت حقوقی voice model و شرایط تجاری باید با راهنمای رسمی فعلی و مشاوره مستقل بررسی شود.
+
+Whisper
+- Systran/faster-whisper-tiny.en در revision 0d3d19a32d3338f10357c0889762bd8d64bbdeba در صفحه مدل MIT اعلام شده است.
+- README/model card و hash تمام فایل‌های لازم همراه BUNDLE_MANIFEST.json حفظ می‌شوند.
+
+Natural Earth
+- داده مرز کشورها Natural Earth 1:110m نسخه 5.1.1 Public Domain است؛ manifest و اطلاعیهٔ منبع حفظ شوند.
+- داده بر مبنای de facto است و مرجع قانونی حدود مرزی نیست.
+
+قواعد
+- هیچ مدل با مجوز مبهم/صریحاً غیرتجاری به‌عنوان پیش‌فرض کانال درآمدزا فعال نمی‌شود.
+- هیچ ضمانت صفر بودن Content ID/copyright claim یا صحت صددرصد داده‌ها ارائه نمی‌شود.
+- مجوز هر فایل فوتیج/موسیقی باید از صفحهٔ منبع همان فایل بررسی و attribution لازم حفظ شود.
+- این فایل مشاوره حقوقی نیست.

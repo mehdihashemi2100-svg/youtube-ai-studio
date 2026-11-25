@@ -1,0 +1,9 @@
+اعلان منبع و مجوز PiperWorker — YouTube AI Studio 1.2.2 DEV
+
+PiperWorker موتور Piper را در پردازش مستقل اجرا می‌کند.
+بسته piper-tts==1.8.0 تحت GPL-3.0-or-later منتشر شده؛ متن مجوز در PIPER_GPL-3.0.txt است.
+کد upstream: https://github.com/OHF-Voice/piper1-gpl
+کد helper: piper_worker.py؛ spec: PiperWorker.spec
+برای بازتولید worker، نسخه دقیق piper-tts و وابستگی‌های requirements را نصب و spec را در Windows Python 3.12 x64 اجرا کنید.
+صدای en_US-ljspeech-medium مجوز/Model Card مستقلی دارد و Model Card exact pinned revision باید همراه ONNX نگه داشته شود.
+پیش از انتشار عمومی، تعهدات GPL برای توزیع worker و همه وابستگی‌ها را بررسی کنید؛ این یادداشت مشاوره حقوقی نیست.

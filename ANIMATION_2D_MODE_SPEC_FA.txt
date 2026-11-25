@@ -1,0 +1,32 @@
+موتور مستقل انیمیشن دوبعدی — YouTube AI Studio 1.2.2 DEV
+
+قانون حالت‌ها
+- Documentary پیش‌فرض و فقط فوتیج واقعی؛ موتور 2D در آن call نمی‌شود.
+- Full 2D Animation فقط با انتخاب صریح کاربر و به‌صورت پروژه مستقل ۱ تا ۳ دقیقه عمودی 9:16 ساخته می‌شود؛ هر footage assignment واقعی با safety error رد می‌شود.
+
+موتور اصلی: HyperFrames CLI 0.9.92 + GSAP 3.15.1
+- HyperFrames تحت Apache-2.0؛ GSAP تحت Standard no-charge license.
+- Node.js 24.22.3 به صورت private runtime، Chromium headless pinned و FFmpeg private در Windows build آماده می‌شوند.
+- compositionهای original با HTML/CSS/SVG و GSAP ساخته می‌شوند؛ `vendor/gsap.min.js` محلی کپی می‌شود و رندر به CDN نیاز ندارد.
+- Timelineها paused، finite و seekable هستند. root و clips مشخصات اندازه/مدت/start/track دارند.
+- Windows build: npm versions pinned, Node hash verified, license inventory, Chromium browser ensure، GSAP/FFmpeg hash، lint/doctor/render پیش از PyInstaller و پس از PyInstaller.
+- telemetry و update-checks خاموش‌اند؛ skill installer و auth/cloud services استفاده نمی‌شود.
+
+Fallback داخلی
+- Pillow/NumPy/FFmpeg برای توسعه/زمان نبود HyperFrames. رندر fallback در گزارش با دلیل مشخص می‌شود. User cancellation هرگز fallback نمی‌شود.
+
+سبک و خروجی
+- سبک‌ها: Sketchbook، Cinematic، Clean Editorial، Technical Blueprint.
+- موضوع‌ها: chip، AI/network، server، robotics، smartphone، cyber security، space، energy، map و generic.
+- انیمیشن: vector diagrams، traces، pulses، title and lower-third motion، scene transitions و data callouts.
+- CPU-first، 24 fps، 720p Auto روی سیستم کم‌منبع، 9:16، حداکثر 180 ثانیه. GPU لازم نیست. HyperFrames فقط با حداقل RAM کل 7GB و RAM آزاد 2.5GB اجرا می‌شود؛ روی سیستم 4GB و هر سیستم با حافظهٔ آزاد کم، renderer سبک Pillow/FFmpeg انتخاب می‌شود. مدل‌های محلی Ollama پیش از رندر unload می‌شوند.
+
+محدودیت
+این موشن‌گرافیک برداری/اینفوگرافیک است، نه کارتون دست‌کشیده با ریگ کاراکتر در حد استودیوی انیمیشن و نه clone کد Skill. Runtime اصلی در محیط ساخت فعلی به دلیل عدم دسترسی DNS به npm نصب و render واقعی نشده؛ Windows CI باید آن را نصب و smoke test کند.
+
+
+Skill و استایل در نسخه 1.2.2
+- adapter محلی `skills/hyperframes_faceless_explainer/` از workflowهای رسمی HyperFrames `faceless-explainer`, `hyperframes-animation`, `hyperframes-creative` برداشت شده است؛ متن upstream verbatim کپی نشده است.
+- `animation_skill.py` directive فشرده را فقط در Full 2D Animation به prompt مدل محلی تزریق می‌کند. Documentary نه skill را load می‌کند و نه انیمیشن تولید می‌کند.
+- هر scene باید heading، narration، visual_summary و 1 تا 3 art-direction query داشته باشد.
+- چهار preset: Sketchbook، Clean Editorial، Cinematic و Technical Blueprint؛ هر چهار گزینه در fallback سبک هم render متفاوت دارند.
