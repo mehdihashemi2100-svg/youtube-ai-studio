@@ -140,24 +140,22 @@ if ((Test-Path $VoiceModel) -or (Test-Path $VoiceConfig) -or (Test-Path $VoiceMa
 }
 
 Write-Host '[7/8] Finding Inno Setup compiler...' -ForegroundColor Cyan
-# Prefer the real compiler under Program Files. Chocolatey places a shim named
-# ISCC.exe on PATH whose file version is 0.0.0.0 and must not be used.
+# Prefer the real compiler under Program Files. Do not select Chocolatey shim files.
+$ProgramFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
 $Candidates = @(
   "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
-  "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+  "$ProgramFilesX86\Inno Setup 7\ISCC.exe",
   "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
-  "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+  "$ProgramFilesX86\Inno Setup 6\ISCC.exe"
 )
 $Compiler = $Candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $Compiler) {
   $Command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-  if ($Command -and $Command.Source -notmatch '[\\/]Chocolatey[\\/]bin[\\/]') {
-    $Compiler = $Command.Source
-  }
+  if ($Command -and $Command.Source -notmatch '[\\/]Chocolatey[\\/]bin[\\/]') { $Compiler = $Command.Source }
 }
 if (-not $Compiler) { throw 'Inno Setup 6.7+ or 7.x compiler was not found in Program Files or PATH.' }
-# ISCC.exe may not carry a Windows version resource (ProductVersion 0.0.0.0).
-# Read the installed Inno Setup DisplayVersion from its own uninstall registry entry.
+
+# ISCC.exe can have ProductVersion 0.0.0.0; use the installed product version instead.
 $InnoVersionText = $null
 $RegistryPaths = @(
   'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
@@ -165,7 +163,27 @@ $RegistryPaths = @(
 )
 $InstalledInno = foreach ($RegistryPath in $RegistryPaths) {
   Get-ItemProperty -Path $RegistryPath -ErrorAction SilentlyContinue |
-    Where-Object { $_.DisplayName -match '^Inno Setup [67]
+    Where-Object { ($_.DisplayName -eq 'Inno Setup 6' -or $_.DisplayName -eq 'Inno Setup 7') -and $_.DisplayVersion }
+}
+if ($InstalledInno) {
+  $MatchingInstall = $InstalledInno |
+    Where-Object { $_.InstallLocation -and $Compiler.StartsWith($_.InstallLocation, [System.StringComparison]::OrdinalIgnoreCase) } |
+    Select-Object -First 1
+  if (-not $MatchingInstall) { $MatchingInstall = $InstalledInno | Select-Object -First 1 }
+  $InnoVersionText = [string]$MatchingInstall.DisplayVersion
+}
+if (-not $InnoVersionText) {
+  $ChocolateyPackages = & choco list --exact --limit-output innosetup 2>$null
+  $ChocolateyMatch = $ChocolateyPackages | Select-String -Pattern '^innosetup\|([0-9]+\.[0-9]+(\.[0-9]+)?)' | Select-Object -First 1
+  if ($ChocolateyMatch -and $ChocolateyMatch.Matches.Groups.Count -gt 1) { $InnoVersionText = $ChocolateyMatch.Matches.Groups[1].Value }
+}
+if (-not $InnoVersionText) {
+  $FileVersion = (Get-Item -LiteralPath $Compiler).VersionInfo.ProductVersion
+  if ($FileVersion -and $FileVersion -ne '0.0.0.0') { $InnoVersionText = [string]$FileVersion }
+}
+if (-not $InnoVersionText -or $InnoVersionText -notmatch '^(7\.|6\.([7-9]|[1-9][0-9])\.)') {
+  throw "Inno Setup 6.7+ or 7.x is required; installed version detected: $InnoVersionText"
+}
 Write-Host '[8/8] Compiling and validating the single-file Setup...' -ForegroundColor Cyan
 New-Item -ItemType Directory -Force (Join-Path $Root 'installer_output') | Out-Null
 & $Compiler "/DMyAppVersion=$Version" (Join-Path $Root 'INSTALLER_SETUP.iss')
