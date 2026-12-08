@@ -67,6 +67,8 @@ class HyperFramesPackagingTests(unittest.TestCase):
         spec = (ROOT / "YouTubeAIStudio.spec").read_text(encoding="utf-8")
         self.assertIn("runtime_root = root / 'runtime'", spec)
         self.assertIn("hyperframes.mjs", spec)
+        self.assertIn("runtime_root / 'hyperframes-licenses' / 'hyperframes-LICENSE'", spec)
+        self.assertNotIn("runtime_root / 'hyperframes' / 'node_modules' / 'hyperframes' / 'LICENSE'", spec)
         self.assertIn("gsap.min.js", spec)
         self.assertIn("chrome-headless-shell.exe", spec)
         self.assertIn("Path('runtime') / relative.parent", spec)

@@ -35,7 +35,7 @@ if not runtime_root.is_dir():
 required_runtime = [
     runtime_root / 'node' / 'node.exe',
     runtime_root / 'hyperframes' / 'node_modules' / 'hyperframes' / 'bin' / 'hyperframes.mjs',
-    runtime_root / 'hyperframes' / 'node_modules' / 'hyperframes' / 'LICENSE',
+    runtime_root / 'hyperframes-licenses' / 'hyperframes-LICENSE',
     runtime_root / 'hyperframes' / 'node_modules' / 'gsap' / 'dist' / 'gsap.min.js',
 ]
 for required in required_runtime:
