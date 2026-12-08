@@ -43,7 +43,11 @@ class SecretRedactionTests(unittest.TestCase):
         scenes = [{"heading": "h", "narration": "n", "visual_queries": ["q"]}]
         q: queue.Queue = queue.Queue()
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(app, "pixabay_search", boom), \
-                mock.patch.object(app, "commons_search", return_value=[]), mock.patch.object(app, "ollama_has_model", return_value=False):
+                mock.patch.object(app, "commons_search", return_value=[]), \
+                mock.patch.object(app, "nasa_video_search", return_value=[]), \
+                mock.patch.object(app, "loc_video_search", return_value=[]), \
+                mock.patch.object(app, "internet_archive_video_search", return_value=[]), \
+                mock.patch.object(app, "ollama_has_model", return_value=False):
             with self.assertRaises(RuntimeError) as ctx:
                 app.discover_footage(scenes, "", "LEAKYKEY000111", "", "", "m", False, Path(tmp), q)
         text = app.redact(str(ctx.exception))

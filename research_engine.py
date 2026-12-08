@@ -106,6 +106,9 @@ def collect_research(topic: str, log=None, fulltext_dir=None) -> tuple[str, list
     for s in sources:
         u=s.get("url","")
         if u and u not in seen: seen.add(u); unique.append(s)
+    # Editorial leads are prioritized in both the prompt and the returned source list.
+    editorial_priority = {"review_lead": 0, "expert_opinion_lead": 1}
+    unique.sort(key=lambda item: editorial_priority.get(item.get("source_type", ""), 2))
     if fulltext_dir is not None:
         try:
             from deep_research import expand_full_text

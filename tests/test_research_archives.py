@@ -3,6 +3,7 @@ import unittest
 from unittest import mock
 import archive_video_sources as av
 import research_engine as re
+import deep_research
 import app
 import tempfile
 from pathlib import Path
@@ -81,7 +82,8 @@ class ResearchEngineTests(unittest.TestCase):
                   "title": "Film X: a divided critical response", "url": "https://example.com/review",
                   "date": "2026-01-01", "author": "Reviewer", "excerpt": "An individual review with its own score."}
         empty = []
-        with mock.patch.object(re, "wikipedia", return_value=[]), \
+        with mock.patch.object(deep_research, "openalex", return_value=[]), \
+             mock.patch.object(re, "wikipedia", return_value=[]), \
              mock.patch.object(re, "crossref", return_value=[]), \
              mock.patch.object(re, "arxiv", return_value=[]), \
              mock.patch.object(re, "google_news", side_effect=[[review], empty, empty]):
@@ -92,7 +94,8 @@ class ResearchEngineTests(unittest.TestCase):
 
     def test_collect_research_isolates_provider_failures_and_deduplicates(self):
         source={'source_type':'scholarly_metadata','source_quality':'scholarly_record_check_full_text','title':'Paper','url':'https://doi.org/10/x','date':'2025','author':'A','excerpt':'abstract'}
-        with mock.patch.object(re,'wikipedia',side_effect=RuntimeError('offline')), \
+        with mock.patch.object(deep_research,'openalex',return_value=[]), \
+             mock.patch.object(re,'wikipedia',side_effect=RuntimeError('offline')), \
              mock.patch.object(re,'crossref',return_value=[source]), \
              mock.patch.object(re,'arxiv',return_value=[dict(source,source_type='preprint')]), \
              mock.patch.object(re,'google_news',return_value=[]):
