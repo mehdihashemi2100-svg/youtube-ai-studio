@@ -19,7 +19,6 @@ jobs:
     name: Build, test, install, launch and uninstall
     runs-on: windows-2022
     timeout-minutes: 120
-
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -35,9 +34,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           choco install innosetup -y --no-progress
-          if ($LASTEXITCODE -ne 0) {
-            throw "Inno Setup installation failed with exit code $LASTEXITCODE."
-          }
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed: $LASTEXITCODE" }
 
       - name: Create isolated build environment
         shell: pwsh
@@ -51,7 +48,7 @@ jobs:
           & $python -m pip install -r requirements.txt
           if ($LASTEXITCODE -ne 0) { throw 'Could not install project requirements.' }
           & $python -c "import requests, PIL, cv2, numpy, keyring, onnxruntime, piper, faster_whisper, huggingface_hub, PyInstaller"
-          if ($LASTEXITCODE -ne 0) { throw 'One or more required build dependencies failed to import.' }
+          if ($LASTEXITCODE -ne 0) { throw 'A required build dependency failed to import.' }
 
       - name: Run unit and standalone 2D tests
         shell: pwsh
@@ -86,6 +83,87 @@ jobs:
           & .\BUILD_WINDOWS_APP.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows packaging script failed.' }
 
+      - name: Verify the bundled HyperFrames engine renders without system Node or Chrome
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDist = Join-Path $PWD 'dist\YouTubeAIStudio'
+          $resourceDist = Join-Path $appDist '_internal'
+          if (!(Test-Path $resourceDist)) { $resourceDist = $appDist }
+          $runtime = Join-Path $resourceDist 'runtime'
+          $node = Join-Path $runtime 'node\node.exe'
+          $cli = Join-Path $runtime 'hyperframes\node_modules\hyperframes\bin\hyperframes.mjs'
+          $ffmpeg = Join-Path $runtime 'ffmpeg\ffmpeg.exe'
+          $ffprobe = Join-Path $runtime 'ffmpeg\ffprobe.exe'
+          $browserRoot = Join-Path $runtime 'hyperframes-browser'
+          foreach ($asset in @($node, $cli, $ffmpeg, $ffprobe)) {
+            if (!(Test-Path $asset)) { throw "Packaged HyperFrames asset is missing: $asset" }
+          }
+          $browser = Get-ChildItem $browserRoot -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -in @('chrome.exe', 'chrome-headless-shell.exe') } |
+            Select-Object -First 1
+          if (!$browser) { throw 'Packaged Chromium browser is missing after PyInstaller.' }
+          $nodeDir = Split-Path -Parent $node
+          $ffmpegDir = Split-Path -Parent $ffmpeg
+          $env:PUPPETEER_CACHE_DIR = $browserRoot
+          $env:HYPERFRAMES_NO_UPDATE_CHECK = '1'
+          $env:HYPERFRAMES_NO_TELEMETRY = '1'
+          $env:HYPERFRAMES_SKIP_SKILLS = '1'
+          $env:HYPERFRAMES_FFMPEG_PATH = $ffmpeg
+          $env:HYPERFRAMES_FFPROBE_PATH = $ffprobe
+          $env:PATH = "$nodeDir;$ffmpegDir;$env:SystemRoot\System32;$env:SystemRoot"
+          if ((Get-Command node.exe).Source -ne $node) {
+            throw 'The packaged Node runtime was not selected from the PyInstaller output.'
+          }
+          $doctorJson = (& $node $cli doctor --json | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw "Packaged HyperFrames doctor --json failed: $doctorJson" }
+          try { $doctor = $doctorJson | ConvertFrom-Json -ErrorAction Stop }
+          catch { throw "Packaged HyperFrames doctor returned invalid JSON: $doctorJson" }
+          foreach ($pattern in @('node', 'ffmpeg', 'ffprobe', 'chrome|browser')) {
+            $check = @($doctor.checks) | Where-Object { [string]$_.name -match $pattern } | Select-Object -First 1
+            if (!$check -or ![bool]$check.ok) {
+              throw "Packaged HyperFrames dependency check failed after PyInstaller: $pattern"
+            }
+          }
+          $smokeRoot = Join-Path $PWD 'tests\fixtures\hyperframes_smoke'
+          $smokeOutput = Join-Path $env:RUNNER_TEMP 'hyperframes-packaged-smoke.mp4'
+          Push-Location $smokeRoot
+          try {
+            & $node $cli render --output $smokeOutput --fps 24 --quality standard
+            if ($LASTEXITCODE -ne 0) {
+              throw 'The bundled HyperFrames renderer failed after PyInstaller packaging.'
+            }
+          } finally { Pop-Location }
+          if (!(Test-Path $smokeOutput) -or (Get-Item $smokeOutput).Length -lt 10000) {
+            throw 'The bundled HyperFrames renderer failed after PyInstaller packaging: no valid MP4 was produced.'
+          }
+
+      - name: Validate PiperWorker WAV and Whisper word timestamps
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $python = Join-Path $PWD '.venv\Scripts\python.exe'
+          & $python prepare_bundled_voice.py
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned en_US-ljspeech-medium.onnx voice preparation failed.' }
+          $appDist = Join-Path $PWD 'dist\YouTubeAIStudio'
+          $resourceDist = Join-Path $appDist '_internal'
+          if (!(Test-Path $resourceDist)) { $resourceDist = $appDist }
+          $worker = Join-Path $resourceDist 'piper_worker\PiperWorker.exe'
+          $voiceModel = Join-Path $PWD 'voices\en_US-ljspeech-medium.onnx'
+          $voiceConfig = "$voiceModel.json"
+          $privatePython = Get-ChildItem $appDist -Recurse -File -Filter 'python3*.dll' | Select-Object -First 1
+          $mapData = Join-Path $PWD 'assets\naturalearth_countries_110m.geojson'
+          if (!(Test-Path $worker)) { throw 'PiperWorker.exe is missing from the packaged _internal directory.' }
+          if (!(Test-Path $voiceModel) -or !(Test-Path $voiceConfig)) {
+            throw 'The en_US-ljspeech-medium.onnx model and its ONNX JSON config are not a complete pair.'
+          }
+          if (!$privatePython) { throw 'The private python3*.dll runtime is missing from the packaged application.' }
+          if (!(Test-Path $mapData)) { throw 'Natural Earth country data is missing from the Windows build.' }
+          $workDir = Join-Path $env:RUNNER_TEMP 'ytai-voice-smoke'
+          New-Item -ItemType Directory -Force $workDir | Out-Null
+          & $python validate_voice_pipeline.py --worker $worker --voice-dir (Join-Path $PWD 'voices') --work-dir $workDir
+          if ($LASTEXITCODE -ne 0) { throw 'PiperWorker WAV synthesis or Whisper word timestamps failed.' }
+
       - name: Install, launch and uninstall the packaged application
         shell: pwsh
         run: |
@@ -93,49 +171,73 @@ jobs:
           $version = (Get-Content VERSION.txt -Raw).Trim()
           $setup = Join-Path $PWD "installer_output\YouTubeAIStudio_Setup_v$version.exe"
           if (!(Test-Path $setup)) { throw "Setup.exe was not created: $setup" }
-
           $installDir = Join-Path $env:RUNNER_TEMP "YouTube AI Studio CI"
           $installLog = Join-Path $env:RUNNER_TEMP 'ytai-install.log'
-          $installArgs = @(
-            '/VERYSILENT',
-            '/SUPPRESSMSGBOXES',
-            '/NORESTART',
-            '/SP-',
-            "/DIR=`"$installDir`"",
-            "/LOG=`"$installLog`""
-          )
-          $installer = Start-Process -FilePath $setup -ArgumentList $installArgs -Wait -PassThru
+          $installArgString = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $installDir + '" /LOG="' + $installLog + '"'
+          $installer = Start-Process -FilePath $setup -ArgumentList $installArgString -Wait -PassThru
           if ($installer.ExitCode -ne 0) {
             if (Test-Path $installLog) { Get-Content $installLog -Tail 100 }
             throw "Silent installation failed with exit code $($installer.ExitCode)."
           }
-
           $appExe = Join-Path $installDir 'YouTubeAIStudio.exe'
           $uninstaller = Join-Path $installDir 'unins000.exe'
           if (!(Test-Path $appExe)) { throw 'Installed application executable is missing.' }
           if (!(Test-Path $uninstaller)) { throw 'Inno Setup uninstaller was not created.' }
-
           $appProcess = Start-Process -FilePath $appExe -WorkingDirectory $installDir -PassThru
           Start-Sleep -Seconds 15
           $appProcess.Refresh()
-          if ($appProcess.HasExited) {
-            throw "The installed GUI exited during startup (exit code $($appProcess.ExitCode))."
-          }
+          if ($appProcess.HasExited) { throw "The installed GUI exited during startup (exit code $($appProcess.ExitCode))." }
           Stop-Process -Id $appProcess.Id -Force
           Wait-Process -Id $appProcess.Id -ErrorAction SilentlyContinue
-
-          $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($remove.ExitCode)." }
           if (Test-Path $appExe) { throw 'Uninstall left the main application executable behind.' }
 
       - name: Upload validated Windows installer and manifest
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: YouTube-AI-Studio-Windows-x64
           path: |
             installer_output/YouTubeAIStudio_Setup_v*.exe
             installer_output/BUILD_MANIFEST.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Collect failure diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $diagnostics = Join-Path $PWD 'installer_output\WINDOWS_FAILURE_DIAGNOSTICS.txt'
+          New-Item -ItemType Directory -Force (Split-Path -Parent $diagnostics) | Out-Null
+          $lines = @(
+            'YouTube AI Studio Windows x64 release-candidate failure diagnostics',
+            "Workflow run: $env:GITHUB_RUN_ID",
+            "Commit: $env:GITHUB_SHA",
+            "Runner: $env:ImageOS $env:ImageVersion",
+            "UTC: $([DateTime]::UtcNow.ToString('o'))"
+          )
+          $lines | Set-Content -Encoding UTF8 $diagnostics
+          if (Test-Path 'SYSTEM_CHECK_REPORT.txt') {
+            Get-Content 'SYSTEM_CHECK_REPORT.txt' | Add-Content -Encoding UTF8 $diagnostics
+          }
+          if (Test-Path 'installer_output') {
+            Get-ChildItem 'installer_output' -File -ErrorAction SilentlyContinue |
+              Where-Object { $_.Extension -in @('.log', '.txt') -and $_.Name -ne 'WINDOWS_FAILURE_DIAGNOSTICS.txt' } |
+              ForEach-Object {
+                Add-Content -Encoding UTF8 $diagnostics ("--- " + $_.Name + " ---")
+                Get-Content $_.FullName -Tail 120 | Add-Content -Encoding UTF8 $diagnostics
+              }
+          }
+
+      - name: Upload Windows failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTube-AI-Studio-Windows-failure-diagnostics
+          path: |
+            installer_output/WINDOWS_FAILURE_DIAGNOSTICS.txt
             installer_output/*.log
           if-no-files-found: warn
           retention-days: 14
