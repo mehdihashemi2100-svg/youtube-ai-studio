@@ -112,7 +112,12 @@ foreach ($PackageFile in $PackageFiles) {
   } catch { throw "Unable to read npm dependency license metadata: $($PackageFile.FullName) — $_" }
 }
 $HyperFramesLicense = Join-Path $HyperFramesRoot 'node_modules\hyperframes\LICENSE'
-if (!(Test-Path $HyperFramesLicense)) { throw 'HyperFrames license file is missing.' }
+if (!(Test-Path $HyperFramesLicense)) {
+  # The npm 0.9.92 tarball declares Apache-2.0 but omits the text file.
+  # Preserve the exact LICENSE from the matching upstream source tag.
+  $HyperFramesLicense = Join-Path $Root 'third_party_licenses\HyperFrames-0.9.92-LICENSE.txt'
+}
+if (!(Test-Path $HyperFramesLicense)) { throw "HyperFrames Apache-2.0 license text is missing: $HyperFramesLicense" }
 Copy-Item $HyperFramesLicense (Join-Path $LicenseRoot 'hyperframes-LICENSE') -Force
 $ChromiumLicenses = Get-ChildItem $BrowserCache -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(LICENSE|LICENSES\.chromium\.html|chrome_licenses\.html)' }
 foreach ($License in $ChromiumLicenses) {

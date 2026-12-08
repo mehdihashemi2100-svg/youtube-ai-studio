@@ -45,6 +45,17 @@ class HyperFramesPackagingTests(unittest.TestCase):
         self.assertIn("Official Node.js SHA256", script)
         self.assertIn("node-v$NodeVersion-win-x64.zip", script)
 
+    def test_hyperframes_license_is_preserved_when_npm_tarball_omits_it(self):
+        license_path = ROOT / "third_party_licenses" / "HyperFrames-0.9.92-LICENSE.txt"
+        self.assertTrue(license_path.is_file())
+        license_text = license_path.read_text(encoding="utf-8")
+        self.assertIn("Apache License", license_text)
+        self.assertIn("Version 2.0, January 2004", license_text)
+        self.assertIn("Copyright 2026 HeyGen, Inc.", license_text)
+        script = (ROOT / "prepare_hyperframes_runtime.ps1").read_text(encoding="utf-8")
+        self.assertIn("third_party_licenses\\HyperFrames-0.9.92-LICENSE.txt", script)
+        self.assertIn("matching upstream source tag", script)
+
     def test_pyinstaller_spec_bundles_the_faceless_explainer_skill_adapter(self):
         spec = (ROOT / "YouTubeAIStudio.spec").read_text(encoding="utf-8")
         skill_file = ROOT / "skills" / "hyperframes_faceless_explainer" / "PROMPT_DIRECTIVE.txt"
