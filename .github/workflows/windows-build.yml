@@ -1,0 +1,141 @@
+name: Windows x64 build and installer validation
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-install:
+    name: Build, test, install, launch and uninstall
+    runs-on: windows-2022
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup installation failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Create isolated build environment
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the Python build environment.' }
+          $python = Join-Path $PWD '.venv\Scripts\python.exe'
+          & $python -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not upgrade pip.' }
+          & $python -m pip install -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install project requirements.' }
+          & $python -c "import requests, PIL, cv2, numpy, keyring, onnxruntime, piper, faster_whisper, huggingface_hub, PyInstaller"
+          if ($LASTEXITCODE -ne 0) { throw 'One or more required build dependencies failed to import.' }
+
+      - name: Run unit and standalone 2D tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $python = Join-Path $PWD '.venv\Scripts\python.exe'
+          & $python run_ci_tests.py --unit-and-2d-only --verbose
+          if ($LASTEXITCODE -ne 0) { throw 'Unit/2D test suite failed.' }
+
+      - name: Run isolated documentary render tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $python = Join-Path $PWD '.venv\Scripts\python.exe'
+          $tests = @(
+            'test_full_render_in_a_path_with_spaces_and_persian_letters',
+            'test_render_without_music_and_cancel',
+            'test_unused_second_download_does_not_satisfy_two_source_rule',
+            'test_scene_without_footage_is_a_clear_error',
+            'test_run_cmd_reports_timeouts_and_failures'
+          )
+          foreach ($testName in $tests) {
+            Write-Host "Running $testName"
+            & $python run_ci_tests.py --render-test $testName --verbose
+            if ($LASTEXITCODE -ne 0) { throw "Documentary render test failed: $testName" }
+          }
+
+      - name: Build Windows application and Setup.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\BUILD_WINDOWS_APP.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Windows packaging script failed.' }
+
+      - name: Install, launch and uninstall the packaged application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content VERSION.txt -Raw).Trim()
+          $setup = Join-Path $PWD "installer_output\YouTubeAIStudio_Setup_v$version.exe"
+          if (!(Test-Path $setup)) { throw "Setup.exe was not created: $setup" }
+
+          $installDir = Join-Path $env:RUNNER_TEMP "YouTube AI Studio CI"
+          $installLog = Join-Path $env:RUNNER_TEMP 'ytai-install.log'
+          $installArgs = @(
+            '/VERYSILENT',
+            '/SUPPRESSMSGBOXES',
+            '/NORESTART',
+            '/SP-',
+            "/DIR=`"$installDir`"",
+            "/LOG=`"$installLog`""
+          )
+          $installer = Start-Process -FilePath $setup -ArgumentList $installArgs -Wait -PassThru
+          if ($installer.ExitCode -ne 0) {
+            if (Test-Path $installLog) { Get-Content $installLog -Tail 100 }
+            throw "Silent installation failed with exit code $($installer.ExitCode)."
+          }
+
+          $appExe = Join-Path $installDir 'YouTubeAIStudio.exe'
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (!(Test-Path $appExe)) { throw 'Installed application executable is missing.' }
+          if (!(Test-Path $uninstaller)) { throw 'Inno Setup uninstaller was not created.' }
+
+          $appProcess = Start-Process -FilePath $appExe -WorkingDirectory $installDir -PassThru
+          Start-Sleep -Seconds 15
+          $appProcess.Refresh()
+          if ($appProcess.HasExited) {
+            throw "The installed GUI exited during startup (exit code $($appProcess.ExitCode))."
+          }
+          Stop-Process -Id $appProcess.Id -Force
+          Wait-Process -Id $appProcess.Id -ErrorAction SilentlyContinue
+
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($remove.ExitCode)." }
+          if (Test-Path $appExe) { throw 'Uninstall left the main application executable behind.' }
+
+      - name: Upload validated Windows installer and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTube-AI-Studio-Windows-x64
+          path: |
+            installer_output/YouTubeAIStudio_Setup_v*.exe
+            installer_output/BUILD_MANIFEST.txt
+            installer_output/*.log
+          if-no-files-found: warn
+          retention-days: 14
