@@ -27,7 +27,7 @@ class HyperFramesPackagingTests(unittest.TestCase):
 
     def test_private_runtime_preparation_is_pinned_and_local(self):
         script = (ROOT / "prepare_hyperframes_runtime.ps1").read_text(encoding="utf-8")
-        for expected in ("24.22.3", "0.9.92", "browser ensure", "HYPERFRAMES_CACHE_DIR", "browser path", "HYPERFRAMES_NO_TELEMETRY", "ffprobe.exe", "ffmpeg-9.1-essentials_build.zip",
+        for expected in ("24.22.3", "0.9.92", "browser ensure", "HYPERFRAMES_CACHE_DIR", "browser path", "RuntimeSmokeRoot", "Push-Location $RuntimeSmokeRoot", "HYPERFRAMES_NO_TELEMETRY", "ffprobe.exe", "ffmpeg-9.1-essentials_build.zip",
                          "NPM_DEPENDENCY_LICENSES.json", "runtime/ffmpeg/ffmpeg.exe", "gsap.min.js"):
             with self.subTest(expected=expected):
                 self.assertIn(expected, script)

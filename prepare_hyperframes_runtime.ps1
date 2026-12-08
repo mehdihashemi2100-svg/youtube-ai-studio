@@ -80,8 +80,15 @@ $BrowserExePath = $BrowserExe.FullName
 if (-not $BrowserExePath.StartsWith($BrowserCache, [System.StringComparison]::OrdinalIgnoreCase)) {
   throw "HyperFrames selected a browser outside the private application cache: $BrowserExePath"
 }
-& $ExtractedNodeExe $Cli info
-if ($LASTEXITCODE -ne 0) { throw 'HyperFrames runtime info check failed.' }
+$RuntimeSmokeRoot = Join-Path $Root 'tests\fixtures\hyperframes_smoke'
+if (!(Test-Path (Join-Path $RuntimeSmokeRoot 'index.html'))) {
+  throw "HyperFrames runtime smoke composition is missing: $RuntimeSmokeRoot"
+}
+Push-Location $RuntimeSmokeRoot
+try {
+  & $ExtractedNodeExe $Cli info
+  if ($LASTEXITCODE -ne 0) { throw 'HyperFrames runtime info check failed in the smoke composition.' }
+} finally { Pop-Location }
 
 # Preserve Node, HyperFrames and all installed npm dependency license metadata/files.
 Copy-Item (Join-Path $ExtractedNode 'LICENSE') (Join-Path $NodeRoot 'LICENSE') -Force
