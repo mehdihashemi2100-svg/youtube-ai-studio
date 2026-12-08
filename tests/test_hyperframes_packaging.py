@@ -83,6 +83,15 @@ class HyperFramesPackagingTests(unittest.TestCase):
         self.assertIn("the bundled hyperframes renderer failed after pyinstaller packaging", workflow.lower())
 
 
+    def test_inno_setup_detection_prefers_installed_compiler_over_chocolatey_shim(self):
+        build = (ROOT / "BUILD_WINDOWS_APP.ps1").read_text(encoding="utf-8")
+        candidates_index = build.index("$Candidates = @(", build.index("[7/8] Finding Inno Setup compiler"))
+        command_index = build.index("$Command = Get-Command ISCC.exe", candidates_index)
+        self.assertLess(candidates_index, command_index)
+        self.assertIn("Chocolatey", build)
+        self.assertIn("$Command.Source -notmatch '[\\\\/]Chocolatey[\\\\/]bin[\\\\/]'", build)
+        self.assertIn("Get-Item -LiteralPath $Compiler", build)
+
     def test_inno_setup_version_and_output_name_are_driven_by_release_version(self):
         iss = (ROOT / "INSTALLER_SETUP.iss").read_text(encoding="utf-8")
         build = (ROOT / "BUILD_WINDOWS_APP.ps1").read_text(encoding="utf-8")

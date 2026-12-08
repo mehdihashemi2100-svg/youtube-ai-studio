@@ -140,18 +140,23 @@ if ((Test-Path $VoiceModel) -or (Test-Path $VoiceConfig) -or (Test-Path $VoiceMa
 }
 
 Write-Host '[7/8] Finding Inno Setup compiler...' -ForegroundColor Cyan
-$Compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+# Prefer the real compiler under Program Files. Chocolatey places a shim named
+# ISCC.exe on PATH whose file version is 0.0.0.0 and must not be used.
+$Candidates = @(
+  "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+  "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+  "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+  "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+)
+$Compiler = $Candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $Compiler) {
-  $Candidates = @(
-    "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
-    "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
-    "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
-    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-  )
-  $Compiler = $Candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+  $Command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+  if ($Command -and $Command.Source -notmatch '[\\/]Chocolatey[\\/]bin[\\/]') {
+    $Compiler = $Command.Source
+  }
 }
-if (-not $Compiler) { throw 'Inno Setup 6.7+ or 7.x is required on the Windows build machine.' }
-$InnoVersionText = (Get-Item $Compiler).VersionInfo.ProductVersion
+if (-not $Compiler) { throw 'Inno Setup 6.7+ or 7.x compiler was not found in Program Files or PATH.' }
+$InnoVersionText = (Get-Item -LiteralPath $Compiler).VersionInfo.ProductVersion
 if (-not $InnoVersionText -or $InnoVersionText -notmatch '^(7\.|6\.([7-9]|[1-9][0-9])\.)') {
   throw "Inno Setup 6.7+ or 7.x is required; detected: $InnoVersionText"
 }
