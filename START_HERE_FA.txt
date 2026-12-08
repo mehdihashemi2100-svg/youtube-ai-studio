@@ -1,34 +1,23 @@
-YouTube AI Studio 1.2.4 — Release Candidate Source
+YouTube AI Studio 1.2.4 — Windows x64 Release Candidate
 
-این بسته سورس آمادهٔ تست است، نه Setup نهایی ویندوز.
+این مخزن شامل سورس و فرایند ساخت است؛ تا عبور کامل Windows CI، آن را Setup نهایی فرض نکن.
 
-دو حالت
-1. Documentary (پیش‌فرض): فقط فوتیج واقعی، حداقل دو منبع مستقل، انتخاب زمان تطبیقی. قانون فرمت: تا و شامل 03:00 عمودی 9:16؛ بیشتر از 03:00 افقی 16:9.
-2. Full 2D Animation: مستقل و فقط با انتخاب کاربر؛ 1 تا 3 دقیقه عمودی 9:16؛ بدون ویدئوهای واقعی.
+حالت‌های برنامه:
+1. Documentary: فوتیج واقعی؛ حداقل دو فایل ویدیویی مستقل باید واقعاً در Timeline خروجی استفاده شوند. تا 03:00 عمودی 9:16؛ بیشتر از 03:00 افقی 16:9.
+2. Full 2D Animation: mode مستقل و فقط با انتخاب صریح کاربر؛ با Documentary مخلوط نمی‌شود.
+3. 3D generation حذف است.
 
-موتور 2D
-HyperFrames 0.9.92 + GSAP 3.15.1 + Node.js 24.22.3 خصوصی + Chromium headless + FFmpeg خصوصی در build ویندوز در نظر گرفته شده‌اند. CLI مطابق مستندات رسمی از `render --output ...` و `doctor` استفاده می‌کند. Pillow/FFmpeg fallback برای سیستم‌های کم‌رم حفظ شده است.
+Runtime ویندوز:
+- Python به‌صورت خصوصی در PyInstaller قرار می‌گیرد؛ Python سیستم نصب یا جایگزین نمی‌شود.
+- Node.js 24.22.3، HyperFrames 0.9.92، GSAP 3.15.1، Chromium و FFmpeg/FFprobe خصوصی در فرایند Build آماده می‌شوند.
+- کاربر نهایی نباید Node یا HyperFrames را دستی نصب کند.
+- Piper voice پس از نصب از داخل GUI دانلود می‌شود؛ وزن مدل صدا جزو Setup نیست.
+- Whisper tiny.en مدل جداگانهٔ زیرنویس است و در Windows Setup بسته‌بندی می‌شود.
+- Qwen3/Ollama در اولین استفاده آماده می‌شود و وزن مدل داخل Setup آفلاین نیست.
 
-انتخاب خودکار مدل زبانی
-- حالت Auto مدل را بر اساس RAM کل و آزاد انتخاب می‌کند: ۴ GB معمولاً Qwen3 1.7B؛ اگر RAM آزاد کمتر از ۱٫۳۵ GB باشد Qwen3 0.6B؛ ۸ GB فقط با حداقل ۴٫۲ GB RAM آزاد Qwen3 4B و در غیر این صورت 1.7B. وزن‌ها در اولین استفاده از Ollama دانلود می‌شوند و داخل فایل نصب آفلاین نیستند.
+وضعیت تست:
+در آخرین اجرای تأییدشده 169 تست واحد/2D و 5 تست رندر مستند PASS شدند، اما اجرای همان شاخه پیش از اتمام Build لغو شد؛ Setup نهایی از آن اجرا وجود ندارد.
+اجرای جاری: 48024829884
+https://github.com/mehdihashemi2100-svg/youtube-ai-studio/actions/runs/48024829884
 
-Python
-Python خصوصی داخل PyInstaller one-folder می‌رود؛ Python سراسری کاربر نصب یا جایگزین نمی‌شود.
-
-صدا/زیرنویس
-Piper LJSpeech medium عمداً داخل Setup نیست؛ پس از نصب با دکمهٔ دانلود داخل برنامه دریافت می‌شود یا فایل‌های ONNX و JSON در پوشهٔ کاربر کپی می‌شوند. Whisper tiny.en مدل جداگانهٔ زیرنویس است که Windows build باید داخل بسته قرار دهد. زمان‌بندی دقیق کلمات با ASR انجام می‌شود، نه phoneme-level forced alignment.
-
-نصب HyperFrames
-کاربر نهایی نباید آن را دستی نصب کند. Windows build، Node portable، package npm، GSAP، Chromium و FFmpeg را به runtime خصوصی می‌آورد. راهنمای کامل در HYPERFRAMES_INSTALL_FA.txt است.
-
-تست سورس
-164 تست واحد/موتور 2D و 5 تست رندر واقعی مستند FFmpeg موفق‌اند (169 تست یکتا). این تست‌ها شامل install/render واقعی HyperFrames upstream روی Windows نیستند.
-
-موانع Release
-- DNS فعلی npm registry در محیط build خطای EAI_AGAIN می‌دهد؛ HyperFrames upstream هنوز نصب/رندر نشده.
-- Windows CI، Piper WAV، Whisper real timing و Setup build/install/launch/uninstall هنوز در Windows CI pending هستند؛ در این محیط لینوکسی قابل تأیید نبودند.
-
-لطفاً این ZIP را به‌عنوان نصب‌کننده نهایی معرفی یا نصب نکن. فقط پس از PASS شدن Windows workflow و دریافت artifact Setup.exe نسخهٔ نهایی محسوب می‌شود.
-
-
-Voice installation note (Windows): the selected Piper model is stored in the per-user folder %LOCALAPPDATA%\YouTube AI Studio\voices. The app includes an in-GUI download button and an Open voice folder button; manual copying requires both the .onnx model and its .onnx.json config. The Whisper tiny.en model is a separate offline caption-alignment component bundled with the Windows release.
+تنها پس از PASS شدن رندر HyperFrames بسته‌بندی‌شده، PiperWorker WAV، Whisper word timestamps، نصب، اجرای GUI و حذف نصب، فایل Setup در بخش Releases مخزن خصوصی منتشر می‌شود.

@@ -1,43 +1,31 @@
-راهنمای نصب HyperFrames در YouTube AI Studio
+راهنمای runtime خصوصی HyperFrames در YouTube AI Studio
 
-کاربر نهایی لازم نیست HyperFrames، Node.js، Chromium یا FFmpeg را جداگانه نصب کند. هدف نسخهٔ نهایی این است که تمام این اجزا به‌صورت private داخل پوشهٔ برنامه قرار بگیرند و از طریق یک فایل Setup نصب شوند.
+کاربر نهایی نباید Node.js، HyperFrames، Chromium یا FFmpeg را جداگانه نصب کند. Windows Setup پس از موفقیت CI همه اجزای لازم را داخل برنامه قرار می‌دهد.
 
-روش نصب در فرایند ساخت Windows
-1. اسکریپت prepare_hyperframes_runtime.ps1 نسخهٔ رسمی portable از Node.js 24.22.3 x64 را از nodejs.org دریافت و SHA-256 آن را با SHASUMS رسمی تطبیق می‌دهد. Node به‌صورت سراسری روی ویندوز نصب نمی‌شود.
-2. npm با Node خصوصی اجرا می‌شود و HyperFrames نسخهٔ دقیق 0.9.92 و GSAP نسخهٔ 3.15.1 را از registry رسمی npm در پوشهٔ runtime نرم‌افزار نصب می‌کند.
-3. فرمان رسمی `hyperframes browser ensure` مرورگر Chromium headless سازگار با همان نسخه را در cache خصوصی runtime آماده می‌کند.
-4. FFmpeg، فایل‌های مجوز وابستگی‌ها و manifestهای نسخه/hash در runtime نگهداری می‌شوند.
-5. قبل از PyInstaller، فرمان‌های lint، doctor و render روی fixture آزمایشی اجرا می‌شوند. بعد از PyInstaller نیز render واقعی دوباره از runtime بسته‌بندی‌شده اجرا می‌شود.
-6. فقط در صورت موفقیت مراحل فوق، Piper/Whisper smoke tests، ساخت Inno Setup و تست نصب/اجرا/حذف، artifact نهایی Setup منتشر می‌شود.
+نسخه‌های pin شده:
+- Node.js 24.22.3 x64 portable
+- HyperFrames 0.9.92
+- GSAP 3.15.1
+- Chromium headless با cache خصوصی HYPERFRAMES_CACHE_DIR
+- FFmpeg و FFprobe خصوصی و دارای SHA-256/اطلاعات مجوز
 
-کاربر نهایی چه می‌کند؟
-- فقط فایل Setup را اجرا می‌کند؛ Node.js یا HyperFrames را دستی نصب نمی‌کند و نیازی به CMD ندارد.
-- پس از آنکه runtime در Setup قرار گرفت، رندر دوبعدی محلی به اینترنت/CDN احتیاج ندارد.
-- خودِ فرایند ساخت Setup به اینترنت نیاز دارد تا Node، بسته‌های npm، Chromium و مدل‌ها را دریافت کند.
+مراحل Build:
+1. دریافت Node portable و بررسی hash رسمی.
+2. نصب npm packageهای HyperFrames و GSAP با نسخه دقیق.
+3. دریافت Chromium با hyperframes browser ensure.
+4. خواندن مسیر Chromium با hyperframes browser path و رد مسیرهای خارج از cache خصوصی.
+5. اجرای HyperFrames lint و doctor --json از پوشه composition واقعی.
+6. کنترل Node، FFmpeg، FFprobe و Chrome بر اساس خروجی checks[].ok.
+7. رندر MP4 واقعی با CLI رسمی.
+8. بسته‌بندی Node، HyperFrames، GSAP، Chromium، FFmpeg و مجوزها از طریق PyInstaller.
+9. تکرار doctor و render پس از PyInstaller و با حذف وابستگی به Node/Chrome سراسری Runner.
 
-خطای مشاهده‌شده در محیط ساخت فعلی
-دستور بررسی npm برای hyperframes@0.9.92 این خطا را بازگرداند:
-`npm error code EAI_AGAIN`
-`npm error syscall getaddrinfo`
-`request to https://registry.npmjs.org/hyperframes failed`
-`reason: getaddrinfo EAI_AGAIN registry.npmjs.org`
+مجوزها:
+- HyperFrames 0.9.92: Apache-2.0؛ متن مجوز متناظر upstream به دلیل نبودن LICENSE در npm tarball در third_party_licenses حفظ شده است.
+- GSAP 3.15.1: استفاده از نسخه/مجوزی که Build به‌صورت صریح بررسی می‌کند.
+- FFmpeg: فایل‌های مجوز و build configuration کنار runtime حفظ می‌شوند.
 
-این خطای DNS/شبکه است؛ یعنی محیط ساخت نتوانست نام registry.npmjs.org را به IP تبدیل کند. این خطا به کارت گرافیک، Windows کاربر یا منطق انیمیشن نسبت داده نمی‌شود. اسکریپت build اکنون retry و timeout دارد، اما اگر DNS در Windows runner هم مسدود باشد، build عمداً متوقف می‌شود و Setup ناقص تحویل نمی‌دهد. از mirror ناشناس استفاده نمی‌شود.
+اگر هر وابستگی لازم یا render smoke شکست بخورد، ساخت Setup متوقف می‌شود و نسخه ناقص انتشار نمی‌یابد.
 
-توسل به مهندسی معکوس لازم نیست: HyperFrames نرم‌افزار متن‌باز با مجوز Apache-2.0 است؛ استفاده از بستهٔ رسمی و حفظ NOTICE/LICENSE از کپی غیررسمی مطمئن‌تر است. برنامه یک adapter اختصاصی برای تولید composition دارد و از CLI/engine رسمی برای رندر استفاده می‌کند.
-
-تست دستی فقط برای توسعه‌دهنده (نه کاربر عادی)
-پیش‌نیازها: Node.js 22+ و FFmpeg. دستورهای رسمی:
-`npm install -g hyperframes`
-`hyperframes browser ensure`
-`hyperframes doctor`
-در پوشهٔ پروژه: `hyperframes lint` سپس `hyperframes render --output output.mp4 --fps 24 --quality standard`.
-
-منابع رسمی
-- https://github.com/heygen-com/hyperframes
-- https://www.npmjs.com/package/hyperframes
-- https://hyperframes.app/docs/5-packages/cli
-- https://hyperframes.app/docs/1-startup/2-quickstart
-
-وضعیت این نسخه
-HyperFrames 0.9.92 به‌صورت دقیق pin شده و build script/workflow آمادهٔ دریافت و تست آن است؛ اما در محیط Linux فعلی، نصب npm به‌دلیل EAI_AGAIN انجام نشد. بنابراین render smoke با runtime واقعی هنوز PASS نشده و نسخهٔ فعلی Setup نهایی Windows نیست.
+وضعیت:
+Workflow ویندوز اکنون مراحل دریافت، lint، doctor، رندر قبل/بعد PyInstaller و بررسی runtime را اجرا می‌کند. آخرین اجرای تأییدشده فقط تست‌های واحد/2D و پنج تست رندر مستند را PASS کرده و پیش از کامل شدن Build لغو شده است. اجرای جاری: 48024829884.

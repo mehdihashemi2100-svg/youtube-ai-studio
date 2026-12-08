@@ -1,42 +1,39 @@
 وضعیت انتشار — YouTube AI Studio 1.2.4
 
-وضعیت: WINDOWS RELEASE CANDIDATE SOURCE؛ فایل Setup.exe هنوز تولید و روی Windows آزمایش نشده است.
+وضعیت فعلی: Windows Release Candidate؛ هنوز Setup.exe نهایی تأیید نشده است.
 
-اصلاحات این نسخه:
-- مدل صدای Piper دیگر وابستگی اجباری زمان ساخت Setup نیست. برنامه پس از نصب صدا را از داخل GUI دریافت می‌کند یا کاربر فایل‌های رسمی را در پوشه کاربر قرار می‌دهد.
-- دکمه «Open voice folder» و راهنمای فارسی همراه برنامه اضافه شد. مدل ONNX و فایل تنظیمات ONNX.JSON باید با هم در %LOCALAPPDATA%\\YouTube AI Studio\\voices باشند.
-- فایل سنگین Piper به‌صورت ناخواسته داخل Setup قرار نمی‌گیرد؛ PiperWorker و موتور TTS همچنان در بسته ساخته می‌شوند.
-- Whisper در نسخه Windows باید به‌صورت آفلاین داخل Setup قرار گیرد. نسخه frozen اگر مدل را نداشته باشد به‌جای دانلود پنهانی، پیام تعمیر/نصب مجدد می‌دهد.
-- وابستگی build-time مربوط به huggingface-hub صریحاً به requirements اضافه شد.
-- آماده‌سازی HyperFrames حالا ffmpeg.exe و ffprobe.exe هم‌نسخه را از بستهٔ رسمی Gyan با بررسی SHA-256 دریافت می‌کند و مسیرهای هر دو را صریح به CLI می‌دهد.
-- HyperFrames doctor با JSON بررسی می‌شود؛ کد خروجی صفر به‌تنهایی کافی نیست و وضعیت Node.js، FFmpeg، FFprobe و Chrome باید PASS باشد. خطاهای ابزارهای اختیاری مثل Docker مانع رندر محلی نیستند.
-- نصب‌کنندهٔ source/developer از راهنمای کاربران نهایی جدا شد و دیگر کاربر را به اجرای چند BAT پس از نصب ارجاع نمی‌دهد.
-- نسخه سه‌بعدی همچنان حذف است؛ Documentary و Full 2D مستقل باقی مانده‌اند.
+اصلاحات فنی ثبت‌شده در main:
+- Workflow ویندوز با Python 3.12 x64 و Inno Setup.
+- تست‌های واحد/2D، رندر مستند با FFmpeg و تست‌های مسیر فارسی/دارای فاصله.
+- بستن قطعی Reader فایل‌های Shapefile برای جلوگیری از WinError 32 در Windows.
+- استفاده از HYPERFRAMES_CACHE_DIR برای cache خصوصی Chromium و کنترل مسیر مرورگر.
+- اجرای HyperFrames lint/doctor/render در پوشه composition واقعی؛ رندر قبل و بعد PyInstaller بررسی می‌شود.
+- نگهداری مجوز Apache-2.0 نسخه دقیق HyperFrames 0.9.92 از upstream tag رسمی.
+- اصلاح پیدا کردن کامپایلر واقعی Inno Setup و خواندن DisplayVersion از رجیستری/Chocolatey، نه FileVersion ناقص.
+- اصلاح مسیر مجوز در PyInstaller spec و کنترل سلامت Doctor بر اساس checks[].ok.
+- انتشار Setup و BUILD_MANIFEST در GitHub Releases پس از موفقیت همه تست‌های نصب/اجرا/حذف.
+- Upload به GitHub Actions Artifact ثانویه و غیرمسدودکننده است؛ سهمیه Artifact قبلاً خطای quota داده بود.
 
-آزمون‌های اجراشده در محیط Linux:
-- 165 تست واحد، GUI glue و موتور مستقل 2D: PASS.
-- 5 تست رندر مستند با FFmpeg: PASS (هر تست جداگانه اجرا شد).
-- 49 فایل Python با py_compile: PASS.
-- مجموع تست‌های یکتا: 170 PASS.
-- فایل‌های PowerShell و runtime upstream روی Windows در این محیط قابل اجرا نبودند.
+نتایج تأییدشده:
+- اجرای Windows قبلی: 169 تست واحد و 2D موفق.
+- همان اجرا: هر 5 تست رندر مستند موفق.
+- آن اجرا در مرحله Build و پیش از ساخت Setup کامل، با Push نسخه جدید لغو شد؛ پس موفقیت Setup از آن نتیجه نمی‌شود.
+- اجرای جدید با تست اضافه انتشار Release در حال انجام است:
+  https://github.com/mehdihashemi2100-svg/youtube-ai-studio/actions/runs/48024829884
 
-وضعیت Workflow ویندوز:
-- فایل .github/workflows/windows-build.yml برای اجرای خودکار پس از Push روی شاخه main یا master تنظیم شده است؛ workflow_dispatch نیز فعال است.
-- در صورت موفقیت کامل، Artifact با نام YouTube-AI-Studio-Windows-x64 شامل Setup.exe و BUILD_MANIFEST.txt منتشر می‌شود.
-- در صورت شکست، Artifact تشخیصی غیرحساس و گزارش هر مرحله برای عیب‌یابی ذخیره می‌شود.
-- این Workflow هنوز در GitHub اجرا نشده و نتایج Windows همچنان تأییدنشده‌اند.
+گام‌هایی که هنوز باید PASS شوند:
+1. تست کامل نسخه جدید و 5 تست رندر.
+2. Build با PyInstaller و Inno Setup.
+3. HyperFrames doctor و تولید MP4 با Node/Chromium/FFmpeg خصوصی پس از بسته‌بندی.
+4. تولید WAV واقعی توسط PiperWorker و timestamp واقعی کلمه‌به‌کلمه Whisper.
+5. نصب Silent، اجرای GUI، بررسی میانبر و Uninstall.
+6. انتشار Setup.exe و BUILD_MANIFEST.txt در GitHub Release خصوصی و بررسی حضور هر دو Asset.
 
-مراحل باقی‌مانده برای اعلام انتشار نهایی:
-- اجرای Windows workflow روی windows-2022 با دسترسی شبکه.
-- نصب واقعی npm/HyperFrames و Chromium و رندر MP4 واقعی قبل و بعد از PyInstaller.
-- دانلود واقعی Whisper tiny.en، تولید WAV با PiperWorker و دریافت word timestamps واقعی با Whisper.
-- ساخت Setup.exe با Inno Setup، سپس نصب silent، اجرای GUI، بررسی میانبر دسکتاپ و uninstall.
-- دریافت فایل خروجی Setup و BUILD_MANIFEST با SHA-256 از اجرای موفق Windows CI.
+مدل صدای Piper عمداً در Setup نیست و پس از نصب از داخل GUI دریافت می‌شود. وزن Whisper tiny.en، Node، HyperFrames، Chromium و FFmpeg در بسته Windows آماده می‌شوند. Qwen3/Ollama نیز وزن‌های دانلودی اولین اجرا هستند و جزو Setup آفلاین نیستند.
 
-مدل صدا:
-- عمداً در Setup نیست؛ پس از نصب با دکمه داخل برنامه یا لینک‌های رسمی در VOICE_INSTALL_GUIDE_FA.txt دریافت/کپی می‌شود.
-- Whisper مدل جداگانه‌ای برای زمان‌بندی کلمات زیرنویس است و در Windows Setup باید bundle شود؛ کاربر نیازی به اجرای دستی Whisper ندارد.
+پاک‌سازی مخزن:
+- اسناد superseded نسخه‌های قدیمی REVIEW_REPORT_FA.md، DELIVERY_NOTE_FA.txt و PROJECT_ROADMAP_FA.txt حذف شده‌اند.
+- سورس، تست‌ها، مجوزها، اسکریپت‌های نصب و راهنماهای جاری حفظ شده‌اند.
+- مخزن Actions Artifact فعالی ندارد؛ سهمیه Artifact در اجراهای قبل پر گزارش شده بود. مسیر GitHub Release برای تحویل مستقیم فایل اضافه شده است.
 
-مدل‌های Qwen3 آفلاین داخل Setup نیستند. Ollama موجود کاربر reuse می‌شود؛ فقط مدل لازم از داخل برنامه در اولین استفاده دانلود می‌شود.
-
-این نسخه سورس اصلاح‌شده و تست‌شده است، اما تا PASS شدن Windows workflow، Setup.exe نهایی و تأیید نصب/حذف واقعی محسوب نمی‌شود.
+هیچ ادعایی درباره Setup نهایی تا PASS شدن مراحل بالا مطرح نمی‌شود.

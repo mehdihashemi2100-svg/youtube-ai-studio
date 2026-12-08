@@ -1,27 +1,30 @@
-راهنمای اجرای خودکار آزمون نهایی ویندوز — YouTube AI Studio 1.2.4
+راهنمای آزمون و انتشار Windows x64 — YouTube AI Studio 1.2.4
 
-هدف
-این پروژه فایل‌های لازم برای ساخت و آزمون نهایی روی Windows x64 را دارد. آزمون‌ها باید روی یک Runner واقعی Windows اجرا شوند؛ اجرای آن‌ها در Linux جایگزین آزمون ویندوز نیست.
+Workflow:
+.github/workflows/windows-build.yml
 
-چه چیزهایی خودکار بررسی می‌شوند؟
-1) آماده‌سازی مدل Piper و تولید WAV واقعی با PiperWorker بسته‌بندی‌شده.
-2) دریافت مدل Whisper tiny.en و تولید timestamp واقعی برای تک‌تک کلمات از WAV ساخته‌شده.
-3) دریافت نسخه‌های ثابت Node، HyperFrames، GSAP، Chromium و FFmpeg/FFprobe؛ بررسی هش و مجوزها.
-4) lint و doctor و رندر واقعی یک MP4 با نسخه بسته‌بندی‌شده HyperFrames، بدون اتکا به Node یا Chrome سیستم.
-5) ساخت برنامه با PyInstaller و Setup.exe با Inno Setup.
-6) نصب بی‌صدا، اجرای GUI، بررسی Python خصوصی و میانبر دسکتاپ و حذف برنامه.
-7) فقط پس از موفقیت تمام مراحل، Artifact شامل Setup.exe و BUILD_MANIFEST.txt منتشر می‌شود.
+مراحل خودکار:
+1. نصب Python 3.12 x64 و Inno Setup روی Runner ویندوز.
+2. نصب وابستگی‌های پروژه در venv مجزا.
+3. اجرای تست‌های واحد/2D و پنج تست رندر مستند.
+4. دانلود/تأیید Natural Earth و Whisper tiny.en با SHA-256.
+5. نصب runtime خصوصی Node، HyperFrames، GSAP، Chromium و FFmpeg/FFprobe.
+6. اجرای HyperFrames lint/doctor/render با Node و Chromium داخل runtime برنامه.
+7. ساخت PiperWorker و GUI با PyInstaller.
+8. رندر دوباره با runtime پس از PyInstaller.
+9. تولید WAV واقعی Piper و timestamp واقعی Whisper.
+10. ساخت Setup.exe با Inno Setup.
+11. نصب Silent، اجرای GUI و Uninstall.
+12. انتشار Setup.exe و BUILD_MANIFEST.txt در GitHub Release خصوصی.
 
-نحوه شروع Workflow
-فایل Workflow در مسیر .github/workflows/windows-build.yml است.
-پس از قرار گرفتن کل سورس در مخزن GitHub و Push روی شاخه main یا master، اجرا به‌صورت خودکار آغاز می‌شود. همچنین می‌توان آن را از بخش Actions با گزینه workflow_dispatch دستی اجرا کرد.
+تحویل فایل:
+- محل اصلی دریافت: بخش Releases مخزن خصوصی GitHub، tag بر اساس VERSION.txt.
+- نام فایل: YouTubeAIStudio_Setup_v1.2.4.exe
+- فایل کنترل صحت: BUILD_MANIFEST.txt با SHA-256 اجزای اصلی.
+- GitHub Actions Artifact فقط نسخه ثانویه است؛ سهمیه آن قبلاً پر گزارش شده بود، بنابراین Release اصلی‌ترین مسیر دانلود است.
 
-Artifact موفق
-نام Artifact: YouTube-AI-Studio-Windows-x64
-فایل‌ها: YouTubeAIStudio_Setup_v1.2.4.exe و BUILD_MANIFEST.txt
+اجرای جاری در 8 دسامبر 2026:
+https://github.com/mehdihashemi2100-svg/youtube-ai-studio/actions/runs/48024829884
 
-اگر اجرا شکست بخورد
-Workflow فایل‌های تشخیصی غیرحساس را با نام YouTube-AI-Studio-Windows-failure-diagnostics منتشر می‌کند. لاگ کامل هر مرحله نیز در همان اجرای Workflow قابل مشاهده است. شکست هر یک از تست‌های واقعی مانع انتشار Setup می‌شود.
-
-وضعیت فعلی این فایل راهنما
-Workflow تنظیم شده است اما هنوز در GitHub اجرا نشده؛ بنابراین هیچ ادعایی درباره موفقیت Piper/Whisper/HyperFrames یا ساخت Setup در Windows مطرح نمی‌شود.
+آخرین نتیجهٔ تأییدشده:
+169 تست واحد/2D و پنج تست رندر مستند موفق شدند؛ اما اجرای پیشین در مرحله Build با Commit جدید لغو شد و Setup نهایی از آن تولید نشد. منتظر PASS کامل اجرای جدید بمانید.

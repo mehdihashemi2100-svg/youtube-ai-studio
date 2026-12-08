@@ -1,23 +1,29 @@
 گزارش آزمون — YouTube AI Studio 1.2.4
-تاریخ: 25 نوامبر 2026
-محیط: Linux x64؛ FFmpeg موجود در محیط؛ Windows/PowerShell و HyperFrames upstream به‌علت محدودیت شبکه/سیستم اجرا نشدند.
+آخرین به‌روزرسانی: 8 دسامبر 2026
 
-نتایج:
-- 165 تست واحد و standalone 2D: PASS، صفر شکست و صفر خطا.
-- 5 تست رندر مستند با FFmpeg: PASS، هر تست در اجرای جداگانه.
-- 49 فایل Python (فایل‌های اصلی و tests) با py_compile: PASS.
-- مجموع تست‌های یکتا: 170 PASS.
+نتایج Windows CI که تأیید شده‌اند:
+- 169 تست واحد و حالت 2D: PASS.
+- 5 تست رندر مستند FFmpeg: PASS.
+- آماده‌سازی Runner ویندوز، Python 3.12 x64 و نصب Inno Setup: PASS.
 
-گروه اصلاحات 1.2.4 که با تست سورس پوشش داده شدند:
-- Piper voice بعد از نصب: تست دانلود GUI، حفظ Model Card و manifest hash، مسیر نصب و نیاز به ONNX + JSON.
-- Whisper: بررسی checksum به‌صورت streaming و fail-closed در برنامه frozen در صورت نبود مدل محلی.
-- HyperFrames: استفاده از ffmpeg/ffprobe خصوصی با مسیر صریح؛ نسخه و workflow doctor --json در تست‌های static بررسی شدند.
-- Setup: مدل صدا به شکل پیش‌فرض در PyInstaller بسته‌بندی نمی‌شود؛ راهنمای نصب دستی و دکمه بازکردن پوشه وجود دارد.
-- نصب‌کنندهٔ source/developer دیگر کاربر نهایی را به اجرای چند BAT پس از نصب هدایت نمی‌کند.
+محدودیت مهم:
+اجرای فوق هنگام مرحله Build با ورود Commit جدید لغو شد؛ بنابراین از آن اجرا Setup.exe نهایی تولید/تأیید نشده و تست‌های پس از PyInstaller، PiperWorker، Whisper، نصب، GUI و Uninstall تکمیل نشده‌اند.
 
-محدودیت‌های تأیید:
-- py_compile و 165 تست واحد/2D در Linux اجرا شدند.
-- پنج تست رندر FFmpeg واقعی با ابزار موجود در Linux موفق شدند.
-- PowerShell، Node/npm، Chromium، PyInstaller Windows و Inno Setup در این محیط اجرا نشدند.
-- مدل واقعی Piper و Whisper در این محیط دریافت و آزمون end-to-end نشدند.
-- بنابراین این گزارش تأیید Windows Setup.exe یا رندر upstream HyperFrames نیست.
+اجرای جاری:
+- Run ID: 48024829884
+- Workflow: Windows x64 build and installer validation
+- لینک: https://github.com/mehdihashemi2100-svg/youtube-ai-studio/actions/runs/48024829884
+- این نسخه یک تست regression جدید برای انتشار Setup در GitHub Release و عبور از محدودیت سهمیه Artifact دارد.
+- تا زمان پایان این اجرا، نتیجه آن را PASS فرض نکنید.
+
+مواردی که در CI جدید بررسی می‌شوند:
+1. نصب وابستگی‌های Python در محیط isolated.
+2. تست واحد/2D و پنج تست رندر مستند.
+3. آماده‌سازی Natural Earth و Whisper tiny.en با checksum ثابت.
+4. دریافت Node/HyperFrames/GSAP/Chromium و FFmpeg/FFprobe خصوصی.
+5. رندر واقعی HyperFrames قبل و بعد PyInstaller.
+6. WAV واقعی PiperWorker و timestamp کلمه‌ای Whisper از همان WAV.
+7. ساخت Setup با Inno Setup، نصب Silent، اجرای GUI و Uninstall.
+8. انتشار Setup.exe و BUILD_MANIFEST.txt در GitHub Release خصوصی و تأیید وجود هر دو Asset.
+
+Artifact مربوط به Actions فقط یک کپی ثانویه است؛ اگر سهمیهٔ Artifact پر باشد، Release مستقیم باید همچنان امکان دریافت Setup را فراهم کند.

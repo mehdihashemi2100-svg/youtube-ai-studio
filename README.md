@@ -1,24 +1,25 @@
-# YouTube AI Studio 1.2.4 — Release Candidate Source
+# YouTube AI Studio 1.2.4 — Windows x64 Release Candidate
 
-Windows-first desktop application source for English technology documentary production, plus a strictly separate opt-in 2D animation mode.
+Windows desktop source for technology documentary production, with a separate, explicit Full 2D Animation mode.
 
-## Project modes
-- **Documentary:** real licensed/rights-reviewed footage only. No generated animation inserts. Requires at least two distinct source video files in the final timeline. Duration-aware 9:16 up to and including 3:00; 16:9 above 3:00.
-- **Full 2D Animation:** a separate 1–3 minute vertical project, only when explicitly selected. Never imports documentary footage.
+## Modes
+- **Documentary:** real footage only; at least two distinct source video files must actually be used in the final timeline. Vertical 9:16 through 3:00; 16:9 above 3:00.
+- **Full 2D Animation:** separate opt-in mode; no documentary footage is mixed into it.
+- 3D generation is not included.
 
-## 2D engine
-Primary engine: HyperFrames `0.9.92` (Apache-2.0), GSAP `3.15.1`, private Node.js `24.22.3`, pinned Chromium headless, private FFmpeg. Low-memory machines use the Pillow/FFmpeg fallback. The app uses the current documented CLI (`doctor`, `render --output`).
+## Private Windows runtime
+The Windows build prepares a private Python runtime, Node.js 24.22.3, HyperFrames 0.9.92, GSAP 3.15.1, Chromium, and FFmpeg/FFprobe. The user should install the app with one Setup.exe and should not need to install Python, Node, or HyperFrames manually.
 
-## Runtime packaging
-Python and Node are private to the app; the build does not install or replace system Python/Node. The Windows build downloads pinned dependencies, verifies hashes/licenses, packages them through PyInstaller and Inno Setup, and runs smoke tests. End users should not need CMD or manual HyperFrames setup.
+Piper's selected English voice is intentionally downloaded after installation through the app's voice setup. The Whisper tiny.en caption model, private 2D renderer runtime, and FFmpeg are prepared and verified during the Windows build.
 
-## Current status
-This is **source RC**, not the final installer. In the current build sandbox, DNS resolution for `registry.npmjs.org` fails with `EAI_AGAIN`; therefore the actual HyperFrames runtime could not be downloaded or rendered here. The Windows GitHub Actions workflow is configured to install the runtime, render before/after packaging, test real Piper WAV and Whisper word timestamps, then install/launch/uninstall the Setup. That workflow has not yet run successfully.
+## Release status
+This is still a release candidate until the current Windows workflow completes every stage: source tests, documentary render tests, packaging, a real HyperFrames render from the packaged runtime, PiperWorker WAV generation, real Whisper word timestamps, silent install, GUI startup, and uninstall.
 
-See `START_HERE_FA.txt`, `HYPERFRAMES_INSTALL_FA.txt`, `RELEASE_STATUS_FA.txt`, and `.studio_internal/` for full details.
+Latest confirmed Windows test run: 169 unit/2D tests and 5 isolated documentary render tests passed. That run was cancelled during packaging when a newer commit arrived, so it did **not** produce a verified Setup.exe. The current workflow run is [48024829884](https://github.com/mehdihashemi2100-svg/youtube-ai-studio/actions/runs/48024829884).
 
-## Local AI model selection
-The app defaults to `Auto`: around 4 GB RAM it selects `qwen3:1.7b` (or `qwen3:0.6b` if less than 1.35 GB is currently free); on an 8 GB PC it selects `qwen3:4b` only with at least 4.2 GB free, otherwise `qwen3:1.7b`. Context length is reduced on low-memory machines. Qwen3 open-weight models are Apache-2.0 according to the official Qwen3 repository. Ollama model weights are downloaded on first use; they are not embedded in the offline installer.
+## Downloads
+After all Windows checks pass, the workflow publishes the Setup.exe and BUILD_MANIFEST.txt as assets in the private GitHub Release. Actions artifacts remain a secondary copy; they are not required for the release download because the Actions artifact quota has previously blocked uploads.
 
+The Piper voice model is not included in Setup by design. Ollama/Qwen model weights are also first-run downloads, not offline installer contents.
 
-Voice installation note (Windows): the selected Piper model is stored in the per-user folder %LOCALAPPDATA%\YouTube AI Studio\voices. The app includes an in-GUI download button and an Open voice folder button; manual copying requires both the .onnx model and its .onnx.json config. The Whisper tiny.en model is a separate offline caption-alignment component bundled with the Windows release.
+See START_HERE_FA.txt, RELEASE_STATUS_FA.txt, WINDOWS_AUTOMATION_GUIDE_FA.txt, and VOICE_INSTALL_GUIDE_FA.txt for setup and release details.
