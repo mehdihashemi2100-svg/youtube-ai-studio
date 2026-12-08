@@ -92,6 +92,14 @@ class HyperFramesPackagingTests(unittest.TestCase):
         self.assertIn("$Command.Source -notmatch '[\\\\/]Chocolatey[\\\\/]bin[\\\\/]'", build)
         self.assertIn("Get-Item -LiteralPath $Compiler", build)
 
+    def test_inno_setup_version_comes_from_registry_or_chocolatey_not_zero_file_version(self):
+        build = (ROOT / "BUILD_WINDOWS_APP.ps1").read_text(encoding="utf-8")
+        self.assertIn("DisplayVersion", build)
+        self.assertIn("HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*", build)
+        self.assertIn("choco list --exact --limit-output innosetup", build)
+        self.assertIn("$FileVersion -ne '0.0.0.0'", build)
+        self.assertIn("registry/chocolatey/compiler reported:", build)
+
     def test_inno_setup_version_and_output_name_are_driven_by_release_version(self):
         iss = (ROOT / "INSTALLER_SETUP.iss").read_text(encoding="utf-8")
         build = (ROOT / "BUILD_WINDOWS_APP.ps1").read_text(encoding="utf-8")
