@@ -98,7 +98,7 @@ class HyperFramesPackagingTests(unittest.TestCase):
         self.assertIn("HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*", build)
         self.assertIn("choco list --exact --limit-output innosetup", build)
         self.assertIn("$FileVersion -ne '0.0.0.0'", build)
-        self.assertIn("registry/chocolatey/compiler reported:", build)
+        self.assertIn("installed version detected:", build)
 
     def test_inno_setup_version_and_output_name_are_driven_by_release_version(self):
         iss = (ROOT / "INSTALLER_SETUP.iss").read_text(encoding="utf-8")
