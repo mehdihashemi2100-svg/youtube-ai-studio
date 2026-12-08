@@ -45,6 +45,17 @@ class HyperFramesPackagingTests(unittest.TestCase):
         self.assertIn("Official Node.js SHA256", script)
         self.assertIn("node-v$NodeVersion-win-x64.zip", script)
 
+    def test_release_asset_is_published_even_when_actions_artifact_storage_is_full(self):
+        workflow = (ROOT / ".github" / "workflows" / "windows-build.yml").read_text(encoding="utf-8")
+        self.assertIn("contents: write", workflow)
+        self.assertIn("gh release create", workflow)
+        self.assertIn("gh release upload", workflow)
+        self.assertIn("YouTubeAIStudio_Setup_v$version.exe", workflow)
+        self.assertIn("BUILD_MANIFEST.txt", workflow)
+        self.assertIn("continue-on-error: true", workflow)
+        self.assertIn("paths-ignore:", workflow)
+        self.assertIn("RELEASE_STATUS_FA.txt", workflow)
+
     def test_hyperframes_license_is_preserved_when_npm_tarball_omits_it(self):
         license_path = ROOT / "third_party_licenses" / "HyperFrames-0.9.92-LICENSE.txt"
         self.assertTrue(license_path.is_file())
