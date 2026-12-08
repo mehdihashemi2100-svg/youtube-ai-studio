@@ -106,6 +106,7 @@ jobs:
           $nodeDir = Split-Path -Parent $node
           $ffmpegDir = Split-Path -Parent $ffmpeg
           $env:PUPPETEER_CACHE_DIR = $browserRoot
+          $env:HYPERFRAMES_CACHE_DIR = $browserRoot
           $env:HYPERFRAMES_NO_UPDATE_CHECK = '1'
           $env:HYPERFRAMES_NO_TELEMETRY = '1'
           $env:HYPERFRAMES_SKIP_SKILLS = '1'
@@ -119,11 +120,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Packaged HyperFrames doctor --json failed: $doctorJson" }
           try { $doctor = $doctorJson | ConvertFrom-Json -ErrorAction Stop }
           catch { throw "Packaged HyperFrames doctor returned invalid JSON: $doctorJson" }
-          foreach ($pattern in @('node', 'ffmpeg', 'ffprobe', 'chrome|browser')) {
-            $check = @($doctor.checks) | Where-Object { [string]$_.name -match $pattern } | Select-Object -First 1
-            if (!$check -or ![bool]$check.ok) {
-              throw "Packaged HyperFrames dependency check failed after PyInstaller: $pattern"
-            }
+          if (!$doctor.ok) {
+            throw "Packaged HyperFrames doctor reported failed required checks: $($doctor | ConvertTo-Json -Depth 12 -Compress)"
           }
           $smokeRoot = Join-Path $PWD 'tests\fixtures\hyperframes_smoke'
           $smokeOutput = Join-Path $env:RUNNER_TEMP 'hyperframes-packaged-smoke.mp4'

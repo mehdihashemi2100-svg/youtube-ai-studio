@@ -404,6 +404,7 @@ def render_hyperframes_video(ffmpeg: str, scenes: list[dict[str, Any]], duration
     env["PATH"] = os.pathsep.join(path_parts + [env.get("PATH", "")])
     if runtime.browser_cache:
         env["PUPPETEER_CACHE_DIR"] = str(runtime.browser_cache)
+        env["HYPERFRAMES_CACHE_DIR"] = str(runtime.browser_cache)
     env["HYPERFRAMES_NO_UPDATE_CHECK"] = "1"
     env["HYPERFRAMES_NO_TELEMETRY"] = "1"
     env["HYPERFRAMES_SKIP_SKILLS"] = "1"

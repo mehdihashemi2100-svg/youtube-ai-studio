@@ -38,6 +38,7 @@ if ($LASTEXITCODE -ne 0 -or $NodeActual -ne "v$NodeVersion") { throw "Unexpected
 Write-Host "Installing HyperFrames $HyperFramesVersion locally (Apache-2.0)..." -ForegroundColor Cyan
 $env:PATH = "$ExtractedNode;$env:PATH"
 $env:PUPPETEER_CACHE_DIR = $BrowserCache
+$env:HYPERFRAMES_CACHE_DIR = $BrowserCache
 $env:HYPERFRAMES_NO_UPDATE_CHECK = '1'
 $env:HYPERFRAMES_NO_TELEMETRY = '1'
 $env:HYPERFRAMES_SKIP_SKILLS = '1'
@@ -61,8 +62,24 @@ if ($PackageInfo.version -ne $HyperFramesVersion -or $PackageInfo.license -ne 'A
 Write-Host 'Downloading the pinned local Chromium headless browser for offline 2D rendering...' -ForegroundColor Cyan
 & $ExtractedNodeExe $Cli browser ensure
 if ($LASTEXITCODE -ne 0) { throw 'HyperFrames could not download/prepare its Chromium browser.' }
-$BrowserExe = Get-ChildItem $BrowserCache -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -in @('chrome.exe','chrome-headless-shell.exe') } | Select-Object -First 1
-if (-not $BrowserExe) { throw 'HyperFrames browser cache contains no Chrome executable.' }
+$BrowserPath = (& $ExtractedNodeExe $Cli browser path | Out-String).Trim()
+if ($LASTEXITCODE -ne 0) { throw 'HyperFrames browser path could not be resolved after installation.' }
+$BrowserExe = $null
+if ($BrowserPath -and (Test-Path -LiteralPath $BrowserPath -PathType Leaf)) {
+  $BrowserExe = Get-Item -LiteralPath $BrowserPath
+}
+if (-not $BrowserExe) {
+  $BrowserExe = Get-ChildItem $BrowserCache -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -in @('chrome.exe','chrome-headless-shell.exe') } |
+    Select-Object -First 1
+}
+if (-not $BrowserExe) {
+  throw "HyperFrames browser was not found inside the private cache '$BrowserCache'. Reported path: '$BrowserPath'"
+}
+$BrowserExePath = $BrowserExe.FullName
+if (-not $BrowserExePath.StartsWith($BrowserCache, [System.StringComparison]::OrdinalIgnoreCase)) {
+  throw "HyperFrames selected a browser outside the private application cache: $BrowserExePath"
+}
 & $ExtractedNodeExe $Cli info
 if ($LASTEXITCODE -ne 0) { throw 'HyperFrames runtime info check failed.' }
 

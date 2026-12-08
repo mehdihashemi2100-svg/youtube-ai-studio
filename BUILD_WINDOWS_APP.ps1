@@ -67,6 +67,7 @@ if (-not $HfBrowserExe) { throw 'The private HyperFrames Chromium browser is mis
 $HfNodeVersion = (& $HfNode --version).Trim()
 if ($LASTEXITCODE -ne 0 -or $HfNodeVersion -ne 'v24.22.3') { throw "Unexpected private Node runtime: $HfNodeVersion" }
 $env:PUPPETEER_CACHE_DIR = $HfBrowser
+$env:HYPERFRAMES_CACHE_DIR = $HfBrowser
 $env:HYPERFRAMES_NO_UPDATE_CHECK = '1'
 $env:HYPERFRAMES_NO_TELEMETRY = '1'
 $env:HYPERFRAMES_SKIP_SKILLS = '1'
