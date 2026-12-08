@@ -236,17 +236,18 @@ jobs:
             gh release upload $tag $setup $manifest --repo $env:GITHUB_REPOSITORY --clobber
           } else {
             $notesPath = Join-Path $env:RUNNER_TEMP 'youtube-ai-studio-release-notes.md'
-            @"
-          ## YouTube AI Studio $version - Windows x64
-
-          Published only after Windows build, packaged HyperFrames render, PiperWorker WAV, Whisper word timing, silent install, GUI startup, and uninstall all pass.
-
-          Installer: YouTubeAIStudio_Setup_v$version.exe
-
-          SHA-256 and component provenance: BUILD_MANIFEST.txt
-
-          Piper voice model is downloaded after installation through the app voice setup. Whisper tiny.en, private HyperFrames/Chromium, and FFmpeg are bundled and verified by CI.
-          "@ | Set-Content -Encoding UTF8 $notesPath
+            $notes = @(
+              "## YouTube AI Studio $version - Windows x64",
+              "",
+              "Published only after Windows build, packaged HyperFrames render, PiperWorker WAV, Whisper word timing, silent install, GUI startup, and uninstall all pass.",
+              "",
+              "Installer: YouTubeAIStudio_Setup_v$version.exe",
+              "",
+              "SHA-256 and component provenance: BUILD_MANIFEST.txt",
+              "",
+              "Piper voice model is downloaded after installation through the app voice setup. Whisper tiny.en, private HyperFrames/Chromium, and FFmpeg are bundled and verified by CI."
+            )
+            $notes | Set-Content -Encoding UTF8 $notesPath
             gh release create $tag $setup $manifest --repo $env:GITHUB_REPOSITORY --title "YouTube AI Studio $version - Windows x64" --notes-file $notesPath --target $env:GITHUB_SHA --latest
           }
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release publishing failed with exit code $LASTEXITCODE." }
