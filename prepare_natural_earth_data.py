@@ -70,23 +70,28 @@ def prepare() -> dict:
             zipped.extractall(temp_dir)
         shp = next(Path(temp_dir).rglob(SHP_NAME))
         reader = shapefile.Reader(str(shp), encoding="utf-8")
-        field_names = [x[0] for x in reader.fields[1:]]
-        index = {name: i for i, name in enumerate(field_names)}
-        name_field = next((x for x in ("NAME_EN", "ADMIN", "NAME", "SOVEREIGNT") if x in index), None)
-        if name_field is None:
-            raise RuntimeError("Natural Earth country name field is missing.")
-        features = []
-        for shape_record in reader.iterShapeRecords():
-            record = shape_record.record
-            name = str(record[index[name_field]] or "").strip()
-            if not name:
-                continue
-            geometry = shape_record.shape.__geo_interface__
-            if geometry.get("type") not in ("Polygon", "MultiPolygon"):
-                continue
-            features.append({"type": "Feature", "properties": {"name": name}, "geometry": geometry})
-        if len(features) < 150:
-            raise RuntimeError(f"Only {len(features)} country features were parsed; expected at least 150.")
+        try:
+            field_names = [x[0] for x in reader.fields[1:]]
+            index = {name: i for i, name in enumerate(field_names)}
+            name_field = next((x for x in ("NAME_EN", "ADMIN", "NAME", "SOVEREIGNT") if x in index), None)
+            if name_field is None:
+                raise RuntimeError("Natural Earth country name field is missing.")
+            features = []
+            for shape_record in reader.iterShapeRecords():
+                record = shape_record.record
+                name = str(record[index[name_field]] or "").strip()
+                if not name:
+                    continue
+                geometry = shape_record.shape.__geo_interface__
+                if geometry.get("type") not in ("Polygon", "MultiPolygon"):
+                    continue
+                features.append({"type": "Feature", "properties": {"name": name}, "geometry": geometry})
+            if len(features) < 150:
+                raise RuntimeError(f"Only {len(features)} country features were parsed; expected at least 150.")
+        finally:
+            # Close all .shp/.shx/.dbf handles before TemporaryDirectory removes them.
+            # Windows refuses to delete an open DBF file (WinError 32).
+            reader.close()
         geo = {"type": "FeatureCollection", "features": features}
         tmp_output = output.with_suffix(".geojson.tmp")
         tmp_output.write_text(json.dumps(geo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

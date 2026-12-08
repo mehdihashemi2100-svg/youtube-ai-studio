@@ -196,6 +196,7 @@ jobs:
       - name: Upload validated Windows installer and manifest
         if: success()
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: YouTube-AI-Studio-Windows-x64
           path: |
@@ -234,6 +235,7 @@ jobs:
       - name: Upload Windows failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: YouTube-AI-Studio-Windows-failure-diagnostics
           path: |
