@@ -120,8 +120,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Packaged HyperFrames doctor --json failed: $doctorJson" }
           try { $doctor = $doctorJson | ConvertFrom-Json -ErrorAction Stop }
           catch { throw "Packaged HyperFrames doctor returned invalid JSON: $doctorJson" }
-          if (!$doctor.ok) {
-            throw "Packaged HyperFrames doctor reported failed required checks: $($doctor | ConvertTo-Json -Depth 12 -Compress)"
+          $checks = @($doctor.checks)
+          if ($checks.Count -eq 0) { throw "Packaged HyperFrames doctor JSON has no checks array: $doctorJson" }
+          foreach ($pattern in @('node', 'ffmpeg', 'ffprobe', 'chrome|browser')) {
+            $check = $checks | Where-Object { [string]$_.name -match $pattern } | Select-Object -First 1
+            if (!$check) { throw "Packaged HyperFrames doctor did not report required check '$pattern'." }
+            if (![bool]$check.ok) { throw "Packaged HyperFrames dependency check failed: $($check.name) — $($check.message)" }
           }
           $smokeRoot = Join-Path $PWD 'tests\fixtures\hyperframes_smoke'
           $smokeOutput = Join-Path $env:RUNNER_TEMP 'hyperframes-packaged-smoke.mp4'
