@@ -234,7 +234,6 @@ def write_word_level_timing(
         "warning": "Word timestamps are ASR-derived, not a phoneme-level forced aligner. Review technical names and low-confidence words.",
     }
     report_path = csv_target.with_name("WORD_TIMING_REPORT.json")
-    import json
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return report
 
