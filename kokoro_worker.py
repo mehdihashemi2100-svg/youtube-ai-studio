@@ -52,9 +52,12 @@ def synthesize_manifest(manifest_path: str | Path) -> int:
         if not jobs:
             raise ValueError("The Kokoro worker received an empty narration batch.")
 
-        # Add the bundled eSpeak-NG DLL directory before phonemizer loads it.
+        # Keep the Windows DLL search-directory handle alive for the whole worker.
+        # os.add_dll_directory() removes the path when its returned handle is garbage-collected.
         import espeakng_loader
-        espeakng_loader.make_library_available()
+        if os.name == "nt" and hasattr(os, "add_dll_directory"):
+            dll_directory = Path(espeakng_loader.get_library_path()).resolve().parent
+            _espeak_dll_handle = os.add_dll_directory(str(dll_directory))
         from kokoro_onnx import Kokoro
 
         engine = Kokoro(str(model), str(voices))
