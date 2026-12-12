@@ -119,6 +119,11 @@ Write-Host '[5/8] Building the separate PiperWorker...' -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw 'PiperWorker PyInstaller build failed.' }
 if (-not (Test-Path (Join-Path $Root 'dist\PiperWorker\PiperWorker.exe'))) { throw 'PiperWorker.exe was not generated.' }
 
+Write-Host '[5b/8] Building the separate Kokoro AF Heart worker...' -ForegroundColor Cyan
+& $Python -m PyInstaller --noconfirm --clean (Join-Path $Root 'KokoroWorker.spec')
+if ($LASTEXITCODE -ne 0) { throw 'KokoroWorker PyInstaller build failed.' }
+if (-not (Test-Path (Join-Path $Root 'dist\KokoroWorker\KokoroWorker.exe'))) { throw 'KokoroWorker.exe was not generated.' }
+
 Write-Host '[6/8] Building the GUI with private Python and HyperFrames runtimes...' -ForegroundColor Cyan
 & $Python -m PyInstaller --noconfirm --clean (Join-Path $Root 'YouTubeAIStudio.spec')
 if ($LASTEXITCODE -ne 0) { throw 'Main application PyInstaller build failed.' }
@@ -132,8 +137,10 @@ $VoiceConfig = "$VoiceModel.json"
 $VoiceCard = Join-Path $ResourceDist 'voices\en_US-ljspeech-medium.MODEL_CARD'
 $VoiceManifest = Join-Path $ResourceDist 'voices\VOICE_BUNDLE_MANIFEST.json'
 $WorkerExe = Join-Path $ResourceDist 'piper_worker\PiperWorker.exe'
+$KokoroWorkerExe = Join-Path $ResourceDist 'kokoro_worker\KokoroWorker.exe'
 $PrivatePython = Get-ChildItem $AppDist -Recurse -File -Filter 'python3*.dll' | Select-Object -First 1
 if (-not (Test-Path $WorkerExe)) { throw "Required Piper runtime asset is missing: $WorkerExe" }
+if (-not (Test-Path $KokoroWorkerExe)) { throw "Required Kokoro runtime asset is missing: $KokoroWorkerExe" }
 if (-not $PrivatePython) { throw 'Private Python runtime DLL is missing from the PyInstaller application folder.' }
 if ((Test-Path $VoiceModel) -or (Test-Path $VoiceConfig) -or (Test-Path $VoiceManifest)) {
   throw 'Piper voice weights/config/manifest were unexpectedly bundled. This release installs the voice after Setup; remove the local voice files from the build tree and rebuild.'
@@ -198,6 +205,8 @@ $ManifestLines = @(
   "Setup SHA256: $((Get-FileHash -Algorithm SHA256 $Setup).Hash)",
   "Main EXE SHA256: $((Get-FileHash -Algorithm SHA256 (Join-Path $AppDist 'YouTubeAIStudio.exe')).Hash)",
   "PiperWorker SHA256: $((Get-FileHash -Algorithm SHA256 $WorkerExe).Hash)",
+  "KokoroWorker SHA256: $((Get-FileHash -Algorithm SHA256 $KokoroWorkerExe).Hash)",
+  "Kokoro AF Heart: downloaded after install from official kokoro-onnx model-files-v1.1 release; model SHA256 verified in-app",
   "Piper voice: installed after Setup from the in-app downloader or official links in VOICE_INSTALL_GUIDE_FA.txt",
   "Natural Earth GeoJSON SHA256: $((Get-FileHash -Algorithm SHA256 $MapData).Hash)",
   "Whisper tiny.en model revision: $($WhisperInfo.revision)",

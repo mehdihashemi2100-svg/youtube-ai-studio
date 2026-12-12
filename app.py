@@ -1,7 +1,7 @@
-"""YouTube AI Studio v1.2.4 - local-first video production desktop application (Windows release candidate).
+"""YouTube AI Studio v1.3.0 - local-first video production desktop application with Kokoro AF Heart narration.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
-It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, local Piper or Windows SAPI for narration, and FFmpeg for assembly.
+It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with Piper/SAPI fallbacks, and FFmpeg for assembly.
 """
 from __future__ import annotations
 
@@ -59,9 +59,20 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.2.4"
+APP_VERSION = "1.3.0"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
+KOKORO_DEFAULT_VOICE_ID = "kokoro_af_heart"
+KOKORO_VOICE_ID = "af_heart"
+KOKORO_MODEL_FILENAME = "kokoro-v1.0.int8.onnx"
+KOKORO_VOICES_FILENAME = "voices-v1.0.bin"
+KOKORO_MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx"
+KOKORO_VOICES_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin"
+KOKORO_MODEL_SHA256 = "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c"
+KOKORO_VOICES_SHA256 = "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+KOKORO_MODEL_SIZE = 114119327
+KOKORO_VOICES_SIZE = 28214398
+
 APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
 USER_DATA_DIR = (Path(os.environ.get("LOCALAPPDATA") or Path.home()/"AppData"/"Local")/"YouTube AI Studio") if getattr(sys,"frozen",False) else APP_DIR
@@ -1762,6 +1773,157 @@ def render_vertical_shorts(ffmpeg:str,data:dict[str,Any],durations:list[float],f
     return files
 
 
+
+def kokoro_voice_dir() -> Path:
+    return VOICE_DIR / "kokoro"
+
+
+def kokoro_assets_ready(voice_dir: Path | None = None) -> bool:
+    folder = Path(voice_dir or kokoro_voice_dir())
+    model = folder / KOKORO_MODEL_FILENAME
+    voices = folder / KOKORO_VOICES_FILENAME
+    manifest = folder / "KOKORO_ASSETS_MANIFEST.json"
+    if not (model.is_file() and voices.is_file() and manifest.is_file()):
+        return False
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        return (
+            model.stat().st_size == KOKORO_MODEL_SIZE
+            and voices.stat().st_size == KOKORO_VOICES_SIZE
+            and data.get("model_sha256") == KOKORO_MODEL_SHA256
+            and data.get("voices_sha256") == KOKORO_VOICES_SHA256
+            and data.get("default_voice") == KOKORO_VOICE_ID
+        )
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def _download_verified_asset(url: str, destination: Path, expected_size: int,
+                             expected_sha256: str, progress=None) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.is_file() and destination.stat().st_size == expected_size:
+        digest = hashlib.sha256()
+        with destination.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() == expected_sha256:
+            return
+    temporary = destination.with_name(destination.name + ".download")
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=(20, 240), stream=True) as response:
+            response.raise_for_status()
+            with temporary.open("wb") as stream:
+                for block in response.iter_content(1024 * 1024):
+                    if not block:
+                        continue
+                    size += len(block)
+                    if size > expected_size:
+                        raise RuntimeError(f"Unexpectedly large Kokoro asset: {destination.name}")
+                    stream.write(block)
+                    digest.update(block)
+                    if progress and size % (16 * 1024 * 1024) < 1024 * 1024:
+                        progress(f"{destination.name}: {size / 1024 / 1024:.0f} / {expected_size / 1024 / 1024:.0f} MB")
+        if size != expected_size:
+            raise RuntimeError(f"Kokoro download size mismatch for {destination.name}: expected {expected_size}, received {size}")
+        if digest.hexdigest() != expected_sha256:
+            raise RuntimeError(f"Kokoro SHA-256 verification failed for {destination.name}")
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def download_kokoro_assets(target_dir: Path | None = None, progress=None) -> dict[str, Any]:
+    folder = Path(target_dir or kokoro_voice_dir())
+    folder.mkdir(parents=True, exist_ok=True)
+    model = folder / KOKORO_MODEL_FILENAME
+    voices = folder / KOKORO_VOICES_FILENAME
+    _download_verified_asset(KOKORO_MODEL_URL, model, KOKORO_MODEL_SIZE, KOKORO_MODEL_SHA256, progress)
+    _download_verified_asset(KOKORO_VOICES_URL, voices, KOKORO_VOICES_SIZE, KOKORO_VOICES_SHA256, progress)
+    manifest = {
+        "engine": "kokoro-onnx",
+        "engine_version": "0.6.1",
+        "model": model.name,
+        "model_url": KOKORO_MODEL_URL,
+        "model_size_bytes": KOKORO_MODEL_SIZE,
+        "model_sha256": KOKORO_MODEL_SHA256,
+        "voices": voices.name,
+        "voices_url": KOKORO_VOICES_URL,
+        "voices_size_bytes": KOKORO_VOICES_SIZE,
+        "voices_sha256": KOKORO_VOICES_SHA256,
+        "default_voice": KOKORO_VOICE_ID,
+        "engine_license": "MIT",
+        "model_license": "Apache-2.0",
+        "source": "https://github.com/thewh1teagle/kokoro-onnx",
+        "verified_at_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    temporary = folder / "KOKORO_ASSETS_MANIFEST.json.tmp"
+    temporary.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary.replace(folder / "KOKORO_ASSETS_MANIFEST.json")
+    return manifest
+
+
+def synthesize_kokoro_batch(jobs: list[tuple[str, Path]], voice_dir: Path | None = None) -> None:
+    """Run Kokoro in its own process so ONNX/eSpeak stay out of the GUI's memory."""
+    folder = Path(voice_dir or kokoro_voice_dir())
+    if not kokoro_assets_ready(folder):
+        raise RuntimeError("Kokoro AF Heart is not installed yet. Use Download / install selected voice in the app.")
+    if not jobs:
+        raise RuntimeError("There is no narration to synthesize.")
+    manifest_jobs = []
+    for text, output in jobs:
+        normalized = prepare_tts_text(text)
+        if not normalized:
+            raise RuntimeError("A narration scene contains no speakable text.")
+        output = Path(output).resolve()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.unlink(missing_ok=True)
+        manifest_jobs.append({"text": normalized, "output": str(output), "voice": KOKORO_VOICE_ID})
+    frozen = bool(getattr(sys, "frozen", False))
+    if frozen:
+        worker = RESOURCE_DIR / "kokoro_worker" / "KokoroWorker.exe"
+        if not worker.is_file():
+            raise RuntimeError("KokoroWorker.exe is missing from this installation. Repair or reinstall the app.")
+        command = [str(worker), "--manifest"]
+    else:
+        worker = APP_DIR / "kokoro_worker.py"
+        if not worker.is_file():
+            raise RuntimeError(f"Kokoro worker source is missing: {worker}")
+        command = [sys.executable, str(worker), "--manifest"]
+    with tempfile.NamedTemporaryFile("w", suffix=".json", prefix="kokoro_batch_", delete=False,
+                                     encoding="utf-8", dir=str(APP_TEMP_DIR)) as handle:
+        manifest_path = Path(handle.name)
+        error_path = manifest_path.with_suffix(".error.txt")
+        json.dump({
+            "model": str((folder / KOKORO_MODEL_FILENAME).resolve()),
+            "voices": str((folder / KOKORO_VOICES_FILENAME).resolve()),
+            "jobs": manifest_jobs,
+        }, handle, ensure_ascii=False)
+    try:
+        run_cmd([*command, str(manifest_path)], timeout=3600)
+        missing = [Path(job["output"]) for job in manifest_jobs
+                   if not Path(job["output"]).is_file() or Path(job["output"]).stat().st_size < 2000]
+        if missing:
+            raise RuntimeError("Kokoro did not create valid narration WAV file(s): " + ", ".join(p.name for p in missing))
+    except Exception as exc:
+        detail = error_path.read_text(encoding="utf-8", errors="replace")[-5000:] if error_path.is_file() else ""
+        raise RuntimeError(f"Kokoro synthesis failed: {redact(exc)}" + (f"\n{detail}" if detail else "")) from exc
+    finally:
+        manifest_path.unlink(missing_ok=True)
+        error_path.unlink(missing_ok=True)
+
+
+def synthesize_voice_batch(jobs: list[tuple[str, Path]], voice_id: str, voice_dir: Path) -> None:
+    if voice_id == KOKORO_DEFAULT_VOICE_ID:
+        synthesize_kokoro_batch(jobs, kokoro_voice_dir())
+    else:
+        synthesize_piper_batch(jobs, voice_id, voice_dir)
+
+
+def synthesize_voice(text: str, out_path: Path, voice_id: str, voice_dir: Path) -> None:
+    synthesize_voice_batch([(text, Path(out_path))], voice_id, voice_dir)
+
 def render_project(data: dict[str, Any], project: Path, piper_voice: str,
                    use_sapi: bool, windows_voice_name: str, music_file: str,
                    music_meta: dict[str, str] | None, q: queue.Queue,
@@ -1795,9 +1957,10 @@ def render_project(data: dict[str, Any], project: Path, piper_voice: str,
             synthesize_sapi(scene["narration"], audio, windows_voice_name)
     else:
         check_cancel(cancel)
-        logq(q, f"Synthesizing {len(scenes)} narration scene(s) with one Piper worker session...")
-        synthesize_piper_batch([(scene["narration"], audio) for scene, audio in zip(scenes, audio_files)],
-                               piper_voice, resolve_voice_dir(piper_voice))
+        engine_name = "Kokoro AF Heart" if piper_voice == KOKORO_DEFAULT_VOICE_ID else "Piper fallback"
+        logq(q, f"Synthesizing {len(scenes)} narration scene(s) with {engine_name}...")
+        synthesize_voice_batch([(scene["narration"], audio) for scene, audio in zip(scenes, audio_files)],
+                              piper_voice, resolve_voice_dir(piper_voice))
     for audio in audio_files:
         durations.append(max(0.5, wav_duration(audio)))
     # Relative paths: the concat demuxer resolves them against the list file, so the project
@@ -2472,9 +2635,9 @@ def write_fact_check_queue(data: dict[str, Any], sources: list[dict[str, str]], 
 # ----------------------------------------------------------------------------------------------
 # GUI
 # ----------------------------------------------------------------------------------------------
-VOICE_LICENSE_NOTE = ("Recommended voice: en_US-ljspeech-medium. The current Piper commercial-use list marks its training dataset public domain. "
-                      "The previously installed en_US-lessac-medium is NOT recommended for monetized videos: its Lessac Blizzard 2013 dataset licence is research-only. "
-                      "Male alternatives en_US-joe-medium and en_US-mike-medium are also listed with CC0 training data. Keep each exact MODEL_CARD beside its model and re-check the official voice licensing page before commercial publication.")
+VOICE_LICENSE_NOTE = ("Default: Kokoro AF Heart (af_heart). kokoro-onnx is MIT-licensed and the Kokoro model is Apache-2.0. "
+                      "The compact int8 model and official voice pack are downloaded on demand and SHA-256 verified. "
+                      "Piper LJSpeech remains available as a separate fallback. Verify current model cards and third-party notices before commercial publication.")
 
 
 def open_path(path: str | Path) -> None:
@@ -2487,7 +2650,7 @@ def open_path(path: str | Path) -> None:
 class StudioApp:
     def __init__(self, root: "tk.Tk"):
         self.root = root
-        self.root.title(f"YouTube AI Studio {APP_VERSION} — Technology Documentary Maker")
+        self.root.title(f"YouTube AI Studio {APP_VERSION} — استودیوی هوشمند یوتیوب")
         try: ensure_internal_handoff(RESOURCE_DIR, APP_VERSION)
         except Exception: pass
         self.events: queue.Queue = queue.Queue()
@@ -2505,18 +2668,87 @@ class StudioApp:
         self.root.after(150, self._poll)
 
     # ---- layout -------------------------------------------------------------------------
+
     def _build(self):
         screen_h = self.root.winfo_screenheight()
-        self.root.geometry(f"1000x{max(560, min(820, screen_h - 90))}")   # fits 1366x768 laptops
-        self.root.minsize(820, 520)
-        outer = ttk.Frame(self.root, padding=10)
+        self.root.geometry(f"1120x{max(560, min(760, screen_h - 90))}")
+        self.root.minsize(900, 560)
+        try:
+            self.root.configure(bg="#F1F5F9")
+        except Exception:
+            pass
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except Exception:
+            pass
+        style.configure("App.TFrame", background="#F1F5F9")
+        style.configure("Header.TFrame", background="#0F172A")
+        style.configure("Card.TFrame", background="#FFFFFF", relief="solid", borderwidth=1)
+        style.configure("Hero.TLabel", background="#0F172A", foreground="#F8FAFC",
+                        font=("Segoe UI", 21, "bold"))
+        style.configure("HeroSub.TLabel", background="#0F172A", foreground="#CBD5E1",
+                        font=("Segoe UI", 9))
+        style.configure("StatusCard.TFrame", background="#FFFFFF", relief="solid", borderwidth=1)
+        style.configure("StatusTitle.TLabel", background="#FFFFFF", foreground="#64748B",
+                        font=("Segoe UI", 8))
+        style.configure("StatusValue.TLabel", background="#FFFFFF", foreground="#0F172A",
+                        font=("Segoe UI", 10, "bold"))
+        style.configure("CardTitle.TLabel", background="#FFFFFF", foreground="#0F172A",
+                        font=("Segoe UI", 11, "bold"))
+        style.configure("App.TLabel", background="#FFFFFF", foreground="#1E293B",
+                        font=("Segoe UI", 9))
+        style.configure("Muted.TLabel", background="#FFFFFF", foreground="#64748B",
+                        font=("Segoe UI", 8))
+        style.configure("TNotebook", background="#F1F5F9", borderwidth=0)
+        style.configure("TNotebook.Tab", font=("Segoe UI", 9, "bold"), padding=(18, 9))
+        style.map("TNotebook.Tab",
+                  background=[("selected", "#FFFFFF"), ("active", "#E2E8F0")],
+                  foreground=[("selected", "#1D4ED8"), ("!selected", "#475569")])
+        style.configure("TButton", font=("Segoe UI", 9), padding=(12, 7))
+        style.configure("Accent.TButton", font=("Segoe UI", 10, "bold"),
+                        background="#2563EB", foreground="#FFFFFF", padding=(18, 10))
+        style.map("Accent.TButton", background=[("active", "#1D4ED8"), ("disabled", "#93C5FD")],
+                  foreground=[("disabled", "#FFFFFF")])
+        style.configure("Soft.TButton", font=("Segoe UI", 9), background="#E2E8F0",
+                        foreground="#1E293B", padding=(11, 7))
+        style.map("Soft.TButton", background=[("active", "#CBD5E1")])
+        style.configure("TEntry", padding=6, fieldbackground="#FFFFFF")
+        style.configure("TCombobox", padding=6, fieldbackground="#FFFFFF")
+        style.configure("TCheckbutton", background="#FFFFFF", foreground="#334155",
+                        font=("Segoe UI", 9))
+        style.configure("Horizontal.TProgressbar", troughcolor="#DBEAFE",
+                        background="#2563EB", thickness=9)
+
+        outer = ttk.Frame(self.root, style="App.TFrame", padding=(16, 12))
         outer.pack(fill="both", expand=True)
-        ttk.Label(outer, text=f"YouTube AI Studio {APP_VERSION}", font=("Segoe UI", 18, "bold")).pack(anchor="w")
-        ttk.Label(outer, text="All-technology documentaries • thumbnail A/B/C designer • pronunciation glossary • voice preview • 21 hooks",
-                  foreground="#555").pack(anchor="w", pady=(0, 6))
+
+        header = ttk.Frame(outer, style="Header.TFrame", padding=(20, 14))
+        header.pack(fill="x", pady=(0, 10))
+        ttk.Label(header, text="استودیوی هوشمند یوتیوب", style="Hero.TLabel").pack(anchor="e")
+        ttk.Label(header,
+                  text="ساخت مستندهای فناوری به زبان انگلیسی  •  تحقیق، ویدئوی واقعی، گویندگی و تدوین خودکار",
+                  style="HeroSub.TLabel").pack(anchor="e", pady=(3, 0))
+
+        status_row = ttk.Frame(outer, style="App.TFrame")
+        status_row.pack(fill="x", pady=(0, 9))
+        statuses = [
+            ("موتور متن", "Qwen3 محلی"),
+            ("گوینده پیش‌فرض", "Kokoro AF Heart"),
+            ("فرمت خروجی", "خودکار: عمودی / افقی"),
+        ]
+        for index, (label, value) in enumerate(statuses):
+            card = ttk.Frame(status_row, style="StatusCard.TFrame", padding=(12, 7))
+            card.pack(side="right", fill="x", expand=True, padx=(0 if index == 0 else 7, 0))
+            ttk.Label(card, text=label, style="StatusTitle.TLabel").pack(anchor="e")
+            ttk.Label(card, text=value, style="StatusValue.TLabel").pack(anchor="e")
 
         total_ram, _ = memory_status_gb()
-        self.project_mode = tk.StringVar(value=PROJECT_MODE_LABELS[DEFAULT_PROJECT_MODE])
+        self.project_mode_labels = {
+            DOCUMENTARY_FOOTAGE: "مستند با ویدئوهای واقعی",
+            FULL_2D_ANIMATION: "انیمیشن کامل دوبعدی",
+        }
+        self.project_mode = tk.StringVar(value=self.project_mode_labels[DEFAULT_PROJECT_MODE])
         self.topic = tk.StringVar(value="The Hidden Technology Behind Everyday Life")
         self.duration = tk.StringVar(value="2")
         self.model = tk.StringVar(value=DEFAULT_MODEL)
@@ -2528,155 +2760,254 @@ class StudioApp:
         self.dvids = tk.StringVar(value=saved.get("dvids", ""))
         self.youtube_api = tk.StringVar(value=saved.get("youtube", ""))
         self.remember_keys = tk.BooleanVar(value=True)
-        self.voice = tk.StringVar(value="en_US-ljspeech-medium")
+        self.voice = tk.StringVar(value=KOKORO_DEFAULT_VOICE_ID)
+        self.voice_label = tk.StringVar(value="Kokoro AF Heart — صدای اصلی")
+        self.voice_options = {
+            "Kokoro AF Heart — صدای اصلی": KOKORO_DEFAULT_VOICE_ID,
+            "Piper LJSpeech — صدای پشتیبان": PIPER_PINNED_VOICE,
+        }
         self.sapi = tk.BooleanVar(value=False)
         self.voice_name = tk.StringVar(value="")
         self.music_folder = tk.StringVar(value=str(USER_DATA_DIR / "youtube_audio_library"))
         self.output = tk.StringVar(value=str(USER_DATA_DIR / "output"))
-        self.use_vision = tk.BooleanVar(value=False)   # opt in only after installing Moondream; off by default on both PCs
+        self.use_vision = tk.BooleanVar(value=False)
         self.clips_per_scene = tk.StringVar(value="6")
         self.quality = tk.StringVar(value="auto")
         self.precise_word_timing = tk.BooleanVar(value=False)
         self.animation_style = tk.StringVar(value="Sketchbook")
 
         notebook = ttk.Notebook(outer)
-        notebook.pack(fill="x")
-        tab_project = ttk.Frame(notebook, padding=8)
-        tab_sources = ttk.Frame(notebook, padding=8)
-        tab_voice = ttk.Frame(notebook, padding=8)
-        notebook.add(tab_project, text="1  Project")
-        notebook.add(tab_sources, text="2  Footage sources & keys")
-        notebook.add(tab_voice, text="3  Voice & music")
-        for tab in (tab_project, tab_sources, tab_voice):
-            tab.columnconfigure(1, weight=1)
+        notebook.pack(fill="both", expand=True, pady=(0, 9))
+        tab_project = ttk.Frame(notebook, style="App.TFrame", padding=10)
+        tab_sources = ttk.Frame(notebook, style="App.TFrame", padding=10)
+        tab_voice = ttk.Frame(notebook, style="App.TFrame", padding=10)
+        notebook.add(tab_project, text="۱  پروژه و خروجی")
+        notebook.add(tab_sources, text="۲  منابع و کلیدها")
+        notebook.add(tab_voice, text="۳  صدا و موسیقی")
 
-        def field(tab, label, var, row, width=60, browse=None, show=None):
-            ttk.Label(tab, text=label).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=3)
-            ent = ttk.Entry(tab, textvariable=var, width=width, show=show)
-            ent.grid(row=row, column=1, sticky="ew", pady=3)
+        def card(tab, title):
+            panel = ttk.Frame(tab, style="Card.TFrame", padding=(16, 12))
+            panel.pack(fill="both", expand=True)
+            ttk.Label(panel, text=title, style="CardTitle.TLabel").grid(
+                row=0, column=0, columnspan=3, sticky="e", pady=(0, 8))
+            panel.columnconfigure(1, weight=1)
+            return panel
+
+        def field(panel, label, var, row, width=52, browse=None, show=None):
+            ttk.Label(panel, text=label, style="App.TLabel").grid(
+                row=row, column=2, sticky="e", padx=(8, 0), pady=3)
+            entry = ttk.Entry(panel, textvariable=var, width=width, show=show)
+            entry.grid(row=row, column=1, sticky="ew", pady=3)
             if browse:
-                ttk.Button(tab, text="Browse…", command=lambda: self._browse(var, browse)).grid(row=row, column=2, padx=(8, 0))
-            return ent
+                ttk.Button(panel, text="انتخاب…", style="Soft.TButton",
+                           command=lambda: self._browse(var, browse)).grid(
+                    row=row, column=0, padx=(0, 6), pady=3)
+            return entry
 
-        def note(tab, text, row, color="#2463a6"):
-            label = ttk.Label(tab, text=text, foreground=color, wraplength=820, justify="left")
-            label.grid(row=row, column=1, columnspan=2, sticky="w", pady=(2, 0))
-            return label
+        # Project settings: two balanced cards so the full workflow fits laptop screens.
+        project = ttk.Frame(tab_project, style="App.TFrame")
+        project.pack(fill="both", expand=True)
+        project.columnconfigure(0, weight=1)
+        project.columnconfigure(1, weight=1)
 
-        # Tab 1
-        ttk.Label(tab_project, text="Project type").grid(row=0, column=0, sticky="w", padx=(0, 10), pady=3)
-        self.project_mode_combo = ttk.Combobox(tab_project, textvariable=self.project_mode,
-            values=list(PROJECT_MODE_LABELS.values()), state="readonly", width=58)
-        self.project_mode_combo.grid(row=0, column=1, sticky="ew", pady=3)
+        basic = ttk.Frame(project, style="Card.TFrame", padding=(14, 11))
+        basic.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
+        basic.columnconfigure(1, weight=1)
+        ttk.Label(basic, text="تنظیمات اصلی پروژه", style="CardTitle.TLabel").grid(
+            row=0, column=0, columnspan=3, sticky="e", pady=(0, 8))
+        ttk.Label(basic, text="نوع پروژه", style="App.TLabel").grid(row=1, column=2, sticky="e", padx=(8, 0), pady=3)
+        self.project_mode_combo = ttk.Combobox(
+            basic, textvariable=self.project_mode, values=list(self.project_mode_labels.values()),
+            state="readonly", width=42)
+        self.project_mode_combo.grid(row=1, column=1, sticky="ew", pady=3)
         self.project_mode_combo.bind("<<ComboboxSelected>>", self._on_project_mode_changed)
-        field(tab_project, "Topic", self.topic, 1)
-        field(tab_project, "Duration in minutes (documentary 1–30 / 2D Short 1–3)", self.duration, 2, width=10)
-        field(tab_project, "Local text model (Ollama; auto or explicit tag)", self.model, 3)
-        ttk.Label(tab_project, text="Opening hook formula").grid(row=4, column=0, sticky="w", padx=(0, 10), pady=3)
+        field(basic, "موضوع و ایده ویدئو (متن خروجی انگلیسی ساخته می‌شود)", self.topic, 2)
+        field(basic, "مدت مستند (دقیقه)", self.duration, 3, width=12)
+        ttk.Label(basic, text="فرمول شروع جذاب", style="App.TLabel").grid(row=4, column=2, sticky="e", padx=(8, 0), pady=3)
         hook_names = ["Auto — choose best fit"] + [h.get("name", "") for h in load_hook_formulas()]
-        ttk.Combobox(tab_project, textvariable=self.hook_choice, values=hook_names, state="readonly", width=58).grid(row=4, column=1, sticky="ew", pady=3)
-        self.footage_row_label = ttk.Label(tab_project, text="Footage selection")
-        self.footage_row_label.grid(row=5, column=0, sticky="w", padx=(0, 10), pady=3)
-        self.footage_row_value = ttk.Label(tab_project, text="Automatic — up to 6 independent sources per scene based on value and availability")
-        self.footage_row_value.grid(row=5, column=1, sticky="w", pady=3)
-        ttk.Label(tab_project, text="Video quality").grid(row=6, column=0, sticky="w", padx=(0, 10), pady=3)
-        ttk.Combobox(tab_project, textvariable=self.quality, values=["auto", "720p", "1080p"], state="readonly", width=10).grid(row=6, column=1, sticky="w", pady=3)
-        field(tab_project, "Output folder", self.output, 7, browse="dir")
-        self.vision_model_field = field(tab_project, "Local vision model (Moondream)", self.vision_model, 8)
-        self.vision_check = ttk.Checkbutton(tab_project, text="Use AI vision to rank footage (needs ~2 GB free RAM and the model installed; off by default on 4 GB PCs)",
-                        variable=self.use_vision)
-        self.vision_check.grid(row=9, column=1, sticky="w", pady=3)
-        self.project_mode_note = note(tab_project, "Documentary mode uses real footage only. Full 2D animation is a completely separate project and never mixes with documentary footage.", 10, color="#176b49")
-        self.selection_note = note(tab_project, "Footage selection is adaptive: up to six source files per scene and up to six related scenes per valuable source, with non-overlapping excerpts. At least two independent source videos are required.", 11)
-        note(tab_project, f"Auto selects Qwen3 by available RAM: {recommended_local_model()} right now. 4 GB: 1.7B (or 0.6B if memory is critically low); 8 GB: 4B only when at least 4.2 GB is free, otherwise 1.7B. Qwen3 models are Apache-2.0. You can enter another installed Ollama tag manually.", 12)
-        self.local_ai_setup_btn = ttk.Button(tab_project, text="Prepare local AI automatically (Ollama + Qwen3)", command=self.prepare_local_ai_action)
-        self.local_ai_setup_btn.grid(row=13, column=1, sticky="w", pady=(7, 2))
-        note(tab_project, "Python is packaged privately with the application; it does not replace or duplicate your system-wide Python. Missing Ollama/model components are downloaded only when required.", 14)
-        ttk.Label(tab_project, text="2D animation art style").grid(row=15, column=0, sticky="w", padx=(0, 10), pady=3)
-        self.animation_style_combo = ttk.Combobox(tab_project, textvariable=self.animation_style, values=["Sketchbook", "Clean editorial", "Cinematic", "Technical blueprint"], state="readonly", width=24)
-        self.animation_style_combo.grid(row=15, column=1, sticky="w", pady=3)
+        ttk.Combobox(basic, textvariable=self.hook_choice, values=hook_names,
+                     state="readonly", width=48).grid(row=4, column=1, sticky="ew", pady=3)
+        ttk.Label(basic, text="کیفیت خروجی", style="App.TLabel").grid(row=5, column=2, sticky="e", padx=(8, 0), pady=3)
+        ttk.Combobox(basic, textvariable=self.quality, values=["auto", "720p", "1080p"],
+                     state="readonly", width=12).grid(row=5, column=1, sticky="ew", pady=3)
+        field(basic, "پوشه ذخیره ویدئو", self.output, 6, browse="dir")
+        ttk.Label(basic, text="قانون تصویر: تا ۳ دقیقه عمودی 9:16؛ بیشتر از آن افقی 16:9.",
+                  style="Muted.TLabel", wraplength=430, justify="right").grid(
+            row=7, column=0, columnspan=3, sticky="e", pady=(7, 0))
 
-        # Tab 2
-        ttk.Label(tab_sources, text="API keys (optional sources; type them here only — never send them in chat)", font=("Segoe UI", 9, "bold")).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 4))
-        field(tab_sources, "Pixabay API key (recommended; free)", self.pixabay, 1, show="•")
-        field(tab_sources, "DVIDS API key (free; US DoD archive)", self.dvids, 2, show="•")
-        field(tab_sources, "Pexels API key (only if you already have one)", self.pexels, 3, show="•")
-        field(tab_sources, "YouTube Data API key (CC leads only)", self.youtube_api, 4, show="•")
-        ttk.Checkbutton(tab_sources, text="Remember API keys securely in this Windows account (Credential Manager)", variable=self.remember_keys).grid(row=5, column=1, sticky="w", pady=(4, 0))
-        links = ttk.Frame(tab_sources)
-        links.grid(row=6, column=1, sticky="w", pady=(6, 0))
-        ttk.Button(links, text="Get Pixabay API key", command=lambda: webbrowser.open("https://pixabay.com/api/docs/")).pack(side="left")
-        ttk.Button(links, text="Get DVIDS API key", command=lambda: webbrowser.open("https://api.dvidshub.net/docs")).pack(side="left", padx=5)
-        ttk.Button(links, text="Google API Console", command=lambda: webbrowser.open("https://console.cloud.google.com/apis/library/youtube.googleapis.com")).pack(side="left")
-        note(tab_sources, "Automatic video sources: NASA, Library of Congress, Internet Archive, Wikimedia Commons, Pixabay, DVIDS and optional Pexels. YouTube key creates leads only. NARA search links are prepared automatically, but NARA API content is not cached/stored because of its API terms.", 7)
-        note(tab_sources, "Pixabay: max 100 requests/60 s, metadata cache 24 h, and no systematic mass downloading. NASA, Library of Congress and Internet Archive do not require API keys.", 8)
+        advanced = ttk.Frame(project, style="Card.TFrame", padding=(14, 11))
+        advanced.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
+        advanced.columnconfigure(1, weight=1)
+        ttk.Label(advanced, text="هوش مصنوعی و تنظیمات پیشرفته", style="CardTitle.TLabel").grid(
+            row=0, column=0, columnspan=3, sticky="e", pady=(0, 8))
+        field(advanced, "مدل هوش مصنوعی محلی (Ollama)", self.model, 1)
+        self.vision_model_field = field(advanced, "مدل تحلیل تصویری (اختیاری)", self.vision_model, 2)
+        self.vision_check = ttk.Checkbutton(
+            advanced, text="تحلیل هوشمند ویدئوها با بینایی ماشین (مصرف RAM بیشتر)",
+            variable=self.use_vision)
+        self.vision_check.grid(row=3, column=1, sticky="e", pady=3)
+        self.footage_row_label = ttk.Label(advanced, text="منبع تصویر", style="App.TLabel")
+        self.footage_row_label.grid(row=4, column=2, sticky="e", padx=(8, 0), pady=3)
+        self.footage_row_value = ttk.Label(advanced, text="جست‌وجوی خودکار ویدئوهای واقعی از منابع مستقل",
+                                           style="Muted.TLabel", wraplength=400, justify="right")
+        self.footage_row_value.grid(row=4, column=1, sticky="e", pady=3)
+        self.project_mode_note = ttk.Label(
+            advanced, text="حالت مستند فقط از فوتیج واقعی استفاده می‌کند. انیمیشن دوبعدی پروژه‌ای مستقل است.",
+            style="Muted.TLabel", wraplength=440, justify="right")
+        self.project_mode_note.grid(row=5, column=0, columnspan=3, sticky="e", pady=(5, 2))
+        self.selection_note = ttk.Label(
+            advanced, text="حداقل دو ویدئوی منبع مستقل لازم است؛ انتخاب صحنه‌ها بر اساس ارزش محتوا و کیفیت منبع انجام می‌شود.",
+            style="Muted.TLabel", wraplength=440, justify="right")
+        self.selection_note.grid(row=6, column=0, columnspan=3, sticky="e", pady=2)
+        note_text = (f"تشخیص خودکار حافظه: {recommended_local_model()} برای این سیستم. "
+                     "روی سیستم‌های ۴ گیگابایتی تحلیل تصویری را خاموش نگه دارید.")
+        ttk.Label(advanced, text=note_text, style="Muted.TLabel", wraplength=440,
+                  justify="right").grid(row=7, column=0, columnspan=3, sticky="e", pady=2)
+        self.local_ai_setup_btn = ttk.Button(
+            advanced, text="آماده‌سازی خودکار Ollama و Qwen3",
+            command=self.prepare_local_ai_action)
+        self.local_ai_setup_btn.grid(row=8, column=1, sticky="e", pady=(5, 2))
+        ttk.Label(advanced, text="مدل Qwen در اولین اجرا دانلود می‌شود؛ نصب موجود دوباره انجام نمی‌شود.",
+                  style="Muted.TLabel").grid(row=8, column=0, columnspan=2, sticky="w", pady=2)
+        ttk.Label(advanced, text="سبک انیمیشن دوبعدی", style="App.TLabel").grid(row=9, column=2, sticky="e", padx=(8, 0), pady=3)
+        self.animation_style_combo = ttk.Combobox(
+            advanced, textvariable=self.animation_style,
+            values=["Sketchbook", "Clean editorial", "Cinematic", "Technical blueprint"],
+            state="readonly", width=24)
+        self.animation_style_combo.grid(row=9, column=1, sticky="ew", pady=3)
 
-        # Tab 3
-        field(tab_voice, "Piper English voice", self.voice, 0)
-        note(tab_voice, VOICE_LICENSE_NOTE, 1, color="#8a4b08")
-        ttk.Checkbutton(tab_voice, text="Use installed Windows voice instead of Piper (less consistent; requires pyttsx3)", variable=self.sapi).grid(row=2, column=1, sticky="w", pady=3)
-        field(tab_voice, "Windows voice name (optional)", self.voice_name, 3)
-        field(tab_voice, "YouTube Audio Library folder", self.music_folder, 4, browse="dir")
-        note(tab_voice, "Music is automatic: a user-selected Audio Library track has priority; otherwise the app generates a simple original ambient bed locally with no third-party samples. The generated fallback is basic, not a professional score.", 5)
-        tools = ttk.Frame(tab_voice)
-        tools.grid(row=6, column=1, sticky="w", pady=(6, 2))
-        self.voice_download_btn = ttk.Button(tools, text="Download / install selected voice", command=self.download_voice)
-        self.voice_download_btn.pack(side="left")
-        self.voice_sample_btn = ttk.Button(tools, text="Create voice preview", command=self.preview_voice_sample)
-        self.voice_sample_btn.pack(side="left", padx=6)
-        ttk.Button(tools, text="Open voice folder", command=lambda: open_path(VOICE_DIR)).pack(side="left", padx=6)
-        ttk.Button(tools, text="Open pronunciation dictionary", command=self.open_pronunciation_dictionary).pack(side="left", padx=6)
-        ttk.Button(tools, text="Open YouTube Audio Library", command=lambda: webbrowser.open(YOUTUBE_AUDIO_LIBRARY_URL)).pack(side="left")
-        note(tab_voice, f"Manual voice location: {VOICE_DIR}. Copy both en_US-ljspeech-medium.onnx and en_US-ljspeech-medium.onnx.json there; keep the MODEL_CARD beside them for licence records. You can also use the Download / install button.", 7)
-        ttk.Checkbutton(tab_voice, text="Word-timestamped subtitles (optional Whisper tiny.en; bundled in Windows release; CPU/RAM intensive)", variable=self.precise_word_timing).grid(row=8, column=1, sticky="w", pady=(7, 2))
-        note(tab_voice, "Optional CPU speech recognition provides ASR-derived word timestamps; review technical names and low-confidence words. Keep off on the 4 GB PC unless needed. Windows release bundles the compact model; source/developer mode may download it on first use. Without this option, phrase timing is estimated.", 9, color="#8a4b08")
+        # Source credentials and open-license archives
+        sources = card(tab_sources, "اتصال منابع و آرشیوهای ویدئویی")
+        ttk.Label(sources, text="کلیدها را فقط یک بار در این صفحه وارد کنید؛ در حساب ویندوز ذخیره امن می‌شوند.",
+                  style="Muted.TLabel").grid(row=1, column=0, columnspan=3, sticky="e", pady=(0, 8))
+        field(sources, "Pixabay API Key (رایگان)", self.pixabay, 2, show="•")
+        field(sources, "DVIDS API Key (رایگان)", self.dvids, 3, show="•")
+        field(sources, "Pexels API Key (در صورت داشتن)", self.pexels, 4, show="•")
+        field(sources, "YouTube Data API Key (کشف CC)", self.youtube_api, 5, show="•")
+        ttk.Checkbutton(sources, text="ذخیره امن کلیدها در Windows Credential Manager",
+                        variable=self.remember_keys).grid(row=6, column=1, sticky="e", pady=(4, 0))
+        links = ttk.Frame(sources, style="Card.TFrame")
+        links.grid(row=7, column=1, sticky="e", pady=(6, 2))
+        ttk.Button(links, text="دریافت کلید Pixabay",
+                   command=lambda: webbrowser.open("https://pixabay.com/api/docs/")).pack(side="right", padx=3)
+        ttk.Button(links, text="دریافت کلید DVIDS",
+                   command=lambda: webbrowser.open("https://api.dvidshub.net/docs")).pack(side="right", padx=3)
+        ttk.Button(links, text="Google API Console",
+                   command=lambda: webbrowser.open("https://console.cloud.google.com/apis/library/youtube.googleapis.com")).pack(side="right", padx=3)
+        ttk.Label(sources,
+                  text="بدون کلید نیز NASA، Wikimedia Commons، Library of Congress و Internet Archive جست‌وجو می‌شوند. "
+                       "YouTube فقط سرنخ Creative Commons می‌دهد و ویدئو دانلود نمی‌کند.",
+                  style="Muted.TLabel", wraplength=850, justify="right").grid(
+            row=8, column=0, columnspan=3, sticky="e", pady=(8, 2))
 
-        buttons = ttk.Frame(outer)
-        buttons.pack(fill="x", pady=(8, 5))
-        self.run_btn = ttk.Button(buttons, text="Generate documentary", command=self.start_pipeline)
-        self.run_btn.pack(side="left")
+        # Narration and soundtrack
+        voice_card = card(tab_voice, "گویندگی انگلیسی و موسیقی")
+        ttk.Label(voice_card, text="گوینده اصلی", style="App.TLabel").grid(
+            row=1, column=2, sticky="e", padx=(8, 0), pady=4)
+        self.voice_combo = ttk.Combobox(
+            voice_card, textvariable=self.voice_label, values=list(self.voice_options.keys()),
+            state="readonly", width=42)
+        self.voice_combo.grid(row=1, column=1, sticky="ew", pady=4)
+        self.voice_combo.bind("<<ComboboxSelected>>", self._on_voice_choice)
+        ttk.Label(voice_card,
+                  text="Kokoro AF Heart صدای پیش‌فرض است؛ مدل سبک و بسته صدا در صورت نیاز با کنترل سلامت دانلود می‌شوند.",
+                  style="Muted.TLabel", wraplength=800, justify="right").grid(
+            row=2, column=0, columnspan=3, sticky="e", pady=(2, 6))
+        ttk.Checkbutton(voice_card, text="استفاده از صدای ویندوز به‌عنوان پشتیبان (SAPI)",
+                        variable=self.sapi).grid(row=3, column=1, sticky="e", pady=3)
+        field(voice_card, "نام صدای ویندوز (اختیاری)", self.voice_name, 4)
+        field(voice_card, "پوشه موسیقی YouTube Audio Library", self.music_folder, 5, browse="dir")
+        ttk.Label(voice_card,
+                  text="اگر موسیقی انتخاب نشده باشد، برنامه یک موسیقی زمینه ساده و تولیدشده محلی می‌سازد.",
+                  style="Muted.TLabel", wraplength=820, justify="right").grid(
+            row=6, column=0, columnspan=3, sticky="e", pady=(2, 6))
+        voice_tools = ttk.Frame(voice_card, style="Card.TFrame")
+        voice_tools.grid(row=7, column=1, sticky="e", pady=(4, 6))
+        self.voice_download_btn = ttk.Button(
+            voice_tools, text="دانلود / نصب صدای انتخاب‌شده",
+            style="Accent.TButton", command=self.download_voice)
+        self.voice_download_btn.pack(side="right", padx=3)
+        self.voice_sample_btn = ttk.Button(
+            voice_tools, text="شنیدن نمونه صدا",
+            style="Soft.TButton", command=self.preview_voice_sample)
+        self.voice_sample_btn.pack(side="right", padx=3)
+        ttk.Button(voice_tools, text="پوشه صداها",
+                   command=lambda: open_path(VOICE_DIR)).pack(side="right", padx=3)
+        ttk.Button(voice_tools, text="واژه‌نامه تلفظ",
+                   command=self.open_pronunciation_dictionary).pack(side="right", padx=3)
+        ttk.Button(voice_tools, text="کتابخانه موسیقی",
+                   command=lambda: webbrowser.open(YOUTUBE_AUDIO_LIBRARY_URL)).pack(side="right", padx=3)
+        ttk.Checkbutton(
+            voice_card, text="زیرنویس دقیق کلمه‌به‌کلمه با Whisper (مصرف CPU/RAM بیشتر)",
+            variable=self.precise_word_timing).grid(row=8, column=1, sticky="e", pady=(5, 2))
+        ttk.Label(voice_card,
+                  text="روی سیستم ۴ گیگابایتی فقط در صورت نیاز روشن کنید. در حالت خاموش، زمان‌بندی جمله‌ای تقریبی است.",
+                  style="Muted.TLabel", wraplength=820, justify="right").grid(
+            row=9, column=0, columnspan=3, sticky="e", pady=(2, 4))
+
+        actions = ttk.Frame(outer, style="App.TFrame")
+        actions.pack(fill="x", pady=(0, 8))
+        self.run_btn = ttk.Button(actions, text="ساخت مستند", style="Accent.TButton",
+                                  command=self.start_pipeline)
+        self.run_btn.pack(side="right")
         self._on_project_mode_changed()
-        self.stop_btn = ttk.Button(buttons, text="Stop", command=self.stop_pipeline, state="disabled")
-        self.stop_btn.pack(side="left", padx=6)
-        ttk.Button(buttons, text="Open output folder", command=self.open_output).pack(side="left", padx=2)
-        ttk.Button(buttons, text="Setup guide", command=self.show_guide).pack(side="right")
-        self.progress = ttk.Progressbar(outer, mode="indeterminate")
-        self.progress.pack(fill="x", pady=(0, 5))
-        ttk.Label(outer, text="Activity log").pack(anchor="w")
-        self.log = tk.Text(outer, height=8, wrap="word", state="disabled", bg="#111827", fg="#e5e7eb",
-                           insertbackground="white", font=("Consolas", 9))
-        self.log.pack(fill="both", expand=True)
-        ttk.Label(outer, text="This app does not download YouTube videos. Unclear / NC / ND / SA licenses are rejected. No system can guarantee zero claims; check the per-asset rights report before publishing.",
-                  foreground="#8a4b08", wraplength=960).pack(anchor="w", pady=(5, 0))
+        self.stop_btn = ttk.Button(actions, text="توقف", style="Soft.TButton",
+                                   command=self.stop_pipeline, state="disabled")
+        self.stop_btn.pack(side="right", padx=6)
+        ttk.Button(actions, text="بازکردن پوشه خروجی", style="Soft.TButton",
+                   command=self.open_output).pack(side="left", padx=3)
+        ttk.Button(actions, text="راهنمای برنامه", style="Soft.TButton",
+                   command=self.show_guide).pack(side="left", padx=3)
 
-    # ---- helpers ------------------------------------------------------------------------
+        status = ttk.Frame(outer, style="Card.TFrame", padding=(12, 8))
+        status.pack(fill="both", expand=True)
+        self.progress = ttk.Progressbar(status, mode="indeterminate",
+                                         style="Horizontal.TProgressbar")
+        self.progress.pack(fill="x", pady=(0, 7))
+        ttk.Label(status, text="گزارش عملیات", style="CardTitle.TLabel").pack(anchor="e")
+        self.log = tk.Text(status, height=5, wrap="word", state="disabled",
+                           bg="#0B1220", fg="#E2E8F0", insertbackground="#FFFFFF",
+                           relief="flat", borderwidth=0, padx=10, pady=8,
+                           font=("Consolas", 9))
+        self.log.pack(fill="both", expand=True, pady=(5, 0))
+        ttk.Label(outer,
+                  text="قبل از انتشار، گزارش مجوزها و منبع هر فایل را در پوشه پروژه بررسی کنید. "
+                       "استفاده از فایل‌های اینترنتی بدون بررسی مجوز، تضمین عدم دریافت ادعا ایجاد نمی‌کند.",
+                  style="Muted.TLabel", wraplength=1060, justify="right").pack(
+            anchor="e", pady=(5, 0))
+
+
     def _selected_project_mode(self) -> str:
         selected = self.project_mode.get()
         for mode, label in PROJECT_MODE_LABELS.items():
-            if selected == label:
+            if selected == label or selected == getattr(self, "project_mode_labels", {}).get(mode):
                 return mode
         return DEFAULT_PROJECT_MODE
+
+    def _on_voice_choice(self, _event=None) -> None:
+        selected = self.voice_label.get()
+        self.voice.set(self.voice_options.get(selected, KOKORO_DEFAULT_VOICE_ID))
 
     def _on_project_mode_changed(self, _event=None) -> None:
         mode = self._selected_project_mode()
         if mode == FULL_2D_ANIMATION:
-            self.footage_row_label.configure(text="Visual engine")
-            self.footage_row_value.configure(text="HyperFrames 2D motion graphics — no downloaded video footage")
+            self.footage_row_label.configure(text="موتور تصویر")
+            self.footage_row_value.configure(text="HyperFrames دوبعدی — بدون دانلود فوتیج واقعی")
             self.vision_check.configure(state="disabled")
             self.vision_model_field.configure(state="disabled")
             self.use_vision.set(False)
-            self.project_mode_note.configure(text="Full 2D mode creates a separate animated film from start to finish. It never downloads or mixes real footage. Limit: 1–3 minutes.")
-            self.selection_note.configure(text="HyperFrames builds editable HTML/SVG vector scenes with animated titles, diagrams, transitions and synchronized timing. It uses a bundled Node/Chromium runtime and CPU rendering; the built-in renderer remains an offline fallback. No 3D or real-footage mixing.")
-            self.run_btn.configure(text="Generate full 2D animated Short")
+            self.project_mode_note.configure(text="حالت انیمیشن کامل دوبعدی یک پروژه مستقل است؛ هیچ ویدئوی واقعی با آن ترکیب نمی‌شود. محدودیت مدت: ۱ تا ۳ دقیقه.")
+            self.selection_note.configure(text="صحنه‌های برداری و موشن‌گرافیک با HyperFrames ساخته می‌شوند. خروجی این حالت مستقل از مستند فوتیجی است؛ بدون سه‌بعدی.")
+            self.run_btn.configure(text="ساخت انیمیشن کامل دوبعدی")
             self.animation_style_combo.configure(state="readonly")
         else:
-            self.footage_row_label.configure(text="Footage selection")
-            self.footage_row_value.configure(text="Automatic — up to 6 independent sources per scene based on value and availability")
+            self.footage_row_label.configure(text="منبع تصویر")
+            self.footage_row_value.configure(text="جست‌وجوی خودکار ویدئوهای واقعی از منابع مستقل")
             self.vision_check.configure(state="normal")
             self.vision_model_field.configure(state="normal")
-            self.project_mode_note.configure(text="Documentary mode uses real footage only. Full 2D animation is a separate project and never mixes with documentary footage.")
-            self.selection_note.configure(text="Footage count and time allocation are adaptive: up to six source files per scene and up to six related scenes per valuable source. At least two independent video sources are required.")
-            self.run_btn.configure(text="Generate documentary")
+            self.project_mode_note.configure(text="حالت مستند فقط از فوتیج واقعی استفاده می‌کند. انیمیشن دوبعدی پروژه‌ای جداگانه است و با فوتیج ترکیب نمی‌شود.")
+            self.selection_note.configure(text="حداقل دو ویدئوی منبع مستقل لازم است؛ تعداد صحنه‌ها و زمان هر منبع بر اساس ارزش محتوا انتخاب می‌شود.")
+            self.run_btn.configure(text="ساخت مستند")
             self.animation_style_combo.configure(state="disabled")
 
     def snapshot(self) -> dict[str, Any]:
@@ -2691,7 +3022,7 @@ class StudioApp:
             "pexels": self.pexels.get().strip(), "pixabay": self.pixabay.get().strip(),
             "dvids": self.dvids.get().strip(), "youtube": self.youtube_api.get().strip(),
             "remember_keys": bool(self.remember_keys.get()),
-            "voice": self.voice.get().strip(), "sapi": bool(self.sapi.get()),
+            "voice": self.voice.get().strip() or KOKORO_DEFAULT_VOICE_ID, "sapi": bool(self.sapi.get()),
             "voice_name": self.voice_name.get().strip(), "music_folder": self.music_folder.get().strip(),
             "output": self.output.get().strip(), "clips_per_scene": clips, "quality": self.quality.get(),
             "precise_word_timing": bool(self.precise_word_timing.get()),
@@ -2716,17 +3047,33 @@ class StudioApp:
         except Exception as exc:
             messagebox.showerror("Could not open dictionary", str(exc))
 
+
     def download_voice(self):
         if self.busy:
-            messagebox.showwarning("Please wait", "A project is already being generated.")
+            messagebox.showwarning("لطفاً صبر کنید", "در حال حاضر پروژه‌ای در حال تولید است.")
             return
         voice = self.voice.get().strip()
+        if voice == KOKORO_DEFAULT_VOICE_ID:
+            self.voice_download_btn.configure(state="disabled")
+            self._write_log("در حال دانلود و بررسی مدل Kokoro AF Heart با SHA-256...")
+            threading.Thread(target=self._kokoro_download_worker, daemon=True).start()
+            return
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", voice):
-            messagebox.showerror("Invalid voice name", "Use a valid Piper voice name, such as en_US-ljspeech-medium.")
+            messagebox.showerror("نام صدا نامعتبر است", "یک صدای معتبر Piper انتخاب کنید.")
             return
         self.voice_download_btn.configure(state="disabled")
-        self._write_log(f"Downloading voice pack {voice}; this may take a few minutes...")
+        self._write_log(f"Downloading fallback voice pack {voice}...")
         threading.Thread(target=self._voice_download_worker, args=(voice,), daemon=True).start()
+
+    def _kokoro_download_worker(self):
+        try:
+            manifest = download_kokoro_assets(
+                kokoro_voice_dir(),
+                progress=lambda message: self.events.put(("voice_download_progress", message)),
+            )
+            self.events.put(("voice_download_done", KOKORO_DEFAULT_VOICE_ID))
+        except Exception as exc:
+            self.events.put(("voice_download_error", redact(exc)))
 
     def _voice_download_worker(self, voice: str):
         try:
@@ -2818,26 +3165,30 @@ class StudioApp:
         except Exception as exc:
             self.events.put(("voice_download_error", redact(exc)))
 
+
     def preview_voice_sample(self):
         if self.busy:
-            messagebox.showwarning("Please wait", "A project is already being generated.")
+            messagebox.showwarning("لطفاً صبر کنید", "در حال حاضر پروژه‌ای در حال تولید است.")
             return
         cfg = self.snapshot()
         if not cfg["sapi"]:
-            expected = resolve_voice_dir(cfg["voice"]) / f"{cfg['voice']}.onnx"
-            if not cfg["voice"] or not expected.is_file():
-                messagebox.showwarning("Piper voice not installed","Use Install / repair English voice pack first.")
+            ready = kokoro_assets_ready() if cfg["voice"] == KOKORO_DEFAULT_VOICE_ID else (
+                (resolve_voice_dir(cfg["voice"]) / f"{cfg['voice']}.onnx").is_file()
+                and Path(str(resolve_voice_dir(cfg["voice"]) / f"{cfg['voice']}.onnx") + ".json").is_file()
+            )
+            if not ready:
+                messagebox.showwarning("بسته صدا نصب نشده", "ابتدا روی «دانلود / نصب صدای انتخاب‌شده» بزنید.")
                 return
         self.voice_sample_btn.configure(state="disabled")
         threading.Thread(target=self._voice_sample_worker, args=(cfg,), daemon=True).start()
 
     def _voice_sample_worker(self, cfg: dict[str, Any]):
         try:
-            preview_path = Path(tempfile.gettempdir()) / "youtube_ai_studio_voice_preview.wav"
+            preview_path = APP_TEMP_DIR / "youtube_ai_studio_voice_preview.wav"
             if cfg["sapi"]:
                 synthesize_sapi(VOICE_SAMPLE_TEXT, preview_path, cfg["voice_name"])
             else:
-                synthesize_piper(VOICE_SAMPLE_TEXT, preview_path, cfg["voice"], resolve_voice_dir(cfg["voice"]))
+                synthesize_voice(VOICE_SAMPLE_TEXT, preview_path, cfg["voice"], resolve_voice_dir(cfg["voice"]))
             self.events.put(("voice_sample_done", (str(preview_path), wav_duration(preview_path))))
         except Exception as exc:
             self.events.put(("voice_sample_error", redact(exc)))
@@ -3027,10 +3378,12 @@ class StudioApp:
                     messagebox.showerror("Local AI setup failed", value)
                 elif kind == "voice_download_done":
                     self.voice_download_btn.configure(state="normal")
-                    self._write_log(f"Piper voice {value} installed successfully.")
+                    self._write_log("Kokoro AF Heart نصب و صحت‌سنجی شد." if value == KOKORO_DEFAULT_VOICE_ID else f"Piper fallback voice {value} installed successfully.")
                     if getattr(self,"pending_voice_pipeline",False):
                         self.pending_voice_pipeline=False;self.root.after(150,self.start_pipeline)
-                    else:messagebox.showinfo("Voice installed",f"{value} is installed. You can preview it now.")
+                    else:messagebox.showinfo("صدای آماده", "Kokoro AF Heart نصب شد و می‌توانید نمونه صدا را گوش کنید." if value == KOKORO_DEFAULT_VOICE_ID else f"{value} نصب شد. اکنون می‌توانید نمونه صدا را گوش کنید.")
+                elif kind == "voice_download_progress":
+                    self._write_log(value)
                 elif kind == "voice_download_error":
                     self.voice_download_btn.configure(state="normal");self.pending_voice_pipeline=False
                     messagebox.showerror("Voice download failed", value)
@@ -3136,16 +3489,23 @@ class StudioApp:
                 self.prepare_local_ai_action(confirm=False)
             return
         if not cfg["sapi"] and not cfg["voice"]:
-            messagebox.showwarning("Voice not configured", "Select the default English Piper voice or enable Windows voice fallback.")
+            messagebox.showwarning("گوینده تنظیم نشده", "گوینده Kokoro یا صدای پشتیبان Piper را انتخاب کنید.")
             return
-        voice_dir = resolve_voice_dir(cfg["voice"])
-        voice_model = voice_dir / f"{cfg['voice']}.onnx"
-        voice_config = Path(str(voice_model) + ".json")
-        if not cfg["sapi"] and not (voice_model.is_file() and voice_config.is_file()):
-            self.pending_voice_pipeline=True
-            messagebox.showinfo("Preparing voice pack", "The English Piper voice is missing. The app will download it inside the GUI, then continue with the selected project automatically.")
-            self.download_voice()
-            return
+        if not cfg["sapi"]:
+            if cfg["voice"] == KOKORO_DEFAULT_VOICE_ID:
+                voice_ready = kokoro_assets_ready()
+                missing_voice_name = "Kokoro AF Heart"
+            else:
+                voice_dir = resolve_voice_dir(cfg["voice"])
+                voice_model = voice_dir / f"{cfg['voice']}.onnx"
+                voice_config = Path(str(voice_model) + ".json")
+                voice_ready = voice_model.is_file() and voice_config.is_file()
+                missing_voice_name = cfg["voice"]
+            if not voice_ready:
+                self.pending_voice_pipeline = True
+                messagebox.showinfo("آماده‌سازی صدا", f"بسته صدای {missing_voice_name} نصب نیست. برنامه آن را دانلود و بررسی می‌کند و سپس تولید پروژه را ادامه می‌دهد.")
+                self.download_voice()
+                return
         total, available = memory_status_gb()
         if cfg.get("precise_word_timing") and total is not None and total < 5.0:
             if not messagebox.askyesno("Precise captions on a low-memory PC",
@@ -3331,8 +3691,14 @@ def main():
     root = tk.Tk()
     try:
         style = ttk.Style()
-        if "vista" in style.theme_names():
-            style.theme_use("vista")
+        try:
+            style.theme_use("clam")
+        except Exception:
+            pass
+        try:
+            root.configure(bg="#F1F5F9")
+        except Exception:
+            pass
     except Exception:
         pass
     StudioApp(root)

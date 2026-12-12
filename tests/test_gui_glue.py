@@ -38,6 +38,8 @@ class GuiGlueTests(unittest.TestCase):
         self.assertLessEqual(int(geometry.split("x")[1]), 768 - 90)
         cfg = studio.snapshot()
         self.assertEqual(cfg["pixabay"], "SAVEDKEY12345")
+        self.assertEqual(cfg["voice"], app.KOKORO_DEFAULT_VOICE_ID)
+        self.assertIn("استودیوی هوشمند یوتیوب", studio.root.title.call_args[0][0])
         self.assertEqual(cfg["clips_per_scene"], 6)
         studio.clips_per_scene.set("abc")
         self.assertEqual(studio.snapshot()["clips_per_scene"], 6)
