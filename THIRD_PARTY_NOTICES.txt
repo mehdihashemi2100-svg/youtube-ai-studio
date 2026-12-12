@@ -5,6 +5,13 @@ Kokoro TTS engine and voice
 - Kokoro-82M model weights, int8 ONNX export, and the bundled af_heart voice are distributed under Apache-2.0 per the upstream model/project notices. Model and voice pack are downloaded after setup, not embedded in Setup.exe; exact release asset hashes are pinned in app.py and verified before use.
 - Official source: https://github.com/thewh1teagle/kokoro-onnx (model-files-v1.1 release).
 
+eSpeak NG (Kokoro phonemization runtime)
+- The Kokoro ONNX worker uses the eSpeak NG native runtime and voice/language data through the espeakng-loader package.
+- eSpeak NG is licensed under GNU GPL version 3 or (at the user's option) any later version. This is separate from the MIT license of the espeakng-loader Python wrapper and the MIT license of kokoro-onnx.
+- The full GPLv3 license text is included in PIPER_GPL-3.0.txt with the application distribution.
+- Preserve the eSpeak NG copyright/license notices and make the corresponding source available: https://github.com/espeak-ng/espeak-ng (COPYING).
+- Upstream licensing statement: https://github.com/espeak-ng/espeak-ng#license-information
+
 Piper TTS engine
 - piper-tts==1.8.0, GPL-3.0-or-later. Piper source/license notice and GPL text are included. Piper runs as a separate worker.
 
