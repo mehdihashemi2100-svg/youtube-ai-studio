@@ -61,6 +61,16 @@ for source in worker_root.rglob('*'):
         destination = Path('piper_worker') / relative.parent
         datas.append((str(source), str(destination)))
 
+# KokoroWorker is built separately to keep the ONNX/eSpeak stack out of the GUI process.
+kokoro_worker_root = root / 'dist' / 'KokoroWorker'
+if not kokoro_worker_root.is_dir():
+    raise SystemExit('KokoroWorker is missing. Build KokoroWorker.spec before YouTubeAIStudio.spec.')
+for source in kokoro_worker_root.rglob('*'):
+    if source.is_file():
+        relative = source.relative_to(kokoro_worker_root)
+        destination = Path('kokoro_worker') / relative.parent
+        datas.append((str(source), str(destination)))
+
 binaries = []
 hidden = []
 for package in ['PIL', 'cv2', 'numpy', 'keyring', 'trafilatura', 'pypdf', 'pyttsx3', 'requests', 'psutil', 'faster_whisper', 'ctranslate2', 'av', 'tokenizers', 'huggingface_hub']:

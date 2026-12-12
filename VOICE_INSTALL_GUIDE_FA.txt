@@ -1,29 +1,25 @@
-YouTube AI Studio — نصب صدای انگلیسی Piper
+YouTube AI Studio 1.3.0 — راهنمای نصب صداهای انگلیسی
 
-صدای پیش‌فرض برنامه: en_US-ljspeech-medium
-نسخهٔ مدل: bae641dcb5a608cff81ccaf7ff018baaca1a33e1
+صدای پیش‌فرض: Kokoro AF Heart (af_heart)
+- در برنامه، بخش «صدا و موسیقی» را باز کنید.
+- گزینه «Kokoro AF Heart — صدای اصلی» را انتخاب کنید.
+- روی «دانلود / نصب صدای انتخاب‌شده» بزنید؛ برنامه مدل int8 و بسته صدا را از انتشار رسمی Kokoro دریافت و SHA-256 هر دو فایل را بررسی می‌کند.
+- برای شنیدن نمونه، «شنیدن نمونه صدا» را بزنید.
+- فایل‌ها در مسیر زیر ذخیره می‌شوند:
+  %LOCALAPPDATA%\YouTube AI Studio\voices\kokoro
 
-روش پیشنهادی: داخل برنامه، در زبانهٔ Voice، روی «Download / install selected voice» بزنید.
-برنامه مدل، فایل تنظیمات و Model Card را از مخزن رسمی دریافت می‌کند و صحت فایل‌ها را بررسی می‌کند.
+منابع و مجوزها:
+- موتور kokoro-onnx 0.6.1: MIT
+- وزن‌های مدل Kokoro: Apache-2.0
+- مدل فشرده kokoro-v1.0.int8.onnx: حدود 109 MiB
+- بسته voices-v1.0.bin: حدود 27 MiB
+- منبع رسمی و جزئیات: https://github.com/thewh1teagle/kokoro-onnx
+- انتشار فایل‌ها: https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1
 
-روش کپی دستی (بدون CMD):
-۱) برنامه را باز کنید و در همان زبانه روی «Open voice folder» بزنید.
-۲) هر دو فایل زیر را در همان پوشه قرار دهید:
-   en_US-ljspeech-medium.onnx
-   en_US-ljspeech-medium.onnx.json
-۳) فایل MODEL_CARD را نیز کنار آن‌ها نگه دارید تا اطلاعات مجوز و منبع مدل همراه صدا بماند.
-۴) برنامه را ببندید و دوباره باز کنید.
+صدای پشتیبان Piper:
+- در فهرست صداها «Piper LJSpeech — صدای پشتیبان» را انتخاب کنید.
+- سپس «دانلود / نصب صدای انتخاب‌شده» را بزنید.
+- مدل، فایل .onnx.json و Model Card از مخزن رسمی Piper دریافت می‌شوند.
+- مسیر: %LOCALAPPDATA%\YouTube AI Studio\voices
 
-مسیر پوشه در نصب ویندوز:
-%LOCALAPPDATA%\YouTube AI Studio\voices
-
-لینک رسمی مدل (حدود 63.5 MB):
-https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx
-
-لینک فایل تنظیمات:
-https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json
-
-لینک Model Card رسمی:
-https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/MODEL_CARD
-
-نکته: فایل ONNX به‌تنهایی کافی نیست؛ فایل .onnx.json نیز الزامی است. مدل صدا و موتور Piper مجوزهای جداگانه دارند. Model Card را نگه دارید و قبل از انتشار تجاری، شرایط جاری upstream را بررسی کنید.
+نکته: وزن‌های Kokoro و Piper جزو Setup.exe نیستند؛ اولین بار از داخل برنامه دانلود می‌شوند تا نصب‌کننده سبک‌تر بماند. برای تولید اولین ویدئو اتصال اینترنت لازم است. پس از دریافت کامل صدا، گویندگی به‌صورت محلی انجام می‌شود.

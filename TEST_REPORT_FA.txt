@@ -1,29 +1,19 @@
-گزارش آزمون — YouTube AI Studio 1.2.4
-آخرین به‌روزرسانی: 8 دسامبر 2026
+گزارش آزمون — YouTube AI Studio 1.3.0 Release Candidate
 
-نتایج Windows CI که تأیید شده‌اند:
-- 169 تست واحد و حالت 2D: PASS.
-- 5 تست رندر مستند FFmpeg: PASS.
-- آماده‌سازی Runner ویندوز، Python 3.12 x64 و نصب Inno Setup: PASS.
+وضعیت قبل از اجرای CI:
+- ساختار کد Kokoro AF Heart و پردازشگر مجزا اضافه شده است.
+- آزمون دانلود مدل و بسته صدا، بررسی SHA-256، تولید WAV و انتخاب Piper به‌عنوان پشتیبان اضافه شده است.
+- رابط فارسی سه‌مرحله‌ای جایگزین رابط انگلیسی قبلی شده است.
+- هنوز هیچ نتیجه‌ای برای CI نسخه 1.3.0 ثبت نشده است؛ نتیجه را تا پایان Windows CI، PASS فرض نکنید.
 
-محدودیت مهم:
-اجرای فوق هنگام مرحله Build با ورود Commit جدید لغو شد؛ بنابراین از آن اجرا Setup.exe نهایی تولید/تأیید نشده و تست‌های پس از PyInstaller، PiperWorker، Whisper، نصب، GUI و Uninstall تکمیل نشده‌اند.
+شرط‌های CI:
+1. نصب وابستگی‌ها در محیط Python 3.12 x64.
+2. اجرای تمام تست‌های واحد/2D و پنج تست رندر مستند.
+3. ساخت GUI، PiperWorker و KokoroWorker با PyInstaller.
+4. رندر واقعی HyperFrames از خروجی بسته‌بندی‌شده.
+5. دانلود و بررسی hash مدل Kokoro int8 و voices-v1.0.bin و تولید WAV واقعی با صدای af_heart.
+6. تولید WAV با PiperWorker و timestamp واقعی کلمه‌به‌کلمه Whisper.
+7. ساخت Setup.exe، نصب بی‌صدا، اجرای رابط، و حذف نصب.
+8. انتشار Setup.exe و BUILD_MANIFEST.txt و تأیید حضور هر دو فایل در Release خصوصی GitHub.
 
-اجرای جاری:
-- Run ID: 48024829884
-- Workflow: Windows x64 build and installer validation
-- لینک: https://github.com/mehdihashemi2100-svg/youtube-ai-studio/actions/runs/48024829884
-- این نسخه یک تست regression جدید برای انتشار Setup در GitHub Release و عبور از محدودیت سهمیه Artifact دارد.
-- تا زمان پایان این اجرا، نتیجه آن را PASS فرض نکنید.
-
-مواردی که در CI جدید بررسی می‌شوند:
-1. نصب وابستگی‌های Python در محیط isolated.
-2. تست واحد/2D و پنج تست رندر مستند.
-3. آماده‌سازی Natural Earth و Whisper tiny.en با checksum ثابت.
-4. دریافت Node/HyperFrames/GSAP/Chromium و FFmpeg/FFprobe خصوصی.
-5. رندر واقعی HyperFrames قبل و بعد PyInstaller.
-6. WAV واقعی PiperWorker و timestamp کلمه‌ای Whisper از همان WAV.
-7. ساخت Setup با Inno Setup، نصب Silent، اجرای GUI و Uninstall.
-8. انتشار Setup.exe و BUILD_MANIFEST.txt در GitHub Release خصوصی و تأیید وجود هر دو Asset.
-
-Artifact مربوط به Actions فقط یک کپی ثانویه است؛ اگر سهمیهٔ Artifact پر باشد، Release مستقیم باید همچنان امکان دریافت Setup را فراهم کند.
+تا زمانی که همه موارد بالا موفق نشده‌اند، نسخه 1.3.0 نصب‌کننده نهایی محسوب نمی‌شود.

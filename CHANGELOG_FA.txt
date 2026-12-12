@@ -1,6 +1,15 @@
 YouTube AI Studio — Change log
 
+## 1.3.0 — Kokoro AF Heart + Persian interface
+- Kokoro AF Heart صدای پیش‌فرض انگلیسی برنامه شد؛ مدل int8 و بسته صدا هنگام نیاز، از منبع رسمی دانلود و با SHA-256 بررسی می‌شوند.
+- موتور Kokoro در پردازشگر جداگانه اجرا می‌شود تا مصرف حافظه رابط اصلی پایین بماند.
+- Piper LJSpeech به‌عنوان صدای پشتیبان حفظ شد؛ صدای ویندوز SAPI نیز اختیاری است.
+- رابط اصلی بازطراحی شد: چیدمان کارت‌محور، سه مرحله روشن، برچسب‌ها و راهنمای فارسی، وضعیت موتور محلی/گوینده/فرمت خروجی.
+- آزمون واقعی Windows CI برای تولید WAV با Kokoro AF Heart اضافه شد؛ آزمون Piper و زیرنویس Word-level Whisper همچنان حفظ شده‌اند.
+- خروجی‌ها همچنان انگلیسی هستند؛ زبان رابط برنامه فارسی است.
+
 ## 1.2.4 — Windows Release Candidate hardening
+
 - مدل صدای Piper از Setup جدا شد و پس از نصب با GUI دریافت می‌شود.
 - Whisper tiny.en به‌صورت جداگانه در Setup ویندوز قرار می‌گیرد.
 - Natural Earth Shapefile Reader پیش از پاک‌سازی TemporaryDirectory بسته می‌شود؛ regression test برای WinError 32 افزوده شد.
@@ -14,3 +23,4 @@ YouTube AI Studio — Change log
 
 ## وضعیت تست
 آخرین اجرای کامل‌شده تا پیش از مرحله Build: 169 تست واحد/2D و 5 تست رندر مستند PASS. آن اجرا پیش از پایان Build با commit جدید لغو شد؛ نتیجه نهایی Setup هنوز منتظر CI جاری است.
+

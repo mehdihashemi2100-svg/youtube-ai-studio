@@ -1,39 +1,25 @@
-وضعیت انتشار — YouTube AI Studio 1.2.4
+وضعیت انتشار — YouTube AI Studio 1.3.0
 
-وضعیت فعلی: Windows Release Candidate؛ هنوز Setup.exe نهایی تأیید نشده است.
+وضعیت فعلی: Release Candidate؛ تغییرات Kokoro AF Heart و رابط فارسی در شاخه feature/kokoro-af-heart-ui-1.3.0 آماده آزمون ویندوز هستند. تا پایان CI، Setup نهایی اعلام نمی‌شود.
 
-اصلاحات فنی ثبت‌شده در main:
-- Workflow ویندوز با Python 3.12 x64 و Inno Setup.
-- تست‌های واحد/2D، رندر مستند با FFmpeg و تست‌های مسیر فارسی/دارای فاصله.
-- بستن قطعی Reader فایل‌های Shapefile برای جلوگیری از WinError 32 در Windows.
-- استفاده از HYPERFRAMES_CACHE_DIR برای cache خصوصی Chromium و کنترل مسیر مرورگر.
-- اجرای HyperFrames lint/doctor/render در پوشه composition واقعی؛ رندر قبل و بعد PyInstaller بررسی می‌شود.
-- نگهداری مجوز Apache-2.0 نسخه دقیق HyperFrames 0.9.92 از upstream tag رسمی.
-- اصلاح پیدا کردن کامپایلر واقعی Inno Setup و خواندن DisplayVersion از رجیستری/Chocolatey، نه FileVersion ناقص.
-- اصلاح مسیر مجوز در PyInstaller spec و کنترل سلامت Doctor بر اساس checks[].ok.
-- انتشار Setup و BUILD_MANIFEST در GitHub Releases پس از موفقیت همه تست‌های نصب/اجرا/حذف.
-- Upload به GitHub Actions Artifact ثانویه و غیرمسدودکننده است؛ سهمیه Artifact قبلاً خطای quota داده بود.
+تغییرات این نسخه:
+- Kokoro AF Heart (af_heart) گوینده پیش‌فرض انگلیسی شده است.
+- مدل فشرده int8 و بسته صدا از انتشار رسمی Kokoro دانلود و با SHA-256 ثابت بررسی می‌شوند.
+- Kokoro در پردازشگر جداگانه اجرا می‌شود تا کتابخانه ONNX و eSpeak وارد حافظه رابط اصلی نشوند.
+- Piper LJSpeech به‌عنوان صدای پشتیبان حفظ شده و صدای Windows SAPI نیز اختیاری است.
+- رابط اصلی به فارسی و به شکل کارت‌محور و سه‌مرحله‌ای بازطراحی شده است.
+- آزمون CI صدای واقعی Kokoro، آزمون Piper و زیرنویس Word-level Whisper را پوشش می‌دهد.
 
-نتایج تأییدشده:
-- اجرای Windows قبلی: 169 تست واحد و 2D موفق.
-- همان اجرا: هر 5 تست رندر مستند موفق.
-- آن اجرا در مرحله Build و پیش از ساخت Setup کامل، با Push نسخه جدید لغو شد؛ پس موفقیت Setup از آن نتیجه نمی‌شود.
-- اجرای جدید با تست اضافه انتشار Release در حال انجام است:
-  https://github.com/mehdihashemi2100-svg/youtube-ai-studio/actions/runs/48024829884
+شرط‌های انتشار:
+1. نصب وابستگی‌ها با Python 3.12 x64.
+2. تست واحد/2D و پنج آزمون رندر مستند.
+3. ساخت KokoroWorker و PiperWorker و بسته‌بندی GUI با PyInstaller.
+4. تولید WAV واقعی از Kokoro AF Heart با مدل/بسته صدای دارای SHA-256 معتبر.
+5. تولید WAV از PiperWorker و زیرنویس‌های واقعی Whisper.
+6. رندر HyperFrames بسته‌بندی‌شده با Node/Chromium/FFmpeg خصوصی.
+7. ساخت Setup.exe با Inno Setup، نصب بی‌صدا، اجرای GUI و حذف نصب.
+8. انتشار Setup.exe و BUILD_MANIFEST.txt در GitHub Release خصوصی و بررسی حضور هر دو فایل.
 
-گام‌هایی که هنوز باید PASS شوند:
-1. تست کامل نسخه جدید و 5 تست رندر.
-2. Build با PyInstaller و Inno Setup.
-3. HyperFrames doctor و تولید MP4 با Node/Chromium/FFmpeg خصوصی پس از بسته‌بندی.
-4. تولید WAV واقعی توسط PiperWorker و timestamp واقعی کلمه‌به‌کلمه Whisper.
-5. نصب Silent، اجرای GUI، بررسی میانبر و Uninstall.
-6. انتشار Setup.exe و BUILD_MANIFEST.txt در GitHub Release خصوصی و بررسی حضور هر دو Asset.
+وزن مدل و صدای Kokoro جزو Setup.exe نیستند؛ اولین بار از داخل برنامه دانلود می‌شوند. در صورت نبود اینترنت، کاربر می‌تواند بعداً دوباره دانلود را آغاز کند. مدل Qwen3/Ollama نیز در اولین استفاده دریافت می‌شود.
 
-مدل صدای Piper عمداً در Setup نیست و پس از نصب از داخل GUI دریافت می‌شود. وزن Whisper tiny.en، Node، HyperFrames، Chromium و FFmpeg در بسته Windows آماده می‌شوند. Qwen3/Ollama نیز وزن‌های دانلودی اولین اجرا هستند و جزو Setup آفلاین نیستند.
-
-پاک‌سازی مخزن:
-- اسناد superseded نسخه‌های قدیمی REVIEW_REPORT_FA.md، DELIVERY_NOTE_FA.txt و PROJECT_ROADMAP_FA.txt حذف شده‌اند.
-- سورس، تست‌ها، مجوزها، اسکریپت‌های نصب و راهنماهای جاری حفظ شده‌اند.
-- مخزن Actions Artifact فعالی ندارد؛ سهمیه Artifact در اجراهای قبل پر گزارش شده بود. مسیر GitHub Release برای تحویل مستقیم فایل اضافه شده است.
-
-هیچ ادعایی درباره Setup نهایی تا PASS شدن مراحل بالا مطرح نمی‌شود.
+نسخه 1.2.4 همچنان در GitHub Releases به‌عنوان نسخه قدیمیِ آزمون‌شده باقی می‌ماند؛ نسخه 1.3.0 فقط پس از عبور تمام موارد بالا منتشر خواهد شد.
