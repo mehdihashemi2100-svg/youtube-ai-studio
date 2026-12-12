@@ -23,3 +23,29 @@ YouTube AI Studio 1.3.0 — راهنمای نصب صداهای انگلیسی
 - مسیر: %LOCALAPPDATA%\YouTube AI Studio\voices
 
 نکته: وزن‌های Kokoro و Piper جزو Setup.exe نیستند؛ اولین بار از داخل برنامه دانلود می‌شوند تا نصب‌کننده سبک‌تر بماند. برای تولید اولین ویدئو اتصال اینترنت لازم است. پس از دریافت کامل صدا، گویندگی به‌صورت محلی انجام می‌شود.
+
+
+روش دستی نصب صدای پشتیبان Piper (در صورت نیاز، بدون CMD):
+۱) در برنامه، روی دکمه «پوشه صداها» یا «Open voice folder» بزنید.
+۲) مدل و فایل تنظیمات را کنار هم قرار دهید:
+   en_US-ljspeech-medium.onnx
+   en_US-ljspeech-medium.onnx.json
+۳) فایل MODEL_CARD را هم کنار آن‌ها نگه دارید تا منبع و مجوز صدا ثبت بماند.
+۴) برنامه را ببندید و دوباره باز کنید.
+
+مسیر Piper:
+%LOCALAPPDATA%\YouTube AI Studio\voices
+
+نسخه ثابت منبع Piper:
+bae641dcb5a608cff81ccaf7ff018baaca1a33e1
+
+لینک مستقیم مدل:
+https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx
+
+لینک مستقیم فایل تنظیمات:
+https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json
+
+لینک مستقیم Model Card:
+https://huggingface.co/rhasspy/piper-voices/resolve/bae641dcb5a608cff81ccaf7ff018baaca1a33e1/en/en_US/ljspeech/medium/MODEL_CARD
+
+نکته: مدل Piper و فایل .onnx.json باید هر دو موجود باشند؛ فایل MODEL_CARD را برای بررسی مجوز همراه آن نگه دارید.
