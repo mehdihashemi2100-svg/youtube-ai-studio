@@ -2879,7 +2879,7 @@ class StudioApp:
         advanced.columnconfigure(1, weight=1)
         ttk.Label(advanced, text="هوش مصنوعی و تنظیمات پیشرفته", style="CardTitle.TLabel").grid(
             row=0, column=0, columnspan=3, sticky="e", pady=(0, 8))
-        ttk.Label(advanced, text="مدل زبانی Qwen3", style="App.TLabel").grid(
+        ttk.Label(advanced, text="مدل زبانی Qwen3 (موتور Ollama)", style="App.TLabel").grid(
             row=1, column=2, sticky="e", padx=(8, 0), pady=3)
         self.model_combo = ttk.Combobox(
             advanced, textvariable=self.model,
@@ -2887,8 +2887,6 @@ class StudioApp:
             state="normal", width=48)
         self.model_combo.grid(row=1, column=1, sticky="ew", pady=3)
         self._bind_clipboard_shortcuts(self.model_combo)
-        ttk.Label(advanced, text="موتور اجرا: Ollama محلی", style="Muted.TLabel").grid(
-            row=1, column=0, sticky="w", padx=(0, 6), pady=3)
         self.vision_model_field = field(advanced, "مدل تحلیل تصویری (اختیاری)", self.vision_model, 2)
         self.vision_check = ttk.Checkbutton(
             advanced, text="تحلیل هوشمند ویدئوها با بینایی ماشین (مصرف RAM بیشتر)",
@@ -2907,8 +2905,8 @@ class StudioApp:
             advanced, text="حداقل دو ویدئوی منبع مستقل لازم است؛ انتخاب صحنه‌ها بر اساس ارزش محتوا و کیفیت منبع انجام می‌شود.",
             style="Muted.TLabel", wraplength=440, justify="right")
         self.selection_note.grid(row=6, column=0, columnspan=3, sticky="e", pady=2)
-        note_text = (f"auto مدل Qwen3 مناسب را با توجه به RAM انتخاب می‌کند؛ پیشنهاد فعلی: {recommended_local_model()}. "
-                     "برای سیستم‌های ۴ گیگابایتی تحلیل تصویری را خاموش نگه دارید.")
+        note_text = (f"Ollama موتور اجرای محلی است؛ auto مدل Qwen3 مناسب را با توجه به RAM انتخاب می‌کند "
+                     f"(پیشنهاد فعلی: {recommended_local_model()}). روی سیستم‌های ۴ گیگابایتی تحلیل تصویری را خاموش نگه دارید.")
         ttk.Label(advanced, text=note_text, style="Muted.TLabel", wraplength=440,
                   justify="right").grid(row=7, column=0, columnspan=3, sticky="e", pady=2)
         self.local_ai_setup_btn = ttk.Button(
