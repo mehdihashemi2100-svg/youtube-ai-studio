@@ -59,7 +59,7 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.3.1"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
 KOKORO_DEFAULT_VOICE_ID = "kokoro_af_heart"
@@ -2667,6 +2667,44 @@ class StudioApp:
         (USER_DATA_DIR / "output").mkdir(parents=True, exist_ok=True)
         self.root.after(150, self._poll)
 
+    def _bind_clipboard_shortcuts(self, widget) -> None:
+        """Add a layout-independent Ctrl+V handler for Windows keyboard layouts."""
+        try:
+            widget.bind("<Control-KeyPress>", self._handle_control_paste, add="+")
+        except Exception:
+            pass
+
+    def _handle_control_paste(self, event):
+        # On non-English Windows layouts Tk may report a localized keysym for
+        # the physical V key. The Windows virtual key code remains 86 (VK_V).
+        keycode = getattr(event, "keycode", None)
+        keysym = str(getattr(event, "keysym", "")).lower()
+        if keycode != 86 and keysym != "v":
+            return None
+
+        widget = getattr(event, "widget", None)
+        if widget is None:
+            return "break"
+        try:
+            if str(widget.cget("state")).lower() in {"disabled", "readonly"}:
+                return "break"
+        except Exception:
+            pass
+        try:
+            clipboard_text = widget.clipboard_get()
+        except Exception:
+            return None
+        try:
+            # Replace a selection first; otherwise insert at the caret.
+            try:
+                widget.delete("sel.first", "sel.last")
+            except Exception:
+                pass
+            widget.insert("insert", clipboard_text)
+        except Exception:
+            return "break"
+        return "break"
+
     # ---- layout -------------------------------------------------------------------------
 
     def _build(self):
@@ -2797,6 +2835,7 @@ class StudioApp:
             ttk.Label(panel, text=label, style="App.TLabel").grid(
                 row=row, column=2, sticky="e", padx=(8, 0), pady=3)
             entry = ttk.Entry(panel, textvariable=var, width=width, show=show)
+            self._bind_clipboard_shortcuts(entry)
             entry.grid(row=row, column=1, sticky="ew", pady=3)
             if browse:
                 ttk.Button(panel, text="انتخاب…", style="Soft.TButton",
@@ -2840,7 +2879,16 @@ class StudioApp:
         advanced.columnconfigure(1, weight=1)
         ttk.Label(advanced, text="هوش مصنوعی و تنظیمات پیشرفته", style="CardTitle.TLabel").grid(
             row=0, column=0, columnspan=3, sticky="e", pady=(0, 8))
-        field(advanced, "مدل هوش مصنوعی محلی (Ollama)", self.model, 1)
+        ttk.Label(advanced, text="مدل زبانی Qwen3", style="App.TLabel").grid(
+            row=1, column=2, sticky="e", padx=(8, 0), pady=3)
+        self.model_combo = ttk.Combobox(
+            advanced, textvariable=self.model,
+            values=["auto", "qwen3:0.6b", "qwen3:1.7b", "qwen3:4b"],
+            state="normal", width=48)
+        self.model_combo.grid(row=1, column=1, sticky="ew", pady=3)
+        self._bind_clipboard_shortcuts(self.model_combo)
+        ttk.Label(advanced, text="موتور اجرا: Ollama محلی", style="Muted.TLabel").grid(
+            row=1, column=0, sticky="w", padx=(0, 6), pady=3)
         self.vision_model_field = field(advanced, "مدل تحلیل تصویری (اختیاری)", self.vision_model, 2)
         self.vision_check = ttk.Checkbutton(
             advanced, text="تحلیل هوشمند ویدئوها با بینایی ماشین (مصرف RAM بیشتر)",
@@ -2859,8 +2907,8 @@ class StudioApp:
             advanced, text="حداقل دو ویدئوی منبع مستقل لازم است؛ انتخاب صحنه‌ها بر اساس ارزش محتوا و کیفیت منبع انجام می‌شود.",
             style="Muted.TLabel", wraplength=440, justify="right")
         self.selection_note.grid(row=6, column=0, columnspan=3, sticky="e", pady=2)
-        note_text = (f"تشخیص خودکار حافظه: {recommended_local_model()} برای این سیستم. "
-                     "روی سیستم‌های ۴ گیگابایتی تحلیل تصویری را خاموش نگه دارید.")
+        note_text = (f"auto مدل Qwen3 مناسب را با توجه به RAM انتخاب می‌کند؛ پیشنهاد فعلی: {recommended_local_model()}. "
+                     "برای سیستم‌های ۴ گیگابایتی تحلیل تصویری را خاموش نگه دارید.")
         ttk.Label(advanced, text=note_text, style="Muted.TLabel", wraplength=440,
                   justify="right").grid(row=7, column=0, columnspan=3, sticky="e", pady=2)
         self.local_ai_setup_btn = ttk.Button(
@@ -3229,11 +3277,17 @@ class StudioApp:
         thumb_var=tk.StringVar(value=str(data.get("thumbnail_text","")))
         hook_var=tk.StringVar(value=str(data.get("selected_hook","")))
         ttk.Label(top,text="Project title").grid(row=0,column=0,sticky="w")
-        ttk.Entry(top,textvariable=title_var,width=75).grid(row=0,column=1,sticky="ew",padx=6)
+        title_entry = ttk.Entry(top,textvariable=title_var,width=75)
+        self._bind_clipboard_shortcuts(title_entry)
+        title_entry.grid(row=0,column=1,sticky="ew",padx=6)
         ttk.Label(top,text="Thumbnail text").grid(row=1,column=0,sticky="w")
-        ttk.Entry(top,textvariable=thumb_var,width=35).grid(row=1,column=1,sticky="w",padx=6)
+        thumb_entry = ttk.Entry(top,textvariable=thumb_var,width=35)
+        self._bind_clipboard_shortcuts(thumb_entry)
+        thumb_entry.grid(row=1,column=1,sticky="w",padx=6)
         ttk.Label(top,text="Opening hook").grid(row=2,column=0,sticky="w")
-        ttk.Entry(top,textvariable=hook_var,width=75).grid(row=2,column=1,sticky="ew",padx=6)
+        hook_entry = ttk.Entry(top,textvariable=hook_var,width=75)
+        self._bind_clipboard_shortcuts(hook_entry)
+        hook_entry.grid(row=2,column=1,sticky="ew",padx=6)
         top.columnconfigure(1,weight=1)
         review_hint = ("Select a scene tab. Edit the heading, English narration and 2D animation visual directions (separate directions with semicolons). No Internet footage is searched in this mode."
                        if mode == FULL_2D_ANIMATION else
@@ -3246,17 +3300,23 @@ class StudioApp:
             heading=tk.StringVar(value=str(scene.get("heading","")))
             queries=tk.StringVar(value="; ".join(str(x) for x in scene.get("visual_queries",[])))
             ttk.Label(frame,text="Scene heading").pack(anchor="w")
-            ttk.Entry(frame,textvariable=heading).pack(fill="x",pady=(2,7))
+            heading_entry = ttk.Entry(frame,textvariable=heading)
+            self._bind_clipboard_shortcuts(heading_entry)
+            heading_entry.pack(fill="x",pady=(2,7))
             ttk.Label(frame,text="English narration").pack(anchor="w")
             narration=tk.Text(frame,height=13,wrap="word",font=("Segoe UI",10))
+            self._bind_clipboard_shortcuts(narration)
             narration.pack(fill="both",expand=True,pady=(2,7))
             narration.insert("1.0",str(scene.get("narration","")))
             ttk.Label(frame,text=("2D animation directions (separate with semicolons)" if mode == FULL_2D_ANIMATION else "Real-video search phrases (separate with semicolons)")).pack(anchor="w")
-            ttk.Entry(frame,textvariable=queries).pack(fill="x",pady=(2,4))
+            queries_entry = ttk.Entry(frame,textvariable=queries)
+            self._bind_clipboard_shortcuts(queries_entry)
+            queries_entry.pack(fill="x",pady=(2,4))
             scene_widgets.append((scene,heading,narration,queries))
         desc_frame=ttk.Frame(win,padding=(10,2,10,0)); desc_frame.pack(fill="x")
         ttk.Label(desc_frame,text="Video description draft (optional)").pack(anchor="w")
         description=tk.Text(desc_frame,height=3,wrap="word",font=("Segoe UI",9))
+        self._bind_clipboard_shortcuts(description)
         description.pack(fill="x",pady=(2,4)); description.insert("1.0",str(data.get("description","")))
         footer=ttk.Frame(win); footer.pack(fill="x",padx=10,pady=8)
         def cancel_review():
