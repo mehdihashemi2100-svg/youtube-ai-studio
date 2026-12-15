@@ -3916,10 +3916,23 @@ class StudioApp:
                 ("Peer-reviewed and scholarly publications",f"https://www.google.com/search?q=site%3Aieee.org+OR+site%3Aacm.org+{qtopic}"),
             ]
             (project/"PRIMARY_SOURCE_SEARCHES.txt").write_text("PRIMARY SOURCE SEARCH LINKS — OPEN AND VERIFY ORIGINAL DOCUMENTS\n\n"+"\n".join(f"{label}: {url}" for label,url in primary_searches)+"\n\nThese are targeted search links, not evidence that each result supports a script claim.",encoding="utf-8")
-            data = ollama_generate(topic, duration, model, research, self.events, cfg["hook_choice"], cancel, mode)
+            data = ollama_generate(topic, duration, model, research, self.events, cfg["hook_choice"], cancel,
+                                   mode, cfg.get("animation_style", "auto"))
             data["topic"] = topic
             data["project_mode"] = mode
             data["research_sources"] = research_sources
+            if mode == FULL_2D_ANIMATION:
+                requested_style = cfg.get("animation_style", "auto")
+                selected_style = data.get("selected_animation_style", "sketchbook")
+                data["selected_animation_style"] = selected_style
+                style_reason = str(data.get("animation_style_reason", "")).strip()
+                if not style_reason:
+                    style_reason = "سبک بر اساس موضوع، شواهد تحقیق و ساختار روایت انتخاب شد."
+                data["animation_style_reason"] = style_reason
+                logq(self.events, f"2D style selected: {selected_style} — {style_reason}")
+                (project / "ANIMATION_STYLE_DECISION.txt").write_text(
+                    f"Selected style: {selected_style}\nReason: {style_reason}\nRequested mode: {requested_style}\n",
+                    encoding="utf-8")
             (project / "storyboard.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             visual_label = "2D animation direction" if mode == FULL_2D_ANIMATION else "Real-footage search"
             script_text = "\n\n".join(f"{i}. {scene['heading']}\n{scene['narration']}\n{visual_label}: {'; '.join(scene['visual_queries'])}" for i, scene in enumerate(data["scenes"], 1))
@@ -3963,7 +3976,7 @@ class StudioApp:
                 music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
                 final = render_full_2d_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"],
                     music_file, music_meta, self.events, cfg["quality"], cancel,
-                    cfg.get("precise_word_timing", False), cfg.get("animation_style", "sketchbook"))
+                    cfg.get("precise_word_timing", False), data.get("selected_animation_style", "sketchbook"))
                 logq(self.events, "Standalone 2D animation is complete. No documentary footage was mixed into this project.")
                 self.events.put(("done", str(final)))
                 return
