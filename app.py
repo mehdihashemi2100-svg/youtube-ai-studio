@@ -3904,6 +3904,7 @@ class StudioApp:
 
     def _worker(self, cfg: dict[str, Any]):
         project: Path | None = None
+        stage = "آماده‌سازی پروژه"
         try:
             cancel = self.cancel_event
             topic, duration = cfg["topic"], int(cfg["duration"])
@@ -3933,6 +3934,7 @@ class StudioApp:
                 "Footage: adaptive value ranking and weighted time allocation; up to six source videos per scene; related source reuse capped at six scenes; no source-time loops.\n"
                 "GPU policy: Ollama manages supported inference offload; FFmpeg uses NVENC only after a successful encoder probe, otherwise CPU x264.\n",encoding="utf-8")
             check_cancel(cancel)
+            stage = "تحقیق موضوع و جمع‌آوری منابع"
             logq(self.events, "Building a deep research dossier: metadata, open-access scholarly papers and accessible article full text...")
             research, research_sources = collect_research(topic, lambda msg: logq(self.events, msg), project / "RESEARCH_FULLTEXT")
             check_cancel(cancel)
@@ -3951,6 +3953,7 @@ class StudioApp:
                 ("Peer-reviewed and scholarly publications",f"https://www.google.com/search?q=site%3Aieee.org+OR+site%3Aacm.org+{qtopic}"),
             ]
             (project/"PRIMARY_SOURCE_SEARCHES.txt").write_text("PRIMARY SOURCE SEARCH LINKS — OPEN AND VERIFY ORIGINAL DOCUMENTS\n\n"+"\n".join(f"{label}: {url}" for label,url in primary_searches)+"\n\nThese are targeted search links, not evidence that each result supports a script claim.",encoding="utf-8")
+            stage = "تولید سناریو، روایت و استوری‌بورد با Qwen"
             data = ollama_generate(topic, duration, model, research, self.events, cfg["hook_choice"], cancel,
                                    mode, cfg.get("animation_style", "auto"))
             data["topic"] = topic
@@ -3974,6 +3977,7 @@ class StudioApp:
             (project / "SCRIPT_AND_STORYBOARD.txt").write_text(script_text, encoding="utf-8")
             write_fact_check_queue(data, research_sources, project)
             logq(self.events,"Pause for editorial review: inspect and edit the script/storyboard in the review window before footage search.")
+            stage = "بازبینی سناریو و اصلاح متن"
             self._pause_for_review("script_review_required", {"data":data}, cancel)
             data["word_count"]=sum(count_words(x.get("narration","")) for x in data.get("scenes",[]))
             data["estimated_minutes"]=round(data["word_count"]/WORDS_PER_MINUTE,1)
@@ -4009,6 +4013,7 @@ class StudioApp:
                     ollama_unload(vision_model)
                 gc.collect()
                 music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
+                stage = "تولید صدای گوینده، زیرنویس و انیمیشن دوبعدی"
                 final = render_full_2d_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"],
                     music_file, music_meta, self.events, cfg["quality"], cancel,
                     cfg.get("precise_word_timing", False), data.get("selected_animation_style", "sketchbook"))
@@ -4016,17 +4021,20 @@ class StudioApp:
                 self.events.put(("done", str(final)))
                 return
             write_archive_search_links(topic, project)
+            stage = "جست‌وجو، ارزیابی کیفیت و دریافت فوتیج مجاز"
             sources = discover_footage(data["scenes"], cfg["pexels"], cfg["pixabay"], cfg["dvids"], cfg["youtube"],
                                        vision_model, cfg["use_vision"], project, self.events, cfg["clips_per_scene"], cancel)
             data["all_footage"] = sources
             (project / "storyboard.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            stage = "بازبینی کیفیت فوتیج و مجوزهای استفاده"
             self._pause_for_review("footage_review_required", {"data":data,"project":project}, cancel)
             sources=data.get("all_footage",[])
             (project / "storyboard.json").write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             providers = sorted({x.get("provider", "") for x in sources})
             logq(self.events, f"Downloaded {len(sources)} selected distinct clips from: {', '.join(providers)}.")
             music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
-            final = render_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"], music_file, music_meta,
+            stage = "تولید صدا، زیرنویس و رندر نهایی ویدئو"
+            final = render_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"], music_file, music_meta
                                    self.events, cfg["quality"], cancel, cfg.get("precise_word_timing", False))
             logq(self.events, "Render complete. Check COPYRIGHT_REPORT.txt/.csv, TIMELINE.csv, YOUTUBE_UPLOAD.txt, and the original source pages before publishing.")
             self.events.put(("done", str(final)))
@@ -4034,13 +4042,13 @@ class StudioApp:
             self.events.put(("cancelled", ""))
         except Exception as exc:
             import traceback
+            safe_error = redact(exc)
             detail = redact(traceback.format_exc())
             try:
-                if project is not None:
-                    (project / "ERROR_LOG.txt").write_text(detail, encoding="utf-8")
+                write_error_log(project, stage, safe_error, detail)
             except Exception:
                 pass
-            self.events.put(("error", redact(exc) + ("\n\nDetails were saved in ERROR_LOG.txt inside the project folder." if project else "")))
+            self.events.put(("error", format_error_message(safe_error, stage, project)))
 
     def open_output(self):
         folder = Path(self.output.get()).expanduser()
