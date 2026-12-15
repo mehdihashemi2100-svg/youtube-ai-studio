@@ -52,7 +52,8 @@ _PALETTE = {
 # lightweight Pillow renderer is selected instead of HyperFrames.
 _STYLE_PALETTE = {
     "cinematic": ((3, 9, 20), (15, 29, 49), (71, 225, 211), (255, 161, 91)),
-    "anime_story": ((18, 8, 35), (62, 18, 68), (92, 207, 255), (255, 166, 105)),
+    "character_cartoon": ((12, 24, 35), (26, 52, 67), (92, 224, 185), (255, 190, 96)),
+    "anime_motion_comic": ((18, 8, 35), (62, 18, 68), (92, 207, 255), (255, 166, 105)),
 }
 
 
@@ -420,7 +421,7 @@ def _draw_global_map(draw: ImageDraw.ImageDraw, cx: int, cy: int, scale: float, 
 
 
 
-def _draw_anime_story_guide(draw: ImageDraw.ImageDraw, x: int, y: int, scale: float,
+def _draw_anime_motion_comic_guide(draw: ImageDraw.ImageDraw, x: int, y: int, scale: float,
                             t: float, accent: tuple[int, int, int],
                             warm: tuple[int, int, int]) -> None:
     """Draw a recurring anime-inspired guide character with simple animated gestures.
@@ -518,8 +519,10 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     cx = width//2 + int(math.sin(local_time*.18+scene_index)*width*.012)
     cy = (field_top+field_bottom)//2 + int(math.sin(local_time*.55)*height*.012)
     scale = min(width*.34, (field_bottom-field_top)*.39)
-    anime_story = art_style == "anime_story"
-    if anime_story:
+    anime_motion_comic = art_style == "anime_motion_comic"
+    character_cartoon = art_style == "character_cartoon"
+    presenter_style = anime_motion_comic or character_cartoon
+    if presenter_style:
         cx = int(width * .36) + int(math.sin(local_time*.22)*width*.008)
         scale = min(width*.24, (field_bottom-field_top)*.30)
     country_layer_drawn = False
@@ -538,7 +541,7 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     dot_x=cx+math.cos(local_time*.9)*scale*1.3;dot_y=cy+math.sin(local_time*.9)*scale*.88
     draw.ellipse((dot_x-5-pulse*3,dot_y-5-pulse*3,dot_x+5+pulse*3,dot_y+5+pulse*3),fill=(*warm,210))
 
-    factor = .78 if anime_story else 1.0
+    factor = .78 if anime_motion_comic else (.82 if character_cartoon else 1.0)
     if kind == "chip": _draw_chip(draw,cx,cy,scale*1.05*factor,local_time,accent,warm)
     elif kind == "network": _draw_network(draw,cx,cy,scale*1.25*factor,local_time,accent,warm,seed)
     elif kind == "server": _draw_servers(draw,cx,cy,scale*1.20*factor,local_time,accent,warm)
@@ -549,10 +552,14 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     elif kind == "energy": _draw_energy(draw,cx,cy,scale*1.32*factor,local_time,accent,warm)
     elif kind == "map": _draw_global_map(draw,cx,cy,scale*1.18*factor,local_time,accent,warm,country_layer_drawn)
     else: _draw_generic(draw,cx,cy,scale*1.3*factor,local_time,accent,warm,seed)
-    if anime_story:
+    if presenter_style:
         guide_x = int(width * .77)
         guide_scale = min(width*.205, (field_bottom-field_top)*.285)
-        _draw_anime_story_guide(draw, guide_x, cy+int(guide_scale*.95), guide_scale, local_time, accent, warm)
+        guide_y = cy + int(guide_scale*.95)
+        if anime_motion_comic:
+            _draw_anime_motion_comic_guide(draw, guide_x, guide_y, guide_scale, local_time, accent, warm)
+        else:
+            _draw_character_cartoon_guide(draw, guide_x, guide_y, guide_scale, local_time, accent, warm)
         draw.arc((int(width*.43), field_top+int(height*.08), int(width*.88), field_bottom-int(height*.06)),
                  190, 340, fill=(*warm,155), width=max(2,int(min(width,height)*.006)))
         draw.ellipse((int(width*.54), cy-int(scale*.20), int(width*.54)+12, cy-int(scale*.20)+12),
