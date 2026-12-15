@@ -3050,8 +3050,16 @@ class StudioApp:
         field(basic, "مدت مستند (دقیقه)", self.duration, 3, width=12)
         ttk.Label(basic, text="فرمول شروع جذاب", style="App.TLabel").grid(row=4, column=2, sticky="e", padx=(8, 0), pady=3)
         hook_names = ["Auto — choose best fit"] + [h.get("name", "") for h in load_hook_formulas()]
-        ttk.Combobox(basic, textvariable=self.hook_choice, values=hook_names,
-                     state="readonly", width=48).grid(row=4, column=1, sticky="ew", pady=3)
+        self.hook_combo = ttk.Combobox(basic, textvariable=self.hook_choice, values=hook_names,
+                                       state="readonly", width=48)
+        self.hook_combo.grid(row=4, column=1, sticky="ew", pady=3)
+        self.hook_info_btn = ttk.Button(basic, text="ⓘ", width=3, command=self.open_hook_guide)
+        self.hook_info_btn.grid(row=4, column=0, sticky="w", padx=(0,6), pady=3)
+        self.hook_info_btn.bind("<Enter>", lambda _e: self._show_selected_hook_popup(), add="+")
+        self.hook_info_btn.bind("<Leave>", self._schedule_help_popup_close, add="+")
+        self.hook_guide_btn = ttk.Button(basic, text="راهنمای تصویری ۲۱ هوک", style="Soft.TButton",
+                                         command=self.open_hook_guide)
+        self.hook_guide_btn.grid(row=8, column=0, columnspan=3, sticky="ew", pady=(5,0))
         ttk.Label(basic, text="کیفیت خروجی", style="App.TLabel").grid(row=5, column=2, sticky="e", padx=(8, 0), pady=3)
         ttk.Combobox(basic, textvariable=self.quality, values=["auto", "720p", "1080p"],
                      state="readonly", width=12).grid(row=5, column=1, sticky="ew", pady=3)
@@ -3069,10 +3077,9 @@ class StudioApp:
             row=1, column=2, sticky="e", padx=(8, 0), pady=3)
         self.model_combo = ttk.Combobox(
             advanced, textvariable=self.model,
-            values=["auto", "qwen3:0.6b", "qwen3:1.7b", "qwen3:4b"],
-            state="normal", width=48)
+            values=["qwen3:1.7b", "qwen3:4b"],
+            state="readonly", width=48)
         self.model_combo.grid(row=1, column=1, sticky="ew", pady=3)
-        self._bind_clipboard_shortcuts(self.model_combo)
         self.vision_model_field = field(advanced, "مدل تحلیل تصویری (اختیاری)", self.vision_model, 2)
         self.vision_check = ttk.Checkbutton(
             advanced, text="تحلیل هوشمند ویدئوها با بینایی ماشین (مصرف RAM بیشتر)",
@@ -3095,18 +3102,31 @@ class StudioApp:
                      f"(پیشنهاد فعلی: {recommended_local_model()}). روی سیستم‌های ۴ گیگابایتی تحلیل تصویری را خاموش نگه دارید.")
         ttk.Label(advanced, text=note_text, style="Muted.TLabel", wraplength=440,
                   justify="right").grid(row=7, column=0, columnspan=3, sticky="e", pady=2)
-        self.local_ai_setup_btn = ttk.Button(
-            advanced, text="آماده‌سازی خودکار Ollama و Qwen3",
-            command=self.prepare_local_ai_action)
-        self.local_ai_setup_btn.grid(row=8, column=1, sticky="e", pady=(5, 2))
-        ttk.Label(advanced, text="مدل Qwen در اولین اجرا دانلود می‌شود؛ نصب موجود دوباره انجام نمی‌شود.",
-                  style="Muted.TLabel").grid(row=8, column=0, columnspan=2, sticky="w", pady=2)
-        ttk.Label(advanced, text="سبک انیمیشن دوبعدی", style="App.TLabel").grid(row=9, column=2, sticky="e", padx=(8, 0), pady=3)
+        model_downloads = ttk.Frame(advanced, style="Card.TFrame")
+        model_downloads.grid(row=8, column=1, sticky="ew", pady=(5, 2))
+        self.model_download_buttons = {}
+        for tag, caption in (("qwen3:1.7b", "دانلود Qwen3 1.7B"), ("qwen3:4b", "دانلود Qwen3 4B")):
+            button = ttk.Button(model_downloads, text=caption,
+                                command=lambda selected=tag: self.prepare_local_ai_action(model=selected))
+            button.pack(side="right", padx=3)
+            self.model_download_buttons[tag] = button
+        self.model_download_status_var = tk.StringVar(value="برای هر مدل، دکمه دانلود جداگانه دارد.")
+        ttk.Label(advanced, textvariable=self.model_download_status_var, style="Muted.TLabel",
+                  wraplength=430, justify="right").grid(row=9, column=0, columnspan=3, sticky="e", pady=(2,0))
+        self.model_download_progress = ttk.Progressbar(
+            advanced, mode="determinate", maximum=100, style="Horizontal.TProgressbar")
+        self.model_download_progress.grid(row=10, column=0, columnspan=3, sticky="ew", pady=(2,5))
+        ttk.Label(advanced, text="سبک انیمیشن دوبعدی", style="App.TLabel").grid(row=11, column=2, sticky="e", padx=(8, 0), pady=3)
         self.animation_style_combo = ttk.Combobox(
             advanced, textvariable=self.animation_style,
-            values=["Sketchbook", "Clean editorial", "Cinematic", "Technical blueprint"],
+            values=["Auto", "Sketchbook", "Cinematic", "Anime Story"],
             state="readonly", width=24)
-        self.animation_style_combo.grid(row=9, column=1, sticky="ew", pady=3)
+        self.animation_style_combo.grid(row=11, column=1, sticky="ew", pady=3)
+        self.animation_style_info_btn = ttk.Button(
+            advanced, text="ⓘ", width=3, command=self.open_animation_style_guide)
+        self.animation_style_info_btn.grid(row=11, column=0, sticky="w", padx=(0,6), pady=3)
+        self.animation_style_info_btn.bind("<Enter>", lambda _e: self._show_selected_style_popup(), add="+")
+        self.animation_style_info_btn.bind("<Leave>", self._schedule_help_popup_close, add="+")
 
         # Source credentials and open-license archives
         sources = card(tab_sources, "اتصال منابع و آرشیوهای ویدئویی")
@@ -3124,6 +3144,8 @@ class StudioApp:
                    command=lambda: webbrowser.open("https://pixabay.com/api/docs/")).pack(side="right", padx=3)
         ttk.Button(links, text="دریافت کلید DVIDS",
                    command=lambda: webbrowser.open("https://api.dvidshub.net/docs")).pack(side="right", padx=3)
+        ttk.Button(links, text="دریافت کلید Pexels",
+                   command=lambda: webbrowser.open("https://www.pexels.com/api/")).pack(side="right", padx=3)
         ttk.Button(links, text="Google API Console",
                    command=lambda: webbrowser.open("https://console.cloud.google.com/apis/library/youtube.googleapis.com")).pack(side="right", padx=3)
         ttk.Label(sources,
@@ -3248,7 +3270,7 @@ class StudioApp:
         return {
             "topic": self.topic.get().strip(), "duration": self.duration.get().strip(),
             "project_mode": self._selected_project_mode(),
-            "model": recommended_local_model() if self.model.get().strip().lower() in {"", "auto", "automatic", "خودکار"} else self.model.get().strip(),
+            "model": self.model.get().strip() if self.model.get().strip() in {"qwen3:1.7b", "qwen3:4b"} else "qwen3:1.7b",
             "vision_model": self.vision_model.get().strip() or DEFAULT_VISION_MODEL,
             "use_vision": bool(self.use_vision.get()), "hook_choice": self.hook_choice.get(),
             "pexels": self.pexels.get().strip(), "pixabay": self.pixabay.get().strip(),
@@ -3259,11 +3281,11 @@ class StudioApp:
             "output": self.output.get().strip(), "clips_per_scene": clips, "quality": self.quality.get(),
             "precise_word_timing": bool(self.precise_word_timing.get()),
             "animation_style": {
+                "Auto": "auto",
                 "Sketchbook": "sketchbook",
-                "Clean editorial": "clean_editorial",
                 "Cinematic": "cinematic",
-                "Technical blueprint": "technical_blueprint",
-            }.get(self.animation_style.get(), "sketchbook"),
+                "Anime Story": "anime_story",
+            }.get(self.animation_style.get(), "auto"),
         }
 
     def open_pronunciation_dictionary(self):
