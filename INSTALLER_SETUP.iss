@@ -1,4 +1,4 @@
-#define MyAppName "استودیوی هوشمند مهدی"
+﻿#define MyAppName "استودیوی هوشمند مهدی"
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
