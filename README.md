@@ -1,4 +1,4 @@
-# استودیوی هوشمند مهدی — Mehdi's YouTube AI Studio 1.4.0
+# استودیوی هوشمند مهدی — Mehdi's YouTube AI Studio 1.4.1
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
@@ -24,9 +24,9 @@ Windows x64 desktop application for researching and producing English-language t
 - **Auto** (default): Qwen selects one of the three visual styles after considering the topic, research and story.
 - **Sketchbook:** hand-drafted notebook/illustration look.
 - **Cinematic:** dramatic contrast and cinematic color treatment.
-- **Anime Story:** an anime-inspired story presentation with a recurring guide character, dramatic framing and lightweight motion-comic treatment.
+- **Anime Story:** the recurring anime-inspired host changes gesture and expression for reveal, warning, comparison and question beats; camera push, panel borders, radial accents and short story callouts reinforce the beat.
 - Clean Editorial, Technical Blueprint and Character Cartoon are not part of the final selector.
-- Anime Story uses a lightweight procedural Pillow renderer. It is not a professional frame-by-frame anime rig, and mouth movement is approximate rather than word-aligned lip sync. The app's guide explains this limitation.
+- Anime Story uses a lightweight procedural Pillow renderer with beat-aware gestures, expressions and motion-comic framing. It is not a professional frame-by-frame anime rig, and mouth movement is approximate rather than word-aligned lip sync.
 
 ## Narration and captions
 - **Default voice:** Kokoro AF Heart (af_heart), using the compact int8 ONNX model.
@@ -40,7 +40,7 @@ Windows x64 desktop application for researching and producing English-language t
 - Pexels can be downloaded manually from its website without an API key, but automatic app search requires a Pexels API key.
 - Google Cloud Console is used to create/enable YouTube Data API v3 credentials; it is not a separate Google Search API key.
 - NASA, Wikimedia Commons, Library of Congress and Internet Archive are also searched without a provider key where supported.
-- Rights for every downloaded video/audio asset must still be checked in the generated project report before publishing.
+- Rights metadata is screened per provider before download. Missing item pages/licence URLs, unknown licences and NC/ND/SA signals are rejected; CC BY requires a named creator. NASA/DVIDS and CC BY assets are explicitly marked for item-level manual review. This screening aid is not legal clearance.
 
 ## Windows runtime
 The Windows build prepares a private Python runtime, Node.js, HyperFrames, GSAP, Chromium, and FFmpeg/FFprobe. The user should install the app with one Setup.exe and should not need to install Python, Node, or HyperFrames manually.
@@ -50,3 +50,6 @@ The Persian product name is **استودیوی هوشمند مهدی**. The Engl
 
 ## Release status
 Version 1.4.0 is a release candidate on branch `mahdi-studio-updates-v1.4.0`. It must not be treated as a final installer until Windows CI completes the unit/2D tests, documentary render tests, packaged HyperFrames render, real Kokoro AF Heart WAV smoke test, Piper fallback WAV, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall.
+
+## Diagnostics
+- Pipeline failures include the failed stage, likely cause and Persian recovery steps. The redacted technical traceback is retained in `ERROR_LOG.txt` inside the project folder.
