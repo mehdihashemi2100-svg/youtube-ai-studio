@@ -51,9 +51,8 @@ class GuiGlueTests(unittest.TestCase):
 
     def test_hook_selector_contains_all_21_options_and_explains_manual_choice(self):
         studio, _ = self.make_app()
-        values = studio.hook_combo.configure.call_args.kwargs.get("values")
-        self.assertEqual(len(values), 22)  # Auto plus the 21 named formulas
-        self.assertEqual(values[0], "Auto — choose best fit")
+        self.assertEqual(len(studio.hook_names), 22)  # Auto plus the 21 named formulas
+        self.assertEqual(studio.hook_names[0], "Auto — choose best fit")
         self.assertFalse(hasattr(studio, "hook_info_btn"))
         self.assertFalse(hasattr(studio, "hook_guide_btn"))
         studio.hook_choice.set("The Statistic")
