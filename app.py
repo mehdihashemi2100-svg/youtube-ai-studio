@@ -559,8 +559,9 @@ def expand_scene_narrations(data: dict[str, Any], topic: str, research: str, mod
 
 def ollama_generate(topic: str, duration: int, model: str, research: str, q: queue.Queue,
                     hook_choice: str = "Auto — choose best fit", cancel: threading.Event | None = None,
-                    project_mode: str = DOCUMENTARY_FOOTAGE) -> dict[str, Any]:
-    """Generate an English script plus five scored opening-hook options using local Ollama."""
+                    project_mode: str = DOCUMENTARY_FOOTAGE,
+                    animation_style: str = "auto") -> dict[str, Any]:
+    """Generate an English script with one evidence-led AI-selected hook and, for 2D, one art style."""
     logq(q, "Connecting to local Ollama and preparing the selected video's English script...")
     mode = normalize_project_mode(project_mode)
     # A short needs room for pauses, transitions and natural speech. Aim below
@@ -573,9 +574,9 @@ def ollama_generate(topic: str, duration: int, model: str, research: str, q: que
     formulas = load_hook_formulas()
     formula_text = "\n".join(f"{i+1}. {h.get('name')}: {h.get('recipe')}" for i, h in enumerate(formulas))
     if hook_choice.startswith("Auto"):
-        hook_instruction = "Select the best-fitting formula yourself based on the topic and evidence."
+        hook_instruction = "After reading all research notes, choose exactly ONE best-fitting formula from the 21 formulas and write exactly ONE opening hook. Do not generate alternatives."
     else:
-        hook_instruction = f"The winning hook MUST use this formula: {hook_choice}. Other candidate hooks can use different formulas."
+        hook_instruction = f"Use exactly ONE opening hook and the selected formula MUST be: {hook_choice}. Do not generate alternative hooks."
     system = (
         "You are an expert documentary writer, fact-checking editor, and YouTube retention strategist. "
         "Write compelling, careful, evidence-led English documentary narration. Never invent exact dates, "
@@ -592,6 +593,12 @@ def ollama_generate(topic: str, duration: int, model: str, research: str, q: que
         narration_rule = (f"Total narration should be close to {target_words} words (acceptable range {int(target_words*.8)}-{int(target_words*1.2)}). "
                           "The first scene narration MUST begin with selected_hook (or a natural, faithful version of it).")
     if mode == FULL_2D_ANIMATION:
+        style_instruction = (
+            "The animation style request is AUTO: after considering the topic, research, emotional tone and story structure, choose exactly ONE of sketchbook, cinematic, anime_story. "
+            "Return that one choice as selected_animation_style and explain the choice briefly in Persian."
+            if animation_style == "auto" else
+            f"The user selected the animation style {animation_style}. Use that style exactly; do not substitute another. Explain its fit briefly in Persian."
+        )
         try:
             # The locally bundled adapter is a compact, original interpretation of
             # the upstream HyperFrames faceless-explainer workflow. It is injected
@@ -622,6 +629,8 @@ SCENES: exactly {scenes} scenes, in chronological/logical order.
 EDITORIAL DEPTH: do NOT distribute scene space equally across every named entity. If one subtopic (for example, a specific film, product, public investigation or technology project) has unusually rich reliable information, significant expert/opinion coverage, strong documented ratings/reception, or important consequences, it may receive up to SIX dedicated scenes within the fixed total scene count. Allocate those scenes only when the research genuinely supports depth; otherwise keep it concise. For a film, separate factual production context, creative/technical choices, documented critical reception and differing review opinions, awards/box office only when sourced, and lasting impact. Never invent ratings or synthesize fake review consensus.
 LANGUAGE: English (US spelling).
 HOOK CHOICE: {hook_choice}. {hook_instruction}
+ANIMATION STYLE: {animation_style if mode == FULL_2D_ANIMATION else "not applicable"}.
+{style_instruction if mode == FULL_2D_ANIMATION else ""}
 
 21 hook formulas available:
 {formula_text}
@@ -639,21 +648,26 @@ Return this exact JSON structure:
   "description": "2-4 sentence description",
   "tags": ["technology", "tech documentary", "technology explained"],
   "hook_options": [
-    {{"formula":"one of the 21 names", "text":"spoken opening line(s)", "reason":"why it fits this topic"}}
+    {{"formula":"the ONE winning formula name", "text":"the ONE spoken opening line", "reason":"why it fits this topic"}}
   ],
   "selected_hook": "the exact winning hook text",
   "selected_hook_formula": "the winning formula name",
+  "selected_hook_reason": "Persian explanation of the winning formula",
   "hook_score": {{"specificity":1,"curiosity":1,"title_alignment":1,"credibility":1,"brevity":1}},
+  "selected_animation_style": "sketchbook or cinematic or anime_story (only for full 2D mode)",
+  "animation_style_reason": "brief Persian explanation (only for full 2D mode)",
   "scenes": [
     {{"heading":"short scene heading", "narration":"voiceover text", "visual_summary":"one-sentence central visual metaphor", "visual_queries":["{ '2D art direction: subject, composition, foreground/background layers, staged reveal/action and camera transition' if mode == FULL_2D_ANIMATION else 'specific searchable real video footage phrase' }"]}}
   ]
 }}
 
 Rules:
-- Generate FIVE distinct hook candidates, each from a DIFFERENT formula. Select the strongest. In hook_score, use whole numbers 1-5 for the selected hook.
+- Generate exactly ONE opening hook from exactly ONE formula. In Auto mode, choose that formula yourself after evaluating the research evidence and the visual potential of the topic. Do not output multiple options or alternatives. The hook_options array must contain exactly one object. In hook_score, use whole numbers 1-5 for that one hook.
 - The first 15 seconds must confirm the title promise, create one meaningful open question, and establish a concrete payoff. No channel intro, greetings, subscribe pitch, or generic 'you won't believe'.
 - Use a precise, verifiable detail only when supported by research notes. Never fabricate a statistic, quote, date or dramatic claim. If a formula cannot be used honestly for this topic, choose another formula.
 - {narration_rule}
+- If the user selected a manual hook formula, the single hook must use that exact formula. If Auto is selected, the selected_hook_formula must be one of the 21 supplied formulas and the selected_hook_reason must explain the choice.
+- For full 2D mode, select exactly one allowed style (sketchbook, cinematic, anime_story) when Auto is requested. Anime Story is a motion-comic with one recurring guide character; keep the design consistent in the scene directions. Do not select or mention Character Cartoon, Clean Editorial or Technical Blueprint.
 - Provide an on-screen visual plan for every scene via visual_queries. {visual_mode_rules}
 - Each scene's visual_queries should be specific, distinct and practical. Use different camera scales and settings where relevant.
 - Avoid copyrighted movie/TV titles or requests to download from YouTube.
@@ -689,14 +703,39 @@ Rules:
         data["scenes"] = [s for s in data["scenes"] if isinstance(s, dict)]
         if len(data["scenes"]) < 4:
             raise RuntimeError("The local model returned too few scenes. Try again with another model.")
-        data["hook_options"] = [h for h in data.get("hook_options", []) if isinstance(h, dict)] if isinstance(data.get("hook_options"), list) else []
+        raw_hook_options = [h for h in data.get("hook_options", []) if isinstance(h, dict)] if isinstance(data.get("hook_options"), list) else []
         data["selected_hook"] = str(data.get("selected_hook", "")).strip()
-        data["selected_hook_formula"] = str(data.get("selected_hook_formula", hook_choice)).strip()
-        if not data["selected_hook"] and data["hook_options"]:
-            data["selected_hook"] = str(data["hook_options"][0].get("text", "")).strip()
+        data["selected_hook_formula"] = str(data.get("selected_hook_formula", "")).strip()
+        if not data["selected_hook"] and raw_hook_options:
+            data["selected_hook"] = str(raw_hook_options[0].get("text", "")).strip()
         if not data["selected_hook"]:
             first = str(data["scenes"][0].get("narration", "")).strip()
             data["selected_hook"] = " ".join(first.split()[:35])
+        if not hook_choice.startswith("Auto"):
+            data["selected_hook_formula"] = hook_choice
+        if not data["selected_hook_formula"] or data["selected_hook_formula"] not in {h.get("name") for h in formulas}:
+            data["selected_hook_formula"] = str(raw_hook_options[0].get("formula", "")) if raw_hook_options else (formulas[0].get("name", "The Question") if formulas else "The Question")
+        data["selected_hook_reason"] = str(data.get("selected_hook_reason", "") or
+                                           (raw_hook_options[0].get("reason", "") if raw_hook_options else "")).strip()
+        if not data["selected_hook_reason"]:
+            data["selected_hook_reason"] = "این فرمول بر اساس ارتباط با موضوع و شواهد تحقیق انتخاب شد."
+        chosen_hook = dict(raw_hook_options[0]) if raw_hook_options else {}
+        chosen_hook.update({"formula": data["selected_hook_formula"], "text": data["selected_hook"],
+                            "reason": data["selected_hook_reason"]})
+        chosen_hook.update(score_hook_candidate(data["selected_hook"], str(data.get("title", topic)), topic))
+        data["hook_options"] = [chosen_hook]
+        data["hook_score"] = chosen_hook.get("score_breakdown", {})
+        data["selected_hook_score"] = chosen_hook.get("score", 0)
+        if mode == FULL_2D_ANIMATION:
+            allowed_styles = {"sketchbook", "cinematic", "anime_story"}
+            selected_style = str(data.get("selected_animation_style", "sketchbook")).strip().lower()
+            if animation_style in allowed_styles:
+                selected_style = animation_style
+            if selected_style not in allowed_styles:
+                selected_style = "sketchbook"
+            data["selected_animation_style"] = selected_style
+            data["animation_style_reason"] = str(data.get("animation_style_reason", "") or
+                "سبک بر اساس موضوع، شواهد و ساختار روایت انتخاب شد.").strip()
         for scene in data["scenes"]:
             scene["narration"] = clean_narration(scene.get("narration", ""))
             scene["heading"] = str(scene.get("heading", "Scene")).strip() or "Scene"
@@ -714,22 +753,6 @@ Rules:
             if not scene["visual_queries"]:
                 scene["visual_queries"] = [((topic + " 2D animated explainer visual direction") if mode == FULL_2D_ANIMATION
                                              else (topic + " real documentary footage"))[:90]]
-        # Score the generated hook candidates deterministically and select by user preference or best editorial fit.
-        scored_hooks = []
-        for candidate in data.get("hook_options", [])[:5]:
-            if not str(candidate.get("text", "")).strip():
-                continue
-            candidate = dict(candidate)
-            candidate.update(score_hook_candidate(str(candidate.get("text", "")), str(data.get("title", topic)), topic))
-            scored_hooks.append(candidate)
-        data["hook_options"] = sorted(scored_hooks, key=lambda x: x.get("score", 0), reverse=True)
-        if data["hook_options"]:
-            preferred = next((x for x in data["hook_options"] if x.get("formula") == hook_choice), None) if not hook_choice.startswith("Auto") else None
-            winner = preferred or data["hook_options"][0]
-            data["selected_hook"] = str(winner.get("text", data.get("selected_hook", ""))).strip()
-            data["selected_hook_formula"] = str(winner.get("formula", data.get("selected_hook_formula", ""))).strip()
-            data["hook_score"] = winner.get("score_breakdown", {})
-            data["selected_hook_score"] = winner.get("score", 0)
         data.setdefault("title", topic)
         data.setdefault("thumbnail_text", "THE UNTOLD STORY")
         data.setdefault("description", f"An original technology documentary exploring {topic}.")
@@ -2166,11 +2189,10 @@ def render_project(data: dict[str, Any], project: Path, piper_voice: str,
                    "Check FOOTAGE_ALLOCATION_REPORT.csv and every original item page before publishing; no software can guarantee zero copyright claims."
                    f"{music_line}")
     (project / "YOUTUBE_UPLOAD.txt").write_text(upload_text, encoding="utf-8")
-    hook_lines = ["FIVE HOOK OPTIONS SELECTED FROM 21 FORMULAS", ""]
-    for i, h in enumerate(data.get("hook_options", []), 1):
-        hook_lines += [f"{i}. [{h.get('formula','')}] {h.get('text','')}", f"Why: {h.get('reason','')}", ""]
-    hook_lines += [f"SELECTED: {data.get('selected_hook_formula','')}", str(data.get('selected_hook','')),
-                   f"Score panel (heuristic/model self-rating): {json.dumps(data.get('hook_score',{}), ensure_ascii=False)}"]
+    hook_lines = ["ONE HOOK SELECTED BY QWEN FROM THE 21 FORMULAS", "",
+                   f"[{data.get('selected_hook_formula','')}] {data.get('selected_hook','')}",
+                   f"Why this formula: {data.get('selected_hook_reason','')}",
+                   f"Score panel (editorial heuristic): {json.dumps(data.get('hook_score',{}), ensure_ascii=False)}"]
     (project / "HOOK_OPTIONS.txt").write_text("\n".join(hook_lines), encoding="utf-8")
     return final
 
@@ -3920,8 +3942,10 @@ class StudioApp:
                 logq(self.events, "Open pronunciation_dictionary.json to add custom spoken forms before the final render if these are spoken incorrectly.")
             else:
                 logq(self.events, "Pronunciation review: no unmapped all-caps acronyms detected.")
-            hook_lines = ["Five candidate hooks:"] + [f"[{h.get('formula','')}] {h.get('text','')} — {h.get('reason','')}" for h in data.get("hook_options", [])]
-            hook_lines += [f"\nSelected: [{data.get('selected_hook_formula','')}] {data.get('selected_hook','')}", f"Hook score panel: {data.get('hook_score',{})}"]
+            hook_lines = ["ONE HOOK SELECTED BY QWEN FROM THE 21 FORMULAS", "",
+                          f"[{data.get('selected_hook_formula','')}] {data.get('selected_hook','')}",
+                          f"Why this formula: {data.get('selected_hook_reason','')}",
+                          f"Hook score panel: {data.get('hook_score',{})}"]
             (project / "HOOK_OPTIONS.txt").write_text("\n".join(hook_lines), encoding="utf-8")
             lint = data.get("title_thumbnail_lint", {})
             (project / "TITLE_THUMBNAIL_REVIEW.txt").write_text(
