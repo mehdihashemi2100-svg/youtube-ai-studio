@@ -31,12 +31,18 @@ def scene_priority_score(scene: dict[str, Any]) -> tuple[float, str]:
 def score_clip_for_scene(item: dict[str, Any], scene: dict[str, Any]) -> tuple[float, dict[str,float]]:
     scene_text=" ".join([str(scene.get("heading","")),str(scene.get("narration",""))," ".join(map(str,scene.get("visual_queries") or []))])
     item_text=" ".join(str(item.get(k,"")) for k in ("title","description","tags","keywords","creator"))
-    a,b=tokens(scene_text),tokens(item_text); lexical=len(a&b)/max(1,len(a|b))
-    try: visual=max(0,min(10,float(item.get("vision_score")))) if item.get("vision_score") is not None else min(10,2.5+lexical*40)
-    except (TypeError,ValueError): visual=min(10,2.5+lexical*40)
+    a,b=tokens(scene_text),tokens(item_text);lexical=len(a&b)/max(1,len(a|b))
+    lexical_fit=min(10.0,2.0+lexical*45.0)
+    try: vision=max(0.0,min(10.0,float(item.get("vision_score")))) if item.get("vision_score") is not None else None
+    except (TypeError,ValueError): vision=None
+    visual=.76*vision+.24*lexical_fit if vision is not None else lexical_fit
     try: width=max(0,int(item.get("width") or 0))
     except (TypeError,ValueError): width=0
-    resolution=min(10,3+width/1920*7) if width else 4.5
+    try: height=max(0,int(item.get("height") or 0))
+    except (TypeError,ValueError): height=0
+    resolution_w=min(10,3+width/1920*7) if width else 4.0
+    resolution_h=min(10,3+height/1080*7) if height else 4.0
+    resolution=(resolution_w+resolution_h)/2
     try: duration=max(0,float(item.get("duration") or 0))
     except (TypeError,ValueError): duration=0
     duration_score=min(10,2+math.log1p(duration)*1.35) if duration else 4
@@ -44,10 +50,18 @@ def score_clip_for_scene(item: dict[str, Any], scene: dict[str, Any]) -> tuple[f
     except (TypeError,ValueError): rating=5
     try: reviews=max(0,int(item.get("review_count") or 0))
     except (TypeError,ValueError): reviews=0
-    conf=min(1,reviews/100)
-    rating_component=5*(1-conf)+rating*conf
-    score=.52*visual+.18*resolution+.20*duration_score+.10*rating_component
-    return round(max(0,min(10,score)),3), {"scene_fit":round(visual,3),"lexical_overlap":round(lexical,4),"resolution":round(resolution,3),"duration":round(duration_score,3),"provider_rating_component":round(rating_component,3)}
+    conf=min(1,reviews/100);rating_component=5*(1-conf)+rating*conf
+    metadata_quality=(2.0 if str(item.get("title","")).strip() else 0.0)
+    metadata_quality+=(2.0 if str(item.get("description","")).strip() else 0.0)
+    metadata_quality+=(1.5 if str(item.get("creator","")).strip() and str(item.get("creator","")).lower() not in {"unknown","anonymous"} else 0.0)
+    metadata_quality+=(2.0 if duration>0 else 0.0)
+    metadata_quality+=(1.5 if width>0 and height>0 else 0.0)
+    metadata_quality+=(1.0 if item.get("page") else 0.0)
+    total=.50*visual+.17*resolution+.16*duration_score+.09*rating_component+.08*metadata_quality
+    return round(max(0,min(10,total)),3), {
+        "scene_fit":round(visual,3),"lexical_overlap":round(lexical,4),"resolution":round(resolution,3),
+        "duration":round(duration_score,3),"provider_rating_component":round(rating_component,3),
+        "metadata_quality":round(metadata_quality,3)}
 
 def desired_source_count(scene: dict[str,Any], candidate_count:int, maximum:int=6, candidate_scores:list[float]|None=None)->int:
     if candidate_count<=0:return 0
