@@ -21,12 +21,13 @@ Windows x64 desktop application for researching and producing English-language t
 - Research material is treated as untrusted input; unsupported statistics, dates, quotes or claims must not be invented.
 
 ## 2D animation styles
-- **Auto** (default): Qwen selects one of the three allowed styles after considering the topic, research and story.
+- **Auto** (default): Qwen selects one of the four visual styles after considering the topic, research and story.
 - **Sketchbook:** hand-drafted notebook/illustration look.
 - **Cinematic:** dramatic contrast and cinematic color treatment.
-- **Anime Story:** a lightweight anime-inspired motion-comic renderer with one recurring illustrated guide character, simple face/arm motion and technology artwork.
-- Clean Editorial, Technical Blueprint and Character Cartoon are not part of the final selector.
-- **Anime Story is not a full frame-by-frame anime studio or a word-aligned lip-sync engine.** Mouth movement is approximate in this implementation. The app's guide explains this limitation.
+- **Character Cartoon:** its own rounded, friendly cartoon presenter with expressive blinks, face and hand gestures.
+- **Anime / Motion Comic:** a separate anime-inspired presenter and motion-comic composition, with a different character silhouette and visual language from Character Cartoon.
+- Clean Editorial and Technical Blueprint are not part of the final selector.
+- Character Cartoon and Anime / Motion Comic use distinct lightweight procedural Pillow renderers. They are not professional frame-by-frame character-rig systems, and mouth movement is approximate rather than word-aligned lip sync. The app's guide explains these limitations.
 
 ## Narration and captions
 - **Default voice:** Kokoro AF Heart (af_heart), using the compact int8 ONNX model.
