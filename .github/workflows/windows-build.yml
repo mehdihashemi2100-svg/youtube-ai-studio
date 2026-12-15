@@ -111,8 +111,9 @@ jobs:
           $hooks = Get-Content $hooksPath -Raw | ConvertFrom-Json
           if (@($hooks.hooks).Count -ne 21) { throw "Expected 21 hook formulas in the packaged app; found $(@($hooks.hooks).Count)." }
           $glossary = Get-Content $glossaryPath -Raw | ConvertFrom-Json
-          if (!$glossary.entries -or $glossary.entries.Count -lt 100) { throw 'Packaged pronunciation dictionary is missing or incomplete.' }
-          Write-Host "Packaged data verified: 21 hooks; $($glossary.entries.Count) pronunciation entries." -ForegroundColor Green
+          $glossaryEntryCount = @($glossary.entries.PSObject.Properties).Count
+          if ($glossaryEntryCount -lt 100) { throw "Packaged pronunciation dictionary is missing or incomplete: $glossaryEntryCount entries." }
+          Write-Host "Packaged data verified: 21 hooks; $glossaryEntryCount pronunciation entries." -ForegroundColor Green
 
       - name: Verify the bundled HyperFrames engine renders without system Node or Chrome
         shell: pwsh
