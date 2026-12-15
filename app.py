@@ -2764,6 +2764,14 @@ class StudioApp:
             canvas.create_oval(65, 27, 98, 60, outline=cyan, width=3)
             canvas.create_line(18, 18, 45, 18, fill=orange, width=3)
             canvas.create_line(w-46, h-18, w-18, h-18, fill=orange, width=3)
+        elif kind == "style_character_cartoon":
+            canvas.create_oval(43, 12, 104, 72, fill="#ffd3a6", outline="#222b3c", width=3)
+            canvas.create_arc(40, 4, 108, 62, start=180, extent=180, fill="#2b304b", outline="#222b3c", width=2)
+            canvas.create_oval(57, 35, 69, 49, fill="#ffffff", outline="#222b3c", width=2)
+            canvas.create_oval(79, 35, 91, 49, fill="#ffffff", outline="#222b3c", width=2)
+            canvas.create_arc(62, 49, 85, 66, start=5, extent=170, outline="#8b4055", width=3)
+            canvas.create_rounded_rectangle(35, 68, 112, h-5, radius=18, fill="#217787", outline="#222b3c", width=2)
+            canvas.create_polygon(77, 74, 65, 81, 77, 95, 89, 81, fill="#fff3d4", outline="#222b3c")
         elif kind == "style_anime":
             canvas.create_oval(44, 9, 103, 70, fill="#ffd7bd", outline="#27213e", width=2)
             canvas.create_polygon(43, 42, 48, 10, 73, 21, 86, 5, 107, 34, 100, 54, fill="#252444", outline="#15172c")
