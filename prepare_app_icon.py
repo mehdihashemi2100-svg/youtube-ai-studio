@@ -119,7 +119,7 @@ def build_icon(output_dir: Path) -> tuple[Path, Path]:
             corners = []
             for a, b in ((-1,-1),(1,-1),(1,1),(-1,1)):
                 corners.append((int(hx + a*hw*tx + b*hh*nx),
-                                 int(hy + a*hw*ty + b*hh*nx)))
+                                 int(hy + a*hw*ty + b*hh*ny)))
             d.polygon(corners, fill=(3, 10, 28, 255), outline=(9, 16, 34, 255))
     d.line(_bezier((110, 548), (195, 384), (380, 230), (514, 285), 100),
            fill=(245, 251, 255, 210), width=5, joint="curve")
