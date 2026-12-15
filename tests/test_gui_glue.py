@@ -4,6 +4,7 @@ from __future__ import annotations
 import queue
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -30,6 +31,10 @@ class GuiGlueTests(unittest.TestCase):
         with mock.patch.object(app, "tk", fake_tk), mock.patch.object(app, "ttk", mock.MagicMock()), \
                 mock.patch.object(app, "load_saved_api_keys", return_value={"pixabay": "SAVEDKEY12345"}):
             studio = app.StudioApp(root)
+        deadline = time.monotonic() + 2.0
+        while studio.events.empty() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        studio._poll()
         return studio, root
 
     def test_window_fits_a_768px_screen_and_snapshot_is_complete(self):
@@ -43,6 +48,18 @@ class GuiGlueTests(unittest.TestCase):
         self.assertEqual(cfg["clips_per_scene"], 6)
         studio.clips_per_scene.set("abc")
         self.assertEqual(studio.snapshot()["clips_per_scene"], 6)
+
+    def test_hook_selector_contains_all_21_options_and_explains_manual_choice(self):
+        studio, _ = self.make_app()
+        values = studio.hook_combo.configure.call_args.kwargs.get("values")
+        self.assertEqual(len(values), 22)  # Auto plus the 21 named formulas
+        self.assertEqual(values[0], "Auto — choose best fit")
+        self.assertFalse(hasattr(studio, "hook_info_btn"))
+        self.assertFalse(hasattr(studio, "hook_guide_btn"))
+        studio.hook_choice.set("The Statistic")
+        studio._on_hook_choice_changed()
+        self.assertIn("کاربرد:", studio.hook_description_var.get())
+        self.assertIn("عدد واقعی", studio.hook_description_var.get())
 
     def test_worker_pipeline_glue_and_no_tk_access(self):
         studio, _ = self.make_app()
