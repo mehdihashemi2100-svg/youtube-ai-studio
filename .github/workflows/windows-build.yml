@@ -77,6 +77,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $python = Join-Path $PWD '.venv\Scripts\python.exe'
           $tests = @(
+            'test_kokoro_failure_falls_back_to_piper_when_enabled',
+            'test_kokoro_failure_does_not_use_piper_when_backup_is_disabled',
+            'test_selected_piper_primary_does_not_route_through_kokoro',
             'test_full_render_in_a_path_with_spaces_and_persian_letters',
             'test_render_without_music_and_cancel',
             'test_unused_second_download_does_not_satisfy_two_source_rule',
