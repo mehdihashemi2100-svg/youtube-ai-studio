@@ -86,8 +86,9 @@ a = Analysis(['app.py'], pathex=[str(root)], binaries=binaries, datas=datas,
              hiddenimports=hidden + ['animation_2d', 'animation_skill', 'gis_map', 'whisper_alignment', 'hyperframes_engine'], hookspath=[], hooksconfig={}, runtime_hooks=[],
              excludes=['matplotlib', 'torch', 'tensorflow', 'piper', 'onnxruntime'], noarchive=False)
 pyz = PYZ(a.pure)
+app_icon = root / 'assets' / 'app_icon.ico'
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name='YouTubeAIStudio', debug=False,
           bootloader_ignore_signals=False, strip=False, upx=False, console=False,
           disable_windowed_traceback=False, argv_emulation=False, target_arch=None,
-          codesign_identity=None, entitlements_file=None, icon=None)
+          codesign_identity=None, entitlements_file=None, icon=str(app_icon) if app_icon.is_file() else None)
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='YouTubeAIStudio')
