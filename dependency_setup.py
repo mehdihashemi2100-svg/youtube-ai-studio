@@ -164,14 +164,14 @@ def _probe_ollama_registry(progress: Callable[[str], None] | None = None) -> Non
             raise requests.HTTPError(f"Registry returned HTTP {response.status_code}.")
         if progress:
             progress(
-                f"Ollama registry reachable (HTTP {response.status_code}); "
-                "checking model download through the local Ollama service."
+                f"اتصال به رجیستری Ollama برقرار است (HTTP {response.status_code})؛ "
+                "دریافت مدل از سرویس محلی شروع می‌شود."
             )
     except requests.RequestException as exc:
         if progress:
             progress(
-                f"Registry connectivity probe could not confirm access ({exc}). "
-                "The local Ollama pull will still be attempted; check VPN, proxy, DNS or firewall if it stalls."
+                f"بررسی دسترسی به رجیستری موفق نبود ({exc}). "
+                "دریافت از طریق Ollama محلی امتحان می‌شود؛ اگر متوقف ماند، VPN، پراکسی، DNS و فایروال را بررسی کنید."
             )
 
 
@@ -195,8 +195,8 @@ def _pull_model(
         completed_successfully = False
         if progress:
             progress(
-                f"Connecting to local Ollama for {model}; attempt {attempt} of {attempts}. "
-                "Large model layers can take time; byte-progress monitoring is active."
+                f"اتصال به Ollama محلی برای دریافت {model}؛ تلاش {attempt} از {attempts}. "
+                "پایش پیشرفت واقعیِ بایت‌های دانلود فعال است."
             )
 
         try:
@@ -268,9 +268,8 @@ def _pull_model(
                         downloaded_mb = sum(value[0] for value in layer_progress.values()) / (1024 ** 2)
                         if progress:
                             progress(
-                                f"{status}: current layer {percent:.1f}% "
-                                f"({completed / 1024**2:.0f}/{total / 1024**2:.0f} MB); "
-                                f"downloaded layers {downloaded_mb:.0f} MB; speed {speed_mib:.2f} MB/s."
+                                f"لایه فعلی {percent:.1f}% ({completed / 1024**2:.0f}/{total / 1024**2:.0f} MB)؛ "
+                                f"مجموع لایه‌های دریافت‌شده {downloaded_mb:.0f} MB؛ سرعت {speed_mib:.2f} MB/s."
                             )
                     elif progress:
                         progress(status)
@@ -289,8 +288,8 @@ def _pull_model(
         if attempt < attempts:
             if progress:
                 progress(
-                    f"Model transfer stopped or stalled ({last_error}). "
-                    f"Retrying {attempt + 1} of {attempts}; completed Ollama layers are retained."
+                    f"دانلود مدل متوقف یا بدون پیشرفت شده است ({last_error})؛ "
+                    f"تلاش مجدد {attempt + 1} از {attempts}. لایه‌های کامل‌شده حفظ می‌شوند."
                 )
             time.sleep(min(2 * attempt, 4))
         else:
