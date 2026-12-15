@@ -1,7 +1,7 @@
 """Mehdi's YouTube AI Studio v1.4.3 - local-first video production desktop application with Kokoro narration and Piper failover.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
-It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with Piper/SAPI fallbacks, and FFmpeg for assembly.
+It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with automatic Piper backup, and FFmpeg for assembly.
 """
 from __future__ import annotations
 
@@ -1962,7 +1962,7 @@ def synthesize_voice_jobs_with_fallback(
             synthesize_piper_batch(jobs, PIPER_PINNED_VOICE, resolve_voice_dir(PIPER_PINNED_VOICE))
         except Exception as fallback_error:
             raise RuntimeError(
-                f"Kokoro AF Heart failed: {redact(primary_error)}\\n"
+                f"Kokoro AF Heart failed: {redact(primary_error)}\n"
                 f"Piper backup also failed: {redact(fallback_error)}"
             ) from fallback_error
 
