@@ -30,7 +30,7 @@ class FakePullResponse:
 
 
 class DependencySetupTests(unittest.TestCase):
-    def test_pull_stream_is_unbuffered_and_reports_progress_and_speed(self):
+    def test_pull_stream_reports_layer_progress_and_speed(self):
         response = FakePullResponse([
             {"status": "pulling", "digest": "layer-a", "completed": 5 * 1024**2, "total": 10 * 1024**2},
             {"status": "pulling", "digest": "layer-a", "completed": 8 * 1024**2, "total": 10 * 1024**2},
@@ -50,8 +50,10 @@ class DependencySetupTests(unittest.TestCase):
         ])
         completed = FakePullResponse([{"status": "success"}])
         progress = []
-        with mock.patch.object(ds.requests, "post", side_effect=[stalled, completed]) as post, \\
-             mock.patch.object(ds.time, "sleep"):
+        with (
+            mock.patch.object(ds.requests, "post", side_effect=[stalled, completed]) as post,
+            mock.patch.object(ds.time, "sleep"),
+        ):
             ds._pull_model("qwen3:1.7b", progress.append, stall_timeout_seconds=0.000001)
         self.assertEqual(post.call_count, 2)
         self.assertTrue(any("Retrying 2 of 3" in item for item in progress))
