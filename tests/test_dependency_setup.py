@@ -1,12 +1,58 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import requests
+
 import dependency_setup as ds
 
 
+class FakePullResponse:
+    def __init__(self, events):
+        self.events = events
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def raise_for_status(self):
+        return None
+
+    def iter_lines(self, chunk_size=512, decode_unicode=False):
+        self.chunk_size = chunk_size
+        self.decode_unicode = decode_unicode
+        for event in self.events:
+            yield json.dumps(event).encode("utf-8")
+
+
 class DependencySetupTests(unittest.TestCase):
+    def test_pull_stream_is_unbuffered_and_reports_progress_and_speed(self):
+        response = FakePullResponse([
+            {"status": "pulling", "digest": "layer-a", "completed": 5 * 1024**2, "total": 10 * 1024**2},
+            {"status": "pulling", "digest": "layer-a", "completed": 8 * 1024**2, "total": 10 * 1024**2},
+            {"status": "success"},
+        ])
+        progress = []
+        with mock.patch.object(ds.requests, "post", return_value=response):
+            ds._pull_model("qwen3:1.7b", progress.append)
+        self.assertEqual(response.chunk_size, 1)
+        self.assertTrue(any("80.0%" in item for item in progress))
+        self.assertTrue(any("MB/s" in item for item in progress))
+
+    def test_pull_retries_a_dropped_connection_and_reports_retry(self):
+        response = FakePullResponse([{"status": "success"}])
+        progress = []
+        with mock.patch.object(ds.requests, "post",
+                               side_effect=[requests.ConnectionError("connection reset"), response]) as post, \
+             mock.patch.object(ds.time, "sleep"):
+            ds._pull_model("qwen3:4b", progress.append)
+        self.assertEqual(post.call_count, 2)
+        self.assertTrue(any("تلاش مجدد" in item for item in progress))
+
     def test_ram_and_free_memory_select_qwen3_model(self):
         self.assertEqual(ds.recommended_model(4.0, 2.0), 'qwen3:1.7b')
         self.assertEqual(ds.recommended_model(4.0, 1.0), 'qwen3:1.7b')
