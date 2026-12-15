@@ -239,6 +239,7 @@ _STYLE = {
     "clean_editorial": {"bg": "#0b1220", "panel": "#17243a", "accent": "#71c7ff", "warm": "#f1b77b", "ink": "#f6f8fc"},
     "cinematic": {"bg": "#050d1a", "panel": "#101f35", "accent": "#52e0e0", "warm": "#ffad69", "ink": "#f8fbff"},
     "technical_blueprint": {"bg": "#06182a", "panel": "#0b2a43", "accent": "#8fe5ff", "warm": "#ffd38a", "ink": "#f4fbff"},
+    "anime_story": {"bg": "#160d2c", "panel": "#2a1744", "accent": "#6edcff", "warm": "#ffad74", "ink": "#fff5fb"},
 }
 
 
