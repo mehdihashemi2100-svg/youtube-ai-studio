@@ -160,7 +160,7 @@ def _pull_model(model: str, progress: Callable[[str], None] | None = None) -> No
         last_completed = 0
         last_digest = ""
         last_tick = time.monotonic()
-        received_event = False
+        completed_successfully = False
         if progress:
             progress(f"اتصال به Ollama برای دریافت {model}؛ تلاش {attempt} از {attempts}...")
 
@@ -187,11 +187,12 @@ def _pull_model(model: str, progress: Callable[[str], None] | None = None) -> No
                         item = json.loads(line)
                     except (json.JSONDecodeError, TypeError):
                         continue
-                    received_event = True
                     if item.get("error"):
                         raise RuntimeError(str(item["error"]))
 
                     status = str(item.get("status", "Downloading model"))
+                    if status.strip().lower() == "success":
+                        completed_successfully = True
                     completed = int(item.get("completed") or 0)
                     total = int(item.get("total") or 0)
                     digest = str(item.get("digest") or "")
@@ -218,9 +219,9 @@ def _pull_model(model: str, progress: Callable[[str], None] | None = None) -> No
                         else:
                             progress(status)
 
-            if received_event:
+            if completed_successfully:
                 return
-            raise requests.ConnectionError("Ollama closed the pull stream without sending progress.")
+            raise requests.ConnectionError("Ollama closed the pull stream before reporting success.")
 
         except RuntimeError:
             raise
