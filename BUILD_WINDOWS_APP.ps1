@@ -9,7 +9,13 @@ $PythonInfo = & $Python -c 'import struct,sys; print(f"{sys.version_info.major}.
 if ($LASTEXITCODE -ne 0 -or $PythonInfo -notmatch '^3\.12;64$') {
   throw "Build environment must be Python 3.12 x64; detected: $PythonInfo"
 }
-Write-Host "Building YouTube AI Studio $Version for Windows x64" -ForegroundColor Cyan
+Write-Host "Building استودیوی هوشمند مهدی $Version for Windows x64" -ForegroundColor Cyan
+
+Write-Host '[0/8] Generating the approved Mahdi Studio app icon...' -ForegroundColor Cyan
+& $Python (Join-Path $Root 'prepare_app_icon.py') --output-dir (Join-Path $Root 'assets')
+if ($LASTEXITCODE -ne 0) { throw 'Application icon generation failed.' }
+$AppIcon = Join-Path $Root 'assets\app_icon.ico'
+if (!(Test-Path $AppIcon) -or (Get-Item $AppIcon).Length -lt 10000) { throw 'Generated Windows application icon is missing or unexpectedly small.' }
 
 Write-Host '[1/8] Downloading and validating Natural Earth country boundaries...' -ForegroundColor Cyan
 & $Python (Join-Path $Root 'prepare_natural_earth_data.py')
