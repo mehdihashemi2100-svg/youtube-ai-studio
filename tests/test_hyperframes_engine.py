@@ -76,16 +76,14 @@ class HyperFramesEngineTests(unittest.TestCase):
     def test_composition_uses_visual_summary_as_scene_caption(self):
         scenes = [{"heading": "How the chip works", "narration": "A chip performs calculations.",
                    "visual_summary": "Cutaway diagram showing layers of a processor."}]
-        html = build_hyperframes_html(scenes, [3.0], 720, 1280, "technical_blueprint", 24)
+        html = build_hyperframes_html(scenes, [3.0], 720, 1280, "cinematic", 24)
         self.assertIn("Cutaway diagram showing layers of a processor.", html)
 
-    def test_all_four_style_presets_are_supported(self):
+    def test_three_final_visual_style_presets_are_supported(self):
         scenes = [{"heading": "Inside a processor", "narration": "A silicon processor contains transistors."}]
-        outputs = {
-            build_hyperframes_html(scenes, [2.0], 720, 1280, style, 24)
-            for style in ("sketchbook", "clean_editorial", "cinematic", "technical_blueprint")
-        }
-        self.assertEqual(len(outputs), 4)
+        styles = ("sketchbook", "cinematic", "anime_motion_comic")
+        outputs = {build_hyperframes_html(scenes, [2.0], 720, 1280, style, 24) for style in styles}
+        self.assertEqual(len(outputs), 3)
 
     def test_composition_uses_local_gsap_asset_and_no_remote_runtime_or_media(self):
         html = build_hyperframes_html(self.scenes, self.durations, 720, 1280)

@@ -22,8 +22,8 @@ class ComputeProfileTests(unittest.TestCase):
         self.assertEqual(recommended_local_model(), 'qwen3:1.7b')
 
     @patch('app.memory_status_gb', return_value=(4.0, 1.1))
-    def test_auto_downgrades_when_4gb_memory_is_critically_low(self, *_):
-        self.assertEqual(recommended_local_model(), 'qwen3:0.6b')
+    def test_low_free_memory_still_uses_only_supported_17b_model(self, *_):
+        self.assertEqual(recommended_local_model(), 'qwen3:1.7b')
 
     @patch('app.memory_status_gb', return_value=(8.0, 4.7))
     def test_auto_selects_qwen3_4b_on_8gb_with_free_memory(self, *_):

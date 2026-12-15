@@ -82,7 +82,7 @@ VOICE_DIR=USER_DATA_DIR/"voices";VOICE_DIR.mkdir(parents=True,exist_ok=True)
 os.environ["TEMP"]=str(APP_TEMP_DIR);os.environ["TMP"]=str(APP_TEMP_DIR);tempfile.tempdir=str(APP_TEMP_DIR)
 USER_AGENT = f"YouTubeAIStudio/{APP_VERSION} (local video project)"
 OLLAMA_URL = "http://127.0.0.1:11434"
-DEFAULT_MODEL = "auto"
+DEFAULT_MODEL = "qwen3:1.7b"
 DEFAULT_VISION_MODEL = "moondream:1.8b-v2-q2_K"
 PEXELS_API = "https://api.pexels.com/v1/videos/search"
 PIXABAY_API = "https://pixabay.com/api/videos/"
@@ -559,8 +559,9 @@ def expand_scene_narrations(data: dict[str, Any], topic: str, research: str, mod
 
 def ollama_generate(topic: str, duration: int, model: str, research: str, q: queue.Queue,
                     hook_choice: str = "Auto — choose best fit", cancel: threading.Event | None = None,
-                    project_mode: str = DOCUMENTARY_FOOTAGE) -> dict[str, Any]:
-    """Generate an English script plus five scored opening-hook options using local Ollama."""
+                    project_mode: str = DOCUMENTARY_FOOTAGE,
+                    animation_style: str = "auto") -> dict[str, Any]:
+    """Generate an English script with one evidence-led AI-selected hook and, for 2D, one art style."""
     logq(q, "Connecting to local Ollama and preparing the selected video's English script...")
     mode = normalize_project_mode(project_mode)
     # A short needs room for pauses, transitions and natural speech. Aim below
@@ -573,9 +574,9 @@ def ollama_generate(topic: str, duration: int, model: str, research: str, q: que
     formulas = load_hook_formulas()
     formula_text = "\n".join(f"{i+1}. {h.get('name')}: {h.get('recipe')}" for i, h in enumerate(formulas))
     if hook_choice.startswith("Auto"):
-        hook_instruction = "Select the best-fitting formula yourself based on the topic and evidence."
+        hook_instruction = "After reading all research notes, choose exactly ONE best-fitting formula from the 21 formulas and write exactly ONE opening hook. Do not generate alternatives."
     else:
-        hook_instruction = f"The winning hook MUST use this formula: {hook_choice}. Other candidate hooks can use different formulas."
+        hook_instruction = f"Use exactly ONE opening hook and the selected formula MUST be: {hook_choice}. Do not generate alternative hooks."
     system = (
         "You are an expert documentary writer, fact-checking editor, and YouTube retention strategist. "
         "Write compelling, careful, evidence-led English documentary narration. Never invent exact dates, "
@@ -592,6 +593,12 @@ def ollama_generate(topic: str, duration: int, model: str, research: str, q: que
         narration_rule = (f"Total narration should be close to {target_words} words (acceptable range {int(target_words*.8)}-{int(target_words*1.2)}). "
                           "The first scene narration MUST begin with selected_hook (or a natural, faithful version of it).")
     if mode == FULL_2D_ANIMATION:
+        style_instruction = (
+            "The animation style request is AUTO: after considering the topic, research, emotional tone and story structure, choose exactly ONE of sketchbook, cinematic, anime_motion_comic. "
+            "Return that one choice as selected_animation_style and explain the choice briefly in Persian."
+            if animation_style == "auto" else
+            f"The user selected the animation style {animation_style}. Use that style exactly; do not substitute another. Explain its fit briefly in Persian."
+        )
         try:
             # The locally bundled adapter is a compact, original interpretation of
             # the upstream HyperFrames faceless-explainer workflow. It is injected
@@ -622,6 +629,8 @@ SCENES: exactly {scenes} scenes, in chronological/logical order.
 EDITORIAL DEPTH: do NOT distribute scene space equally across every named entity. If one subtopic (for example, a specific film, product, public investigation or technology project) has unusually rich reliable information, significant expert/opinion coverage, strong documented ratings/reception, or important consequences, it may receive up to SIX dedicated scenes within the fixed total scene count. Allocate those scenes only when the research genuinely supports depth; otherwise keep it concise. For a film, separate factual production context, creative/technical choices, documented critical reception and differing review opinions, awards/box office only when sourced, and lasting impact. Never invent ratings or synthesize fake review consensus.
 LANGUAGE: English (US spelling).
 HOOK CHOICE: {hook_choice}. {hook_instruction}
+ANIMATION STYLE: {animation_style if mode == FULL_2D_ANIMATION else "not applicable"}.
+{style_instruction if mode == FULL_2D_ANIMATION else ""}
 
 21 hook formulas available:
 {formula_text}
@@ -639,21 +648,26 @@ Return this exact JSON structure:
   "description": "2-4 sentence description",
   "tags": ["technology", "tech documentary", "technology explained"],
   "hook_options": [
-    {{"formula":"one of the 21 names", "text":"spoken opening line(s)", "reason":"why it fits this topic"}}
+    {{"formula":"the ONE winning formula name", "text":"the ONE spoken opening line", "reason":"why it fits this topic"}}
   ],
   "selected_hook": "the exact winning hook text",
   "selected_hook_formula": "the winning formula name",
+  "selected_hook_reason": "Persian explanation of the winning formula",
   "hook_score": {{"specificity":1,"curiosity":1,"title_alignment":1,"credibility":1,"brevity":1}},
+  "selected_animation_style": "sketchbook or cinematic or anime_motion_comic (only for full 2D mode)",
+  "animation_style_reason": "brief Persian explanation (only for full 2D mode)",
   "scenes": [
     {{"heading":"short scene heading", "narration":"voiceover text", "visual_summary":"one-sentence central visual metaphor", "visual_queries":["{ '2D art direction: subject, composition, foreground/background layers, staged reveal/action and camera transition' if mode == FULL_2D_ANIMATION else 'specific searchable real video footage phrase' }"]}}
   ]
 }}
 
 Rules:
-- Generate FIVE distinct hook candidates, each from a DIFFERENT formula. Select the strongest. In hook_score, use whole numbers 1-5 for the selected hook.
+- Generate exactly ONE opening hook from exactly ONE formula. In Auto mode, choose that formula yourself after evaluating the research evidence and the visual potential of the topic. Do not output multiple options or alternatives. The hook_options array must contain exactly one object. In hook_score, use whole numbers 1-5 for that one hook.
 - The first 15 seconds must confirm the title promise, create one meaningful open question, and establish a concrete payoff. No channel intro, greetings, subscribe pitch, or generic 'you won't believe'.
 - Use a precise, verifiable detail only when supported by research notes. Never fabricate a statistic, quote, date or dramatic claim. If a formula cannot be used honestly for this topic, choose another formula.
 - {narration_rule}
+- If the user selected a manual hook formula, the single hook must use that exact formula. If Auto is selected, the selected_hook_formula must be one of the 21 supplied formulas and the selected_hook_reason must explain the choice.
+- For full 2D mode, select exactly one allowed style (sketchbook, cinematic, anime_motion_comic) when Auto is requested. Anime Story uses anime-inspired character design, cinematic story panels and a consistent visual identity across scenes. Do not select Clean Editorial or Technical Blueprint.
 - Provide an on-screen visual plan for every scene via visual_queries. {visual_mode_rules}
 - Each scene's visual_queries should be specific, distinct and practical. Use different camera scales and settings where relevant.
 - Avoid copyrighted movie/TV titles or requests to download from YouTube.
@@ -689,14 +703,39 @@ Rules:
         data["scenes"] = [s for s in data["scenes"] if isinstance(s, dict)]
         if len(data["scenes"]) < 4:
             raise RuntimeError("The local model returned too few scenes. Try again with another model.")
-        data["hook_options"] = [h for h in data.get("hook_options", []) if isinstance(h, dict)] if isinstance(data.get("hook_options"), list) else []
+        raw_hook_options = [h for h in data.get("hook_options", []) if isinstance(h, dict)] if isinstance(data.get("hook_options"), list) else []
         data["selected_hook"] = str(data.get("selected_hook", "")).strip()
-        data["selected_hook_formula"] = str(data.get("selected_hook_formula", hook_choice)).strip()
-        if not data["selected_hook"] and data["hook_options"]:
-            data["selected_hook"] = str(data["hook_options"][0].get("text", "")).strip()
+        data["selected_hook_formula"] = str(data.get("selected_hook_formula", "")).strip()
+        if not data["selected_hook"] and raw_hook_options:
+            data["selected_hook"] = str(raw_hook_options[0].get("text", "")).strip()
         if not data["selected_hook"]:
             first = str(data["scenes"][0].get("narration", "")).strip()
             data["selected_hook"] = " ".join(first.split()[:35])
+        if not hook_choice.startswith("Auto"):
+            data["selected_hook_formula"] = hook_choice
+        if not data["selected_hook_formula"] or data["selected_hook_formula"] not in {h.get("name") for h in formulas}:
+            data["selected_hook_formula"] = str(raw_hook_options[0].get("formula", "")) if raw_hook_options else (formulas[0].get("name", "The Question") if formulas else "The Question")
+        data["selected_hook_reason"] = str(data.get("selected_hook_reason", "") or
+                                           (raw_hook_options[0].get("reason", "") if raw_hook_options else "")).strip()
+        if not data["selected_hook_reason"]:
+            data["selected_hook_reason"] = "این فرمول بر اساس ارتباط با موضوع و شواهد تحقیق انتخاب شد."
+        chosen_hook = dict(raw_hook_options[0]) if raw_hook_options else {}
+        chosen_hook.update({"formula": data["selected_hook_formula"], "text": data["selected_hook"],
+                            "reason": data["selected_hook_reason"]})
+        chosen_hook.update(score_hook_candidate(data["selected_hook"], str(data.get("title", topic)), topic))
+        data["hook_options"] = [chosen_hook]
+        data["hook_score"] = chosen_hook.get("score_breakdown", {})
+        data["selected_hook_score"] = chosen_hook.get("score", 0)
+        if mode == FULL_2D_ANIMATION:
+            allowed_styles = {"sketchbook", "cinematic", "anime_motion_comic"}
+            selected_style = str(data.get("selected_animation_style", "sketchbook")).strip().lower()
+            if animation_style in allowed_styles:
+                selected_style = animation_style
+            if selected_style not in allowed_styles:
+                selected_style = "sketchbook"
+            data["selected_animation_style"] = selected_style
+            data["animation_style_reason"] = str(data.get("animation_style_reason", "") or
+                "سبک بر اساس موضوع، شواهد و ساختار روایت انتخاب شد.").strip()
         for scene in data["scenes"]:
             scene["narration"] = clean_narration(scene.get("narration", ""))
             scene["heading"] = str(scene.get("heading", "Scene")).strip() or "Scene"
@@ -714,22 +753,6 @@ Rules:
             if not scene["visual_queries"]:
                 scene["visual_queries"] = [((topic + " 2D animated explainer visual direction") if mode == FULL_2D_ANIMATION
                                              else (topic + " real documentary footage"))[:90]]
-        # Score the generated hook candidates deterministically and select by user preference or best editorial fit.
-        scored_hooks = []
-        for candidate in data.get("hook_options", [])[:5]:
-            if not str(candidate.get("text", "")).strip():
-                continue
-            candidate = dict(candidate)
-            candidate.update(score_hook_candidate(str(candidate.get("text", "")), str(data.get("title", topic)), topic))
-            scored_hooks.append(candidate)
-        data["hook_options"] = sorted(scored_hooks, key=lambda x: x.get("score", 0), reverse=True)
-        if data["hook_options"]:
-            preferred = next((x for x in data["hook_options"] if x.get("formula") == hook_choice), None) if not hook_choice.startswith("Auto") else None
-            winner = preferred or data["hook_options"][0]
-            data["selected_hook"] = str(winner.get("text", data.get("selected_hook", ""))).strip()
-            data["selected_hook_formula"] = str(winner.get("formula", data.get("selected_hook_formula", ""))).strip()
-            data["hook_score"] = winner.get("score_breakdown", {})
-            data["selected_hook_score"] = winner.get("score", 0)
         data.setdefault("title", topic)
         data.setdefault("thumbnail_text", "THE UNTOLD STORY")
         data.setdefault("description", f"An original technology documentary exploring {topic}.")
@@ -2166,11 +2189,10 @@ def render_project(data: dict[str, Any], project: Path, piper_voice: str,
                    "Check FOOTAGE_ALLOCATION_REPORT.csv and every original item page before publishing; no software can guarantee zero copyright claims."
                    f"{music_line}")
     (project / "YOUTUBE_UPLOAD.txt").write_text(upload_text, encoding="utf-8")
-    hook_lines = ["FIVE HOOK OPTIONS SELECTED FROM 21 FORMULAS", ""]
-    for i, h in enumerate(data.get("hook_options", []), 1):
-        hook_lines += [f"{i}. [{h.get('formula','')}] {h.get('text','')}", f"Why: {h.get('reason','')}", ""]
-    hook_lines += [f"SELECTED: {data.get('selected_hook_formula','')}", str(data.get('selected_hook','')),
-                   f"Score panel (heuristic/model self-rating): {json.dumps(data.get('hook_score',{}), ensure_ascii=False)}"]
+    hook_lines = ["ONE HOOK SELECTED BY QWEN FROM THE 21 FORMULAS", "",
+                   f"[{data.get('selected_hook_formula','')}] {data.get('selected_hook','')}",
+                   f"Why this formula: {data.get('selected_hook_reason','')}",
+                   f"Score panel (editorial heuristic): {json.dumps(data.get('hook_score',{}), ensure_ascii=False)}"]
     (project / "HOOK_OPTIONS.txt").write_text("\n".join(hook_lines), encoding="utf-8")
     return final
 
@@ -2242,14 +2264,17 @@ def render_full_2d_project(data: dict[str, Any], project: Path, piper_voice: str
     # Chromium + FFmpeg). The small Pillow renderer remains a safe offline fallback.
     hyperframes_source = project / "hyperframes_project"
     hf_runtime = resolve_hyperframes_runtime(RESOURCE_DIR)
-    use_hyperframes = (hf_runtime is not None and hf_runtime.gsap is not None
+    presenter_styles = {"anime_motion_comic"}
+    use_hyperframes = (art_style not in presenter_styles and hf_runtime is not None and hf_runtime.gsap is not None
                        and should_use_hyperframes(total_ram, available_ram))
     if use_hyperframes:
         write_hyperframes_project(hyperframes_source, scenes, durations, width, height, art_style,
                                   fps=24, gsap_asset=hf_runtime.gsap)
         logq(q, f"Using HyperFrames + Chromium: {total_ram:.1f} GB total RAM, {available_ram:.1f} GB available.")
     else:
-        if total_ram is not None and available_ram is not None:
+        if art_style == "anime_motion_comic":
+            reason = "Anime / Motion Comic uses its built-in recurring anime presenter renderer."
+        elif total_ram is not None and available_ram is not None:
             reason = f"HyperFrames skipped for memory safety ({total_ram:.1f} GB total / {available_ram:.1f} GB available); using lightweight CPU renderer."
         else:
             reason = "RAM availability is unknown; using lightweight CPU renderer for safety."
@@ -2265,7 +2290,7 @@ def render_full_2d_project(data: dict[str, Any], project: Path, piper_voice: str
             output_fps=24, quality="standard",
         )
     except HyperFramesUnavailable as exc:
-        logq(q, f"HyperFrames runtime is not available in this source/developer build; using the built-in CPU renderer. Details: {exc}")
+        logq(q, f"Using the built-in CPU renderer. Details: {exc}")
         render_report = render_2d_video(
             ffmpeg, scenes, durations, picture_track, width, height, cancel_event=cancel,
             progress=lambda message: logq(q, message), source_fps=12, output_fps=24, art_style=art_style,
@@ -2650,7 +2675,11 @@ def open_path(path: str | Path) -> None:
 class StudioApp:
     def __init__(self, root: "tk.Tk"):
         self.root = root
-        self.root.title(f"YouTube AI Studio {APP_VERSION} — استودیوی هوشمند یوتیوب")
+        self.root.title(f"استودیوی هوشمند مهدی {APP_VERSION} — Mehdi's YouTube AI Studio")
+        icon_path = RESOURCE_DIR / "assets" / "app_icon.ico"
+        if icon_path.is_file():
+            try: self.root.iconbitmap(default=str(icon_path))
+            except Exception: pass
         try: ensure_internal_handoff(RESOURCE_DIR, APP_VERSION)
         except Exception: pass
         self.events: queue.Queue = queue.Queue()
@@ -2658,6 +2687,9 @@ class StudioApp:
         self.pending_voice_pipeline = False
         self.pending_ai_pipeline = False
         self.local_ai_setup_busy = False
+        self._active_help_popup = None
+        self._help_close_job = None
+        self._model_download_active = None
         self.cancel_event = threading.Event()
         self.review_wait_event: threading.Event | None = None
         self.project_data: dict[str, Any] | None = None
@@ -2668,11 +2700,12 @@ class StudioApp:
         self.root.after(150, self._poll)
 
     def _bind_clipboard_shortcuts(self, widget) -> None:
-        """Add a layout-independent Ctrl+V handler for Windows keyboard layouts."""
-        try:
-            widget.bind("<Control-KeyPress>", self._handle_control_paste, add="+")
-        except Exception:
-            pass
+        """Bind paste consistently across Persian/English Windows keyboard layouts."""
+        for sequence in ("<Control-KeyPress>", "<Control-v>", "<Control-V>", "<Shift-Insert>"):
+            try:
+                widget.bind(sequence, self._handle_control_paste, add="+")
+            except Exception:
+                pass
 
     def _handle_control_paste(self, event):
         # On non-English Windows layouts Tk may report a localized keysym for
@@ -2705,7 +2738,208 @@ class StudioApp:
             return "break"
         return "break"
 
+
+    def _draw_help_preview(self, canvas, kind: str, index: int = 0) -> None:
+        canvas.delete("all")
+        w, h = int(canvas.cget("width")), int(canvas.cget("height"))
+        cyan, orange, white = "#63dbe8", "#ffb36b", "#e9f2ff"
+        canvas.configure(background="#111c33", highlightthickness=0)
+        if kind == "style_auto":
+            for j, color in enumerate((cyan, orange, "#c3a2ff")):
+                x = 10 + j * 57
+                canvas.create_rectangle(x, 12, x+46, h-14, fill="#22314e", outline=color, width=2)
+                canvas.create_oval(x+14, 25, x+32, 43, fill=color, outline="")
+                canvas.create_line(x+8, 55, x+38, 55, fill=white, width=2)
+            canvas.create_text(w//2, h-7, text="AUTO", fill=white, font=("Segoe UI", 7, "bold"))
+        elif kind == "style_sketchbook":
+            canvas.create_rectangle(18, 8, w-20, h-9, fill="#eee7d8", outline="#c4b8a2", width=2)
+            canvas.create_line(31, 24, w-35, 18, fill="#40506a", width=2)
+            canvas.create_polygon(35, 55, 62, 30, 82, 57, 110, 30, 132, 58, outline="#273a58", fill="", width=2)
+            canvas.create_line(w-45, h-20, w-20, 8, fill=orange, width=4)
+        elif kind == "style_cinematic":
+            canvas.create_rectangle(8, 9, w-8, h-9, fill="#07101f", outline=cyan, width=2)
+            canvas.create_polygon(42, h-14, 74, 15, 105, h-14, fill="#263859", outline=orange, width=2)
+            canvas.create_oval(65, 27, 98, 60, outline=cyan, width=3)
+            canvas.create_line(18, 18, 45, 18, fill=orange, width=3)
+            canvas.create_line(w-46, h-18, w-18, h-18, fill=orange, width=3)
+        elif kind == "style_anime":
+            canvas.create_oval(44, 9, 103, 70, fill="#ffd7bd", outline="#27213e", width=2)
+            canvas.create_polygon(43, 42, 48, 10, 73, 21, 86, 5, 107, 34, 100, 54, fill="#252444", outline="#15172c")
+            canvas.create_oval(57, 34, 67, 48, fill="#ffffff", outline="#2d2448")
+            canvas.create_oval(79, 34, 89, 48, fill="#ffffff", outline="#2d2448")
+            canvas.create_polygon(41, 79, 55, 64, 92, 64, 108, 79, 114, h-7, 34, h-7, fill="#284c7b", outline=cyan, width=2)
+        else:
+            symbols = ["123","★","×","↔","◉","★","◷","⚗","?","↔","▣","≋","!","1·2·3","▤","“ ”","!","A/B","↶","▣","YOU"]
+            canvas.create_text(w//2, h//2, text=symbols[index % len(symbols)],
+                               fill=(orange if index % 2 else cyan), font=("Segoe UI", 27, "bold"))
+            canvas.create_line(16, h-13, w-16, h-13, fill=white, width=2)
+
+    def _cancel_help_popup_close(self, _event=None) -> None:
+        if self._help_close_job is not None:
+            try: self.root.after_cancel(self._help_close_job)
+            except Exception: pass
+            self._help_close_job = None
+
+    def _schedule_help_popup_close(self, _event=None) -> None:
+        self._cancel_help_popup_close()
+        self._help_close_job = self.root.after(450, self._close_help_popup)
+
+    def _close_help_popup(self) -> None:
+        self._help_close_job = None
+        popup = self._active_help_popup
+        self._active_help_popup = None
+        if popup is not None:
+            try: popup.destroy()
+            except Exception: pass
+
+    def _show_help_popup(self, widget, title: str, purpose: str, best_for: str,
+                         example: str, preview_kind: str, index: int = 0) -> None:
+        self._cancel_help_popup_close()
+        if self._active_help_popup is not None:
+            try: self._active_help_popup.destroy()
+            except Exception: pass
+        popup = tk.Toplevel(self.root)
+        popup.wm_overrideredirect(True)
+        popup.configure(background="#0f172a")
+        self._active_help_popup = popup
+        frame = tk.Frame(popup, bg="#0f172a", padx=12, pady=10,
+                         highlightbackground="#475569", highlightthickness=1)
+        frame.pack(fill="both", expand=True)
+        tk.Label(frame, text=title, bg="#0f172a", fg="#f8fafc",
+                 font=("Segoe UI", 10, "bold"), anchor="e").pack(anchor="e", fill="x")
+        preview = tk.Canvas(frame, width=160, height=82, bg="#111c33", highlightthickness=0)
+        preview.pack(anchor="e", pady=(6, 8))
+        self._draw_help_preview(preview, preview_kind, index)
+        for label, value in (("کاربرد", purpose), ("مناسب برای", best_for), ("نمونه", example)):
+            tk.Label(frame, text=f"{label}: {value}", bg="#0f172a", fg="#e2e8f0",
+                     justify="right", anchor="e", wraplength=300,
+                     font=("Segoe UI", 9)).pack(anchor="e", fill="x", pady=2)
+        popup.bind("<Enter>", self._cancel_help_popup_close)
+        popup.bind("<Leave>", self._schedule_help_popup_close)
+        try:
+            x = widget.winfo_rootx() + widget.winfo_width() + 8
+            y = widget.winfo_rooty()
+            if x + 340 > self.root.winfo_screenwidth():
+                x = max(8, widget.winfo_rootx() - 345)
+            popup.geometry(f"+{x}+{y}")
+        except Exception:
+            popup.geometry("+40+40")
+
+    def _bind_hover_help(self, widget, details: dict[str, str], preview_kind: str,
+                         index: int = 0) -> None:
+        def show(_event=None):
+            self._show_help_popup(widget, details.get("title", "راهنما"),
+                                  details.get("purpose", ""), details.get("best_for", ""),
+                                  details.get("example", ""), preview_kind, index)
+        widget.bind("<Enter>", show, add="+")
+        widget.bind("<Leave>", self._schedule_help_popup_close, add="+")
+        widget.bind("<Button-1>", show, add="+")
+
+    def _selected_hook_help(self) -> dict[str, str]:
+        selected = self.hook_choice.get()
+        if selected.startswith("Auto"):
+            return {"title": "Auto — انتخاب هوشمند هوک",
+                    "purpose": "پس از تحقیق، Qwen یک فرمول را از میان ۲۱ گزینه انتخاب می‌کند و فقط همان یک شروع را می‌نویسد.",
+                    "best_for": "وقتی می‌خواهی خود مدل بر اساس شواهد، موضوع و تصاویر در دسترس بهترین شروع را برگزیند.",
+                    "example": "یک فرمول مستند و قابل‌اجرا انتخاب می‌شود؛ چند پیشنهاد به کاربر نمایش داده نمی‌شود."}
+        item = next((h for h in load_hook_formulas() if h.get("name") == selected), {})
+        return {"title": str(item.get("name", selected)),
+                "purpose": str(item.get("purpose_fa", item.get("recipe", ""))),
+                "best_for": str(item.get("best_for_fa", item.get("avoid", ""))),
+                "example": str(item.get("example_fa", item.get("example", "")))}
+
+    def open_hook_guide(self) -> None:
+        formulas = load_hook_formulas()
+        win = tk.Toplevel(self.root); win.title("راهنمای تصویری ۲۱ فرمول هوک")
+        win.geometry("940x700"); win.transient(self.root)
+        ttk.Label(win, text="هر فرمول را بشناس؛ در حالت Auto خود Qwen بعد از تحقیق فقط یکی را انتخاب می‌کند.",
+                  wraplength=900, justify="right").pack(anchor="e", padx=14, pady=10)
+        wrap = ttk.Frame(win); wrap.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        canvas = tk.Canvas(wrap, highlightthickness=0, background="#e8eef6")
+        scroll = ttk.Scrollbar(wrap, orient="vertical", command=canvas.yview)
+        inner = ttk.Frame(canvas)
+        inner.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0,0), window=inner, anchor="nw", width=890)
+        canvas.configure(yscrollcommand=scroll.set)
+        canvas.pack(side="left", fill="both", expand=True); scroll.pack(side="right", fill="y")
+        for idx, item in enumerate(formulas):
+            details = {"title": str(item.get("name","")),
+                       "purpose": str(item.get("purpose_fa", item.get("recipe",""))),
+                       "best_for": str(item.get("best_for_fa", item.get("avoid",""))),
+                       "example": str(item.get("example_fa", item.get("example","")))}
+            row = ttk.Frame(inner, padding=(10,7), style="Card.TFrame"); row.pack(fill="x", pady=4)
+            preview = tk.Canvas(row, width=104, height=62, bg="#111c33", highlightthickness=0)
+            preview.pack(side="right", padx=(0,10)); self._draw_help_preview(preview,"hook",idx)
+            info = ttk.Frame(row); info.pack(side="right", fill="x", expand=True)
+            ttk.Label(info, text=f"{idx+1:02d}. {details['title']}", style="CardTitle.TLabel").pack(anchor="e")
+            ttk.Label(info, text=f"کاربرد: {details['purpose']}", wraplength=600, justify="right").pack(anchor="e")
+            ttk.Label(info, text=f"مناسب برای: {details['best_for']}", wraplength=600, justify="right").pack(anchor="e")
+            button = ttk.Button(row, text="ⓘ", width=3, command=lambda d=details,i=idx: self._show_help_popup(win,d["title"],d["purpose"],d["best_for"],d["example"],"hook",i))
+            button.pack(side="left", padx=6); self._bind_hover_help(button, details, "hook", idx)
+        canvas.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(int(-1*(e.delta/120)),"units"))
+
+    def _style_help_items(self) -> list[dict[str, str]]:
+        return [
+            {"key":"auto","title":"Auto — انتخاب هوشمند",
+             "purpose":"Qwen پس از تحقیق، یک سبک را از میان سه سبک تصویری انتخاب و دلیلش را در پروژه ثبت می‌کند.",
+             "best_for":"وقتی می‌خواهی سبک متناسب با موضوع، لحن و ساختار روایت به‌طور خودکار انتخاب شود.",
+             "example":"برای روایت اختراع ممکن است Sketchbook و برای داستان آینده‌نگر یا علمی‌تخیلی Anime Story را انتخاب کند.","preview":"style_auto"},
+            {"key":"sketchbook","title":"Sketchbook — دفتر طراحی",
+             "purpose":"ظاهر طراحی دستی با خطوط مدادی، بافت کاغذ و حس دفتر ایده‌پردازی.",
+             "best_for":"تاریخچه اختراع‌ها، ایده‌ها، مسیر شکل‌گیری محصول و توضیح مفاهیم.",
+             "example":"یک مخترع، طرح اولیه دستگاه را روی دفتر می‌کشد و قطعات کم‌کم نمایان می‌شوند.","preview":"style_sketchbook"},
+            {"key":"cinematic","title":"Cinematic — سینمایی",
+             "purpose":"فضای تاریک و دراماتیک، نورپردازی، کنتراست و حرکت‌های تصویری چشمگیر.",
+             "best_for":"داستان‌های پرهیجان فناوری، رقابت شرکت‌ها، اکتشافات و اتفاقات مهم.",
+             "example":"نمای نزدیک از یک ربات در نور کم و آشکارشدن تدریجی قابلیت آن.","preview":"style_cinematic"},
+            {"key":"anime_motion_comic","title":"Anime Story — انیمه داستانی",
+             "purpose":"روایت تصویری با طراحی شخصیت انیمه‌ای، قاب‌بندی دراماتیک، پس‌زمینه‌های داستانی و حرکت‌های محدود موشن‌کمیک.",
+             "best_for":"داستان‌های علمی‌تخیلی، آینده رباتیک، هوش مصنوعی و روایت‌های ماجراجویانه.",
+             "example":"شخصیت انیمه‌ای در یک آزمایشگاه آینده‌نگر با یک ربات هوشمند روبه‌رو می‌شود و داستان در چند صحنه پیش می‌رود. این نسخه هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق ندارد.","preview":"style_anime"}
+        ]
+    def _selected_style_help(self) -> dict[str, str]:
+        label = self.animation_style.get()
+        item = next((x for x in self._style_help_items() if x["title"].startswith(label)), None)
+        if item is None: item = self._style_help_items()[0]
+        return {"title":item["title"],"purpose":item["purpose"],
+                "best_for":item["best_for"],"example":item["example"]}
+
+    def _show_selected_hook_popup(self) -> None:
+        details = self._selected_hook_help()
+        names = [x.get("name") for x in load_hook_formulas()]
+        idx = names.index(self.hook_choice.get()) if self.hook_choice.get() in names else 0
+        self._show_help_popup(self.hook_info_btn, details["title"], details["purpose"],
+                              details["best_for"], details["example"], "hook", idx)
+
+    def _show_selected_style_popup(self) -> None:
+        details = self._selected_style_help()
+        selected = self.animation_style.get()
+        idx = {"Auto":0,"Sketchbook":1,"Cinematic":2,"Anime Story":3}.get(selected,0)
+        preview = {"Auto":"style_auto","Sketchbook":"style_sketchbook",
+                   "Cinematic":"style_cinematic","Anime Story":"style_anime"}.get(selected,"style_auto")
+        self._show_help_popup(self.animation_style_info_btn, details["title"], details["purpose"],
+                              details["best_for"], details["example"], preview, idx)
+
+    def open_animation_style_guide(self) -> None:
+        win = tk.Toplevel(self.root); win.title("راهنمای تصویری سبک‌های انیمیشن دوبعدی")
+        win.geometry("880x620"); win.transient(self.root)
+        ttk.Label(win, text="برای هر سبک، کاربرد و نمونه تصویری را ببین. Auto انتخاب را پس از تحقیق به Qwen می‌سپارد.",
+                  wraplength=830, justify="right").pack(anchor="e", padx=14, pady=10)
+        for item in self._style_help_items():
+            row=ttk.Frame(win,padding=(12,9),style="Card.TFrame");row.pack(fill="x",padx=12,pady=5)
+            preview=tk.Canvas(row,width=140,height=76,bg="#111c33",highlightthickness=0)
+            preview.pack(side="right",padx=(0,12));self._draw_help_preview(preview,item["preview"])
+            info=ttk.Frame(row);info.pack(side="right",fill="x",expand=True)
+            ttk.Label(info,text=item["title"],style="CardTitle.TLabel").pack(anchor="e")
+            ttk.Label(info,text="کاربرد: "+item["purpose"],wraplength=500,justify="right").pack(anchor="e")
+            ttk.Label(info,text="مناسب برای: "+item["best_for"],wraplength=500,justify="right").pack(anchor="e")
+            btn=ttk.Button(row,text="ⓘ",width=3,command=lambda x=item:self._show_help_popup(win,x["title"],x["purpose"],x["best_for"],x["example"],x["preview"]))
+            btn.pack(side="left",padx=6);self._bind_hover_help(btn,{"title":item["title"],"purpose":item["purpose"],"best_for":item["best_for"],"example":item["example"]},item["preview"])
+        ttk.Label(win,text="Anime Story از طراحی انیمه‌ای و قاب‌بندی داستانی استفاده می‌کند؛ موتور فعلی حرکت‌های سبک و موشن‌کمیک دارد و هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق نیست.",
+                  wraplength=830,justify="right").pack(anchor="e",padx=14,pady=8)
+
     # ---- layout -------------------------------------------------------------------------
+
 
     def _build(self):
         screen_h = self.root.winfo_screenheight()
@@ -2763,7 +2997,7 @@ class StudioApp:
 
         header = ttk.Frame(outer, style="Header.TFrame", padding=(20, 14))
         header.pack(fill="x", pady=(0, 10))
-        ttk.Label(header, text="استودیوی هوشمند یوتیوب", style="Hero.TLabel").pack(anchor="e")
+        ttk.Label(header, text="استودیوی هوشمند مهدی", style="Hero.TLabel").pack(anchor="e")
         ttk.Label(header,
                   text="ساخت مستندهای فناوری به زبان انگلیسی  •  تحقیق، ویدئوی واقعی، گویندگی و تدوین خودکار",
                   style="HeroSub.TLabel").pack(anchor="e", pady=(3, 0))
@@ -2812,7 +3046,7 @@ class StudioApp:
         self.clips_per_scene = tk.StringVar(value="6")
         self.quality = tk.StringVar(value="auto")
         self.precise_word_timing = tk.BooleanVar(value=False)
-        self.animation_style = tk.StringVar(value="Sketchbook")
+        self.animation_style = tk.StringVar(value="Auto")
 
         notebook = ttk.Notebook(outer)
         notebook.pack(fill="both", expand=True, pady=(0, 9))
@@ -2864,8 +3098,16 @@ class StudioApp:
         field(basic, "مدت مستند (دقیقه)", self.duration, 3, width=12)
         ttk.Label(basic, text="فرمول شروع جذاب", style="App.TLabel").grid(row=4, column=2, sticky="e", padx=(8, 0), pady=3)
         hook_names = ["Auto — choose best fit"] + [h.get("name", "") for h in load_hook_formulas()]
-        ttk.Combobox(basic, textvariable=self.hook_choice, values=hook_names,
-                     state="readonly", width=48).grid(row=4, column=1, sticky="ew", pady=3)
+        self.hook_combo = ttk.Combobox(basic, textvariable=self.hook_choice, values=hook_names,
+                                       state="readonly", width=48)
+        self.hook_combo.grid(row=4, column=1, sticky="ew", pady=3)
+        self.hook_info_btn = ttk.Button(basic, text="ⓘ", width=3, command=self.open_hook_guide)
+        self.hook_info_btn.grid(row=4, column=0, sticky="w", padx=(0,6), pady=3)
+        self.hook_info_btn.bind("<Enter>", lambda _e: self._show_selected_hook_popup(), add="+")
+        self.hook_info_btn.bind("<Leave>", self._schedule_help_popup_close, add="+")
+        self.hook_guide_btn = ttk.Button(basic, text="راهنمای تصویری ۲۱ هوک", style="Soft.TButton",
+                                         command=self.open_hook_guide)
+        self.hook_guide_btn.grid(row=8, column=0, columnspan=3, sticky="ew", pady=(5,0))
         ttk.Label(basic, text="کیفیت خروجی", style="App.TLabel").grid(row=5, column=2, sticky="e", padx=(8, 0), pady=3)
         ttk.Combobox(basic, textvariable=self.quality, values=["auto", "720p", "1080p"],
                      state="readonly", width=12).grid(row=5, column=1, sticky="ew", pady=3)
@@ -2883,10 +3125,9 @@ class StudioApp:
             row=1, column=2, sticky="e", padx=(8, 0), pady=3)
         self.model_combo = ttk.Combobox(
             advanced, textvariable=self.model,
-            values=["auto", "qwen3:0.6b", "qwen3:1.7b", "qwen3:4b"],
-            state="normal", width=48)
+            values=["qwen3:1.7b", "qwen3:4b"],
+            state="readonly", width=48)
         self.model_combo.grid(row=1, column=1, sticky="ew", pady=3)
-        self._bind_clipboard_shortcuts(self.model_combo)
         self.vision_model_field = field(advanced, "مدل تحلیل تصویری (اختیاری)", self.vision_model, 2)
         self.vision_check = ttk.Checkbutton(
             advanced, text="تحلیل هوشمند ویدئوها با بینایی ماشین (مصرف RAM بیشتر)",
@@ -2905,22 +3146,35 @@ class StudioApp:
             advanced, text="حداقل دو ویدئوی منبع مستقل لازم است؛ انتخاب صحنه‌ها بر اساس ارزش محتوا و کیفیت منبع انجام می‌شود.",
             style="Muted.TLabel", wraplength=440, justify="right")
         self.selection_note.grid(row=6, column=0, columnspan=3, sticky="e", pady=2)
-        note_text = (f"Ollama موتور اجرای محلی است؛ auto مدل Qwen3 مناسب را با توجه به RAM انتخاب می‌کند "
-                     f"(پیشنهاد فعلی: {recommended_local_model()}). روی سیستم‌های ۴ گیگابایتی تحلیل تصویری را خاموش نگه دارید.")
+        note_text = (f"Ollama موتور اجرای محلی است؛ Qwen3 مدل زبانی است. فقط 1.7B و 4B پشتیبانی می‌شوند. "
+                     f"پیشنهاد RAM فعلی: {recommended_local_model()}. مدل 4B حافظه بیشتری می‌خواهد.")
         ttk.Label(advanced, text=note_text, style="Muted.TLabel", wraplength=440,
                   justify="right").grid(row=7, column=0, columnspan=3, sticky="e", pady=2)
-        self.local_ai_setup_btn = ttk.Button(
-            advanced, text="آماده‌سازی خودکار Ollama و Qwen3",
-            command=self.prepare_local_ai_action)
-        self.local_ai_setup_btn.grid(row=8, column=1, sticky="e", pady=(5, 2))
-        ttk.Label(advanced, text="مدل Qwen در اولین اجرا دانلود می‌شود؛ نصب موجود دوباره انجام نمی‌شود.",
-                  style="Muted.TLabel").grid(row=8, column=0, columnspan=2, sticky="w", pady=2)
-        ttk.Label(advanced, text="سبک انیمیشن دوبعدی", style="App.TLabel").grid(row=9, column=2, sticky="e", padx=(8, 0), pady=3)
+        model_downloads = ttk.Frame(advanced, style="Card.TFrame")
+        model_downloads.grid(row=8, column=1, sticky="ew", pady=(5, 2))
+        self.model_download_buttons = {}
+        for tag, caption in (("qwen3:1.7b", "دانلود Qwen3 1.7B"), ("qwen3:4b", "دانلود Qwen3 4B")):
+            button = ttk.Button(model_downloads, text=caption,
+                                command=lambda selected=tag: self.prepare_local_ai_action(model=selected))
+            button.pack(side="right", padx=3)
+            self.model_download_buttons[tag] = button
+        self.model_download_status_var = tk.StringVar(value="برای هر مدل، دکمه دانلود جداگانه دارد.")
+        ttk.Label(advanced, textvariable=self.model_download_status_var, style="Muted.TLabel",
+                  wraplength=430, justify="right").grid(row=9, column=0, columnspan=3, sticky="e", pady=(2,0))
+        self.model_download_progress = ttk.Progressbar(
+            advanced, mode="determinate", maximum=100, style="Horizontal.TProgressbar")
+        self.model_download_progress.grid(row=10, column=0, columnspan=3, sticky="ew", pady=(2,5))
+        ttk.Label(advanced, text="سبک انیمیشن دوبعدی", style="App.TLabel").grid(row=11, column=2, sticky="e", padx=(8, 0), pady=3)
         self.animation_style_combo = ttk.Combobox(
             advanced, textvariable=self.animation_style,
-            values=["Sketchbook", "Clean editorial", "Cinematic", "Technical blueprint"],
+            values=["Auto", "Sketchbook", "Cinematic", "Anime Story"],
             state="readonly", width=24)
-        self.animation_style_combo.grid(row=9, column=1, sticky="ew", pady=3)
+        self.animation_style_combo.grid(row=11, column=1, sticky="ew", pady=3)
+        self.animation_style_info_btn = ttk.Button(
+            advanced, text="ⓘ", width=3, command=self.open_animation_style_guide)
+        self.animation_style_info_btn.grid(row=11, column=0, sticky="w", padx=(0,6), pady=3)
+        self.animation_style_info_btn.bind("<Enter>", lambda _e: self._show_selected_style_popup(), add="+")
+        self.animation_style_info_btn.bind("<Leave>", self._schedule_help_popup_close, add="+")
 
         # Source credentials and open-license archives
         sources = card(tab_sources, "اتصال منابع و آرشیوهای ویدئویی")
@@ -2938,6 +3192,8 @@ class StudioApp:
                    command=lambda: webbrowser.open("https://pixabay.com/api/docs/")).pack(side="right", padx=3)
         ttk.Button(links, text="دریافت کلید DVIDS",
                    command=lambda: webbrowser.open("https://api.dvidshub.net/docs")).pack(side="right", padx=3)
+        ttk.Button(links, text="دریافت کلید Pexels",
+                   command=lambda: webbrowser.open("https://www.pexels.com/api/")).pack(side="right", padx=3)
         ttk.Button(links, text="Google API Console",
                    command=lambda: webbrowser.open("https://console.cloud.google.com/apis/library/youtube.googleapis.com")).pack(side="right", padx=3)
         ttk.Label(sources,
@@ -3062,7 +3318,7 @@ class StudioApp:
         return {
             "topic": self.topic.get().strip(), "duration": self.duration.get().strip(),
             "project_mode": self._selected_project_mode(),
-            "model": recommended_local_model() if self.model.get().strip().lower() in {"", "auto", "automatic", "خودکار"} else self.model.get().strip(),
+            "model": self.model.get().strip() if self.model.get().strip() in {"qwen3:1.7b", "qwen3:4b"} else "qwen3:1.7b",
             "vision_model": self.vision_model.get().strip() or DEFAULT_VISION_MODEL,
             "use_vision": bool(self.use_vision.get()), "hook_choice": self.hook_choice.get(),
             "pexels": self.pexels.get().strip(), "pixabay": self.pixabay.get().strip(),
@@ -3073,11 +3329,11 @@ class StudioApp:
             "output": self.output.get().strip(), "clips_per_scene": clips, "quality": self.quality.get(),
             "precise_word_timing": bool(self.precise_word_timing.get()),
             "animation_style": {
+                "Auto": "auto",
                 "Sketchbook": "sketchbook",
-                "Clean editorial": "clean_editorial",
                 "Cinematic": "cinematic",
-                "Technical blueprint": "technical_blueprint",
-            }.get(self.animation_style.get(), "sketchbook"),
+                "Anime Story": "anime_motion_comic",
+            }.get(self.animation_style.get(), "auto"),
         }
 
     def open_pronunciation_dictionary(self):
@@ -3417,11 +3673,23 @@ class StudioApp:
                     self._finish_run()
                     messagebox.showerror("Build failed", value)
                 elif kind == "local_ai_setup_progress":
-                    self._write_log(value)
+                    details = value if isinstance(value, dict) else {"model": self._model_download_active or self.model.get(), "message": str(value)}
+                    model_name = str(details.get("model") or self._model_download_active or self.model.get())
+                    progress_text = str(details.get("message", "در حال دریافت..."))
+                    self.model_download_status_var.set(f"در حال دانلود {model_name}: {progress_text}")
+                    match = re.search(r"(\d+(?:\.\d+)?)%", progress_text)
+                    if match:
+                        self.model_download_progress.configure(value=max(0.0, min(100.0, float(match.group(1)))))
+                    self._write_log(f"{model_name}: {progress_text}")
                 elif kind == "local_ai_setup_done":
-                    self.local_ai_setup_btn.configure(state="normal")
+                    for button in self.model_download_buttons.values():
+                        button.configure(state="normal")
                     self.local_ai_setup_busy = False
+                    self._model_download_active = None
                     self.progress.stop()
+                    self.model_download_progress.configure(value=100)
+                    self.model.set(str(value.get("model", "qwen3:1.7b")))
+                    self.model_download_status_var.set(f"{value.get('model','Qwen3')} با موفقیت نصب شد؛ وجود مدل در Ollama تأیید شد.")
                     self._write_log(f"Local AI is ready: {value.get('model', '')}. Existing Ollama installation was reused when available.")
                     if self.pending_ai_pipeline:
                         self.pending_ai_pipeline = False
@@ -3429,10 +3697,15 @@ class StudioApp:
                     else:
                         messagebox.showinfo("Local AI ready", f"Ollama and {value.get('model', '')} are ready. You can generate a project now.")
                 elif kind == "local_ai_setup_error":
-                    self.local_ai_setup_btn.configure(state="normal")
+                    for button in self.model_download_buttons.values():
+                        button.configure(state="normal")
                     self.local_ai_setup_busy = False
+                    failed_model = self._model_download_active or self.model.get()
+                    self._model_download_active = None
                     self.pending_ai_pipeline = False
                     self.progress.stop()
+                    self.model_download_status_var.set(f"دانلود {failed_model} ناموفق بود. می‌توانی دوباره تلاش کنی.")
+                    self.model_download_progress.configure(value=0)
                     messagebox.showerror("Local AI setup failed", value)
                 elif kind == "voice_download_done":
                     self.voice_download_btn.configure(state="normal")
@@ -3469,11 +3742,14 @@ class StudioApp:
             self.stop_btn.configure(state="disabled")
             self._write_log("Stop requested - finishing the current step first...")
 
-    def prepare_local_ai_action(self, confirm: bool = True):
+    def prepare_local_ai_action(self, confirm: bool = True, model: str | None = None):
         if self.local_ai_setup_busy:
             return
-        model_choice = self.model.get().strip()
-        model = recommended_local_model() if model_choice.lower() in {"", "auto", "automatic", "خودکار"} else model_choice
+        model = str(model or self.model.get()).strip().lower()
+        if model not in {"qwen3:1.7b", "qwen3:4b"}:
+            messagebox.showwarning("مدل نامعتبر", "فقط Qwen3 1.7B و Qwen3 4B پشتیبانی می‌شوند.")
+            return
+        self.model.set(model)
         if model.lower().startswith("qwen3:4b"):
             total, available = memory_status_gb()
             if total is not None and total <= 5.0:
@@ -3496,16 +3772,20 @@ class StudioApp:
         ):
             return
         self.local_ai_setup_busy = True
-        self.local_ai_setup_btn.configure(state="disabled")
+        self._model_download_active = model
+        for button in self.model_download_buttons.values():
+            button.configure(state="disabled")
+        self.model_download_status_var.set(f"در حال آماده‌سازی {model}؛ بررسی Ollama و مدل انتخاب‌شده...")
+        self.model_download_progress.configure(value=0)
         self.progress.start(12)
-        self._write_log("Checking local Ollama installation and selected Qwen3 model...")
+        self._write_log(f"Checking Ollama and selected model {model}...")
         threading.Thread(target=self._local_ai_setup_worker, args=(model,), daemon=True).start()
 
     def _local_ai_setup_worker(self, model: str):
         try:
             result = prepare_local_ai(
                 model, USER_DATA_DIR / "setup_cache",
-                progress=lambda message: self.events.put(("local_ai_setup_progress", message)),
+                progress=lambda message: self.events.put(("local_ai_setup_progress", {"model": model, "message": str(message)})),
             )
             self.events.put(("local_ai_setup_done", result))
         except Exception as exc:
@@ -3544,7 +3824,7 @@ class StudioApp:
                     "reuse any existing installation, download the selected model, then continue automatically?\n\n"
                     "Internet access and several GB of free disk space are required."):
                 self.pending_ai_pipeline = True
-                self.prepare_local_ai_action(confirm=False)
+                self.prepare_local_ai_action(confirm=False, model=cfg["model"])
             return
         if not cfg["sapi"] and not cfg["voice"]:
             messagebox.showwarning("گوینده تنظیم نشده", "گوینده Kokoro یا صدای پشتیبان Piper را انتخاب کنید.")
@@ -3646,10 +3926,23 @@ class StudioApp:
                 ("Peer-reviewed and scholarly publications",f"https://www.google.com/search?q=site%3Aieee.org+OR+site%3Aacm.org+{qtopic}"),
             ]
             (project/"PRIMARY_SOURCE_SEARCHES.txt").write_text("PRIMARY SOURCE SEARCH LINKS — OPEN AND VERIFY ORIGINAL DOCUMENTS\n\n"+"\n".join(f"{label}: {url}" for label,url in primary_searches)+"\n\nThese are targeted search links, not evidence that each result supports a script claim.",encoding="utf-8")
-            data = ollama_generate(topic, duration, model, research, self.events, cfg["hook_choice"], cancel, mode)
+            data = ollama_generate(topic, duration, model, research, self.events, cfg["hook_choice"], cancel,
+                                   mode, cfg.get("animation_style", "auto"))
             data["topic"] = topic
             data["project_mode"] = mode
             data["research_sources"] = research_sources
+            if mode == FULL_2D_ANIMATION:
+                requested_style = cfg.get("animation_style", "auto")
+                selected_style = data.get("selected_animation_style", "sketchbook")
+                data["selected_animation_style"] = selected_style
+                style_reason = str(data.get("animation_style_reason", "")).strip()
+                if not style_reason:
+                    style_reason = "سبک بر اساس موضوع، شواهد تحقیق و ساختار روایت انتخاب شد."
+                data["animation_style_reason"] = style_reason
+                logq(self.events, f"2D style selected: {selected_style} — {style_reason}")
+                (project / "ANIMATION_STYLE_DECISION.txt").write_text(
+                    f"Selected style: {selected_style}\nReason: {style_reason}\nRequested mode: {requested_style}\n",
+                    encoding="utf-8")
             (project / "storyboard.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             visual_label = "2D animation direction" if mode == FULL_2D_ANIMATION else "Real-footage search"
             script_text = "\n\n".join(f"{i}. {scene['heading']}\n{scene['narration']}\n{visual_label}: {'; '.join(scene['visual_queries'])}" for i, scene in enumerate(data["scenes"], 1))
@@ -3672,8 +3965,10 @@ class StudioApp:
                 logq(self.events, "Open pronunciation_dictionary.json to add custom spoken forms before the final render if these are spoken incorrectly.")
             else:
                 logq(self.events, "Pronunciation review: no unmapped all-caps acronyms detected.")
-            hook_lines = ["Five candidate hooks:"] + [f"[{h.get('formula','')}] {h.get('text','')} — {h.get('reason','')}" for h in data.get("hook_options", [])]
-            hook_lines += [f"\nSelected: [{data.get('selected_hook_formula','')}] {data.get('selected_hook','')}", f"Hook score panel: {data.get('hook_score',{})}"]
+            hook_lines = ["ONE HOOK SELECTED BY QWEN FROM THE 21 FORMULAS", "",
+                          f"[{data.get('selected_hook_formula','')}] {data.get('selected_hook','')}",
+                          f"Why this formula: {data.get('selected_hook_reason','')}",
+                          f"Hook score panel: {data.get('hook_score',{})}"]
             (project / "HOOK_OPTIONS.txt").write_text("\n".join(hook_lines), encoding="utf-8")
             lint = data.get("title_thumbnail_lint", {})
             (project / "TITLE_THUMBNAIL_REVIEW.txt").write_text(
@@ -3691,7 +3986,7 @@ class StudioApp:
                 music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
                 final = render_full_2d_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"],
                     music_file, music_meta, self.events, cfg["quality"], cancel,
-                    cfg.get("precise_word_timing", False), cfg.get("animation_style", "sketchbook"))
+                    cfg.get("precise_word_timing", False), data.get("selected_animation_style", "sketchbook"))
                 logq(self.events, "Standalone 2D animation is complete. No documentary footage was mixed into this project.")
                 self.events.put(("done", str(final)))
                 return

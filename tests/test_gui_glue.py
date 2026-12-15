@@ -39,7 +39,7 @@ class GuiGlueTests(unittest.TestCase):
         cfg = studio.snapshot()
         self.assertEqual(cfg["pixabay"], "SAVEDKEY12345")
         self.assertEqual(cfg["voice"], app.KOKORO_DEFAULT_VOICE_ID)
-        self.assertIn("استودیوی هوشمند یوتیوب", studio.root.title.call_args[0][0])
+        self.assertIn("استودیوی هوشمند مهدی", studio.root.title.call_args[0][0])
         self.assertEqual(cfg["clips_per_scene"], 6)
         studio.clips_per_scene.set("abc")
         self.assertEqual(studio.snapshot()["clips_per_scene"], 6)

@@ -82,6 +82,8 @@ class ScriptGenerationTests(unittest.TestCase):
         self.assertTrue(all(c["options"]["num_ctx"] == app.OLLAMA_NUM_CTX for c in calls))
         self.assertGreater(data["word_count"], 6 * 135 * 0.7)
         self.assertTrue(data["scenes"][0]["narration"].startswith(data["selected_hook"]))
+        self.assertEqual(len(data["hook_options"]), 1)
+        self.assertEqual(data["hook_options"][0]["text"], data["selected_hook"])
         unload.assert_called_once_with("m")
 
     def test_short_output_sets_a_warning_instead_of_silently_producing_a_short_video(self):
@@ -119,8 +121,13 @@ class ScriptGenerationTests(unittest.TestCase):
         prompt = next(item["prompt"] for item in calls if "system" in item)
         self.assertIn("<bundled_2d_animation_skill>", prompt)
         self.assertIn("SKILL_INJECTION_MARKER", prompt)
+        self.assertIn("selected_animation_style", prompt)
+        self.assertNotIn("character_cartoon", prompt)
+        self.assertIn("anime_motion_comic", prompt)
         self.assertIn("visual_summary", prompt)
         self.assertTrue(all(scene.get("visual_summary") for scene in data["scenes"]))
+        self.assertEqual(len(data["hook_options"]), 1)
+        self.assertIn("exactly ONE", next(item["prompt"] for item in calls if "system" in item))
         self.assertIn("2D motion-graphics art director", next(item["system"] for item in calls if "system" in item))
         self.assertTrue(all(len(scene["visual_queries"]) <= 3 and max(map(len, scene["visual_queries"])) <= 220 for scene in data["scenes"]))
         loader.assert_called_once()

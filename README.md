@@ -1,27 +1,52 @@
-# YouTube AI Studio 1.3.0 — Windows x64 Release Candidate
+# استودیوی هوشمند مهدی — Mehdi's YouTube AI Studio 1.4.0
 
-Windows desktop app for English-language technology documentary production, with a separate, explicit Full 2D Animation mode and a Persian-language interface.
+Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
 ## Main workflow
-- **Documentary:** automatically researches topics and finds licensed real video footage. At least two distinct source video files must actually be used in the final timeline. Vertical 9:16 through 3:00; 16:9 above 3:00.
-- **Full 2D Animation:** separate opt-in mode; no documentary footage is mixed into it.
+- **Documentary:** researches a topic and finds real video footage. At least two distinct source video files must actually be used in the final timeline. Vertical 9:16 through 3:00; 16:9 above 3:00.
+- **Full 2D Animation:** separate opt-in mode; no real documentary footage is mixed into it.
 - 3D generation is not included.
 - The UI is organized into three Persian steps: project/output, sources/API keys, and voice/music.
 
-## Narration
-- **Default voice:** Kokoro AF Heart (`af_heart`) using the compact int8 ONNX model.
+## Local AI models
+- Only **Qwen3 1.7B** and **Qwen3 4B** are offered.
+- Each model has its own download button. The app displays which model is being prepared, download progress when provided by Ollama, and a final installed/failed status.
+- Existing Ollama and model installs are reused. The app does not silently substitute a different Qwen model.
+- Qwen3 model weights are downloaded on first use and are not embedded in the offline Setup.
+
+## Hooks and research
+- 21 hook formulas are available, with Persian guidance and examples in the in-app visual guide.
+- In Auto mode, Qwen reads the research notes and returns **one** evidence-led hook from the 21 formulas. It does not show a list of alternative hooks.
+- A manually selected hook formula remains available.
+- Research material is treated as untrusted input; unsupported statistics, dates, quotes or claims must not be invented.
+
+## 2D animation styles
+- **Auto** (default): Qwen selects one of the three visual styles after considering the topic, research and story.
+- **Sketchbook:** hand-drafted notebook/illustration look.
+- **Cinematic:** dramatic contrast and cinematic color treatment.
+- **Anime Story:** an anime-inspired story presentation with a recurring guide character, dramatic framing and lightweight motion-comic treatment.
+- Clean Editorial, Technical Blueprint and Character Cartoon are not part of the final selector.
+- Anime Story uses a lightweight procedural Pillow renderer. It is not a professional frame-by-frame anime rig, and mouth movement is approximate rather than word-aligned lip sync. The app's guide explains this limitation.
+
+## Narration and captions
+- **Default voice:** Kokoro AF Heart (af_heart), using the compact int8 ONNX model.
 - Kokoro's ONNX/eSpeak stack runs in a separate worker process to keep the main GUI memory footprint smaller.
 - The app downloads the official model and voice pack on first use and verifies both with pinned SHA-256 hashes.
 - **Fallback:** Piper LJSpeech remains selectable; Windows SAPI is also optional.
 - Whisper tiny.en is bundled for real word-level caption alignment.
 
-## Private Windows runtime
-The Windows build prepares a private Python runtime, Node.js, HyperFrames, GSAP, Chromium, and FFmpeg/FFprobe. The user should install the app with one Setup.exe and should not need to install Python, Node, or HyperFrames manually. Qwen3/Ollama model weights are downloaded on first use and are not part of the offline Setup.
+## API sources
+- Pixabay, Pexels, DVIDS and YouTube Data API v3 have separate key fields where applicable.
+- Pexels can be downloaded manually from its website without an API key, but automatic app search requires a Pexels API key.
+- Google Cloud Console is used to create/enable YouTube Data API v3 credentials; it is not a separate Google Search API key.
+- NASA, Wikimedia Commons, Library of Congress and Internet Archive are also searched without a provider key where supported.
+- Rights for every downloaded video/audio asset must still be checked in the generated project report before publishing.
 
-## License and source handling
-Kokoro-ONNX is MIT-licensed and the Kokoro model is distributed under Apache-2.0 according to upstream project/model notices. Keep THIRD_PARTY_NOTICES.txt with the distribution. Rights for every downloaded video/audio asset must still be checked in the generated project report before publishing.
+## Windows runtime
+The Windows build prepares a private Python runtime, Node.js, HyperFrames, GSAP, Chromium, and FFmpeg/FFprobe. The user should install the app with one Setup.exe and should not need to install Python, Node, or HyperFrames manually.
+
+## Branding
+The Persian product name is **استودیوی هوشمند مهدی**. The English product name is **Mehdi's YouTube AI Studio**. The app window, header, installer and shortcuts use the new brand. The original user-data folder/install path remains compatible to preserve existing settings and projects.
 
 ## Release status
-This branch is the 1.3.0 release candidate. Do not treat it as a final installer until Windows CI completes the unit/2D tests, documentary render tests, packaged HyperFrames render, real Kokoro AF Heart WAV smoke test, Piper fallback WAV, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall.
-
-After all checks pass, the workflow publishes YouTubeAIStudio_Setup_v1.3.0.exe and BUILD_MANIFEST.txt to the private GitHub Release. Actions artifacts are a secondary copy; the Release is the primary download route.
+Version 1.4.0 is a release candidate on branch `mahdi-studio-updates-v1.4.0`. It must not be treated as a final installer until Windows CI completes the unit/2D tests, documentary render tests, packaged HyperFrames render, real Kokoro AF Heart WAV smoke test, Piper fallback WAV, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall.
