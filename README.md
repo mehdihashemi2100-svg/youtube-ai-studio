@@ -35,7 +35,7 @@ Windows x64 desktop application for researching and producing English-language t
 - **Default voice:** Kokoro AF Heart (af_heart), using the compact int8 ONNX model.
 - Kokoro's ONNX/eSpeak stack runs in a separate worker process to keep the main GUI memory footprint smaller.
 - The app downloads the official model and voice pack on first use and verifies both with pinned SHA-256 hashes.
-- **Fallback:** Piper LJSpeech remains selectable; Windows SAPI is also optional.
+- **Backup:** Piper LJSpeech is the only backup engine. When enabled, Kokoro failures retry narration through Piper; the voice/music tab also has a dedicated Piper sample test.
 - Whisper tiny.en is bundled for real word-level caption alignment.
 
 ## API sources
@@ -49,7 +49,7 @@ Windows x64 desktop application for researching and producing English-language t
 The Windows build prepares a private Python runtime, Node.js, HyperFrames, GSAP, Chromium, and FFmpeg/FFprobe. The user should install the app with one Setup.exe and should not need to install Python, Node, or HyperFrames manually.
 
 ## Branding
-The Persian product name is **استودیوی هوشمند مهدی**. The English product name is **Mehdi's YouTube AI Studio**. The app window, header, installer and shortcuts use the new brand. The original user-data folder/install path remains compatible to preserve existing settings and projects.
+The product name shown by the app window, header, installer, Start Menu and desktop shortcut is **Mehdi's YouTube AI Studio**. The original user-data folder/install path remains compatible to preserve existing settings and projects.
 
 ## Release status
 Version 1.4.0 is a release candidate on branch `mahdi-studio-updates-v1.4.0`. It must not be treated as a final installer until Windows CI completes the unit/2D tests, documentary render tests, packaged HyperFrames render, real Kokoro AF Heart WAV smoke test, Piper fallback WAV, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall.
