@@ -43,6 +43,18 @@ class DependencySetupTests(unittest.TestCase):
         self.assertTrue(any("80.0%" in item for item in progress))
         self.assertTrue(any("MB/s" in item for item in progress))
 
+    def test_pull_retries_a_stream_closed_before_final_success(self):
+        partial = FakePullResponse([
+            {"status": "pulling", "digest": "layer-a", "completed": 4 * 1024**2, "total": 10 * 1024**2}
+        ])
+        completed = FakePullResponse([{"status": "success"}])
+        progress = []
+        with mock.patch.object(ds.requests, "post", side_effect=[partial, completed]) as post, \
+             mock.patch.object(ds.time, "sleep"):
+            ds._pull_model("qwen3:1.7b", progress.append)
+        self.assertEqual(post.call_count, 2)
+        self.assertTrue(any("تلاش مجدد" in item for item in progress))
+
     def test_pull_retries_a_dropped_connection_and_reports_retry(self):
         response = FakePullResponse([{"status": "success"}])
         progress = []
