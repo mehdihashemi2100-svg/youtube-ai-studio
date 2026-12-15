@@ -96,6 +96,25 @@ jobs:
           & .\BUILD_WINDOWS_APP.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows packaging script failed.' }
 
+      - name: Verify packaged Persian hook formulas and pronunciation glossary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDist = Join-Path $PWD 'dist\YouTubeAIStudio'
+          $resourceDist = Join-Path $appDist '_internal'
+          if (!(Test-Path $resourceDist)) { $resourceDist = $appDist }
+          $hooksPath = Join-Path $resourceDist 'hooks.json'
+          $glossaryPath = Join-Path $resourceDist 'pronunciation_dictionary.json'
+          foreach ($asset in @($hooksPath, $glossaryPath)) {
+            if (!(Test-Path $asset)) { throw "Required root-level JSON resource is missing: $asset" }
+          }
+          $hooks = Get-Content $hooksPath -Raw | ConvertFrom-Json
+          if (@($hooks.hooks).Count -ne 21) { throw "Expected 21 hook formulas in the packaged app; found $(@($hooks.hooks).Count)." }
+          $glossary = Get-Content $glossaryPath -Raw | ConvertFrom-Json
+          $glossaryEntryCount = @($glossary.entries.PSObject.Properties).Count
+          if ($glossaryEntryCount -lt 100) { throw "Packaged pronunciation dictionary is missing or incomplete: $glossaryEntryCount entries." }
+          Write-Host "Packaged data verified: 21 hooks; $glossaryEntryCount pronunciation entries." -ForegroundColor Green
+
       - name: Verify the bundled HyperFrames engine renders without system Node or Chrome
         shell: pwsh
         run: |

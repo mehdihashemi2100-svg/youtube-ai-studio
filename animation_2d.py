@@ -14,6 +14,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
 
+from studio_exceptions import AnimationCancelledError
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from gis_map import draw_natural_earth_world_map, dataset_status as world_map_dataset_status
@@ -690,5 +692,3 @@ def render_2d_video(ffmpeg: str, scenes: list[dict[str, Any]], durations: list[f
             "world_map_dataset":world_map_dataset_status(),
             "map_route_semantics":"Animated links are illustrative only; they are not verified cable, shipping or data routes."}
 
-class AnimationCancelledError(InterruptedError):
-    """Raised when the user cancels a 2D render."""

@@ -4,6 +4,8 @@ import json
 import unittest
 from pathlib import Path
 
+import app
+
 
 class HookGuideDataTests(unittest.TestCase):
     def test_all_21_hooks_have_persian_help_and_examples(self):
@@ -15,6 +17,11 @@ class HookGuideDataTests(unittest.TestCase):
             self.assertTrue(hook.get("purpose_fa"), hook.get("name"))
             self.assertTrue(hook.get("best_for_fa"), hook.get("name"))
             self.assertTrue(hook.get("example_fa"), hook.get("name"))
+        self.assertEqual(len(app.load_hook_formulas()), 21)
+
+    def test_pyinstaller_places_standalone_json_files_at_resource_root(self):
+        spec = (Path(__file__).resolve().parents[1] / "YouTubeAIStudio.spec").read_text(encoding="utf-8")
+        self.assertIn("destination = '.' if p.is_file() else name", spec)
 
 
 if __name__ == "__main__":
