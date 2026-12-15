@@ -18,7 +18,10 @@ for name in ['START_HERE_FA.txt', 'VOICE_AND_THUMBNAIL_GUIDE_FA.txt', 'FOOTAGE_S
 for name in ['pronunciation_dictionary.json', 'hooks.json', 'skills', 'youtube_audio_library', 'assets']:
     p = root / name
     if p.exists():
-        datas.append((str(p), name))
+        # PyInstaller's destination is a directory: standalone JSON assets belong
+        # at RESOURCE_DIR, while actual resource folders retain their own names.
+        destination = '.' if p.is_file() else name
+        datas.append((str(p), destination))
 # Keep the informational README only; the selected voice is installed in the
 # per-user data folder after setup, not in the protected Program Files tree.
 voice_readme = root / 'voices' / 'README_FA.txt'
