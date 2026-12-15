@@ -159,7 +159,7 @@ def build_icon(output_dir: Path) -> tuple[Path, Path]:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate the Mahdi Studio Windows application icon.")
+    parser = argparse.ArgumentParser(description="Generate the Mehdi Studio Windows application icon.")
     parser.add_argument("--output-dir", default="assets", help="Output directory for app_icon.png and app_icon.ico")
     args = parser.parse_args()
     png_path, ico_path = build_icon(Path(args.output_dir))
