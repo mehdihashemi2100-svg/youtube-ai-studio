@@ -143,12 +143,13 @@ class BuiltIn2DRendererTests(unittest.TestCase):
             music = Path(tmp) / "music.wav"
             helpers.make_wav(music, 8.0)
 
-            def fake_sapi(text, path, voice=""):
-                helpers.make_wav(Path(path), 1.0)
+            def fake_voice_jobs(jobs, voice_id, voice_dir, use_piper_fallback, events):
+                for _text, path in jobs:
+                    helpers.make_wav(Path(path), 1.0)
 
-            with mock.patch.object(app, "synthesize_sapi", side_effect=fake_sapi), \
+            with mock.patch.object(app, "synthesize_voice_jobs_with_fallback", side_effect=fake_voice_jobs), \
                  mock.patch.object(app, "create_thumbnail", return_value={}):
-                final = app.render_full_2d_project(data, project, "", True, "", str(music),
+                final = app.render_full_2d_project(data, project, app.KOKORO_DEFAULT_VOICE_ID, True, "", str(music),
                                                    {"title": "test music"}, queue.Queue(), quality="720p")
             self.assertTrue(final.is_file())
             self.assertEqual(final.name, "FINAL_2D_ANIMATION.mp4")
