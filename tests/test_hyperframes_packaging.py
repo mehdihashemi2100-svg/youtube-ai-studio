@@ -50,7 +50,7 @@ class HyperFramesPackagingTests(unittest.TestCase):
         self.assertIn("contents: write", workflow)
         self.assertIn("gh release create", workflow)
         self.assertIn("gh release upload", workflow)
-        self.assertIn("YouTubeAIStudio_Setup_v$version.exe", workflow)
+        self.assertIn("Mahdi_YouTubeAIStudio_Setup_v$version.exe", workflow)
         self.assertIn("BUILD_MANIFEST.txt", workflow)
         self.assertIn("continue-on-error: true", workflow)
         self.assertIn("paths-ignore:", workflow)
@@ -116,9 +116,9 @@ class HyperFramesPackagingTests(unittest.TestCase):
         build = (ROOT / "BUILD_WINDOWS_APP.ps1").read_text(encoding="utf-8")
         version = (ROOT / "VERSION.txt").read_text(encoding="utf-8").strip()
         self.assertIn("#ifndef MyAppVersion", iss)
-        self.assertIn("OutputBaseFilename=YouTubeAIStudio_Setup_v{#MyAppVersion}", iss)
+        self.assertIn("OutputBaseFilename=Mahdi_YouTubeAIStudio_Setup_v{#MyAppVersion}", iss)
         self.assertIn('"/DMyAppVersion=$Version"', build)
-        self.assertIn(f"YouTubeAIStudio_Setup_v$Version.exe", build)
+        self.assertIn(f"Mahdi_YouTubeAIStudio_Setup_v$Version.exe", build)
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
 
 
