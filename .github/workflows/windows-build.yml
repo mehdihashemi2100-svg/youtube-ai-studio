@@ -281,7 +281,7 @@ jobs:
           } else {
             $notesPath = Join-Path $env:RUNNER_TEMP 'youtube-ai-studio-release-notes.md'
             $notes = @(
-              "## استودیوی هوشمند مهدی $version - Windows x64",
+              "## Mehdi's YouTube AI Studio $version - Windows x64",
               "",
               "Published only after Windows build, packaged HyperFrames render, Kokoro AF Heart WAV, Piper fallback WAV, Whisper word timing, silent install, GUI startup, and uninstall all pass.",
               "",
@@ -292,7 +292,7 @@ jobs:
               "Kokoro AF Heart model/voice assets are downloaded after installation through the Persian app voice setup and SHA-256 verified. Piper remains available as a fallback. Whisper tiny.en, private HyperFrames/Chromium, and FFmpeg are bundled and verified by CI."
             )
             $notes | Set-Content -Encoding UTF8 $notesPath
-            gh release create $tag $setup $manifest --repo $env:GITHUB_REPOSITORY --title "استودیوی هوشمند مهدی $version - Windows x64" --notes-file $notesPath --target $env:GITHUB_SHA --latest
+            gh release create $tag $setup $manifest --repo $env:GITHUB_REPOSITORY --title "Mehdi's YouTube AI Studio $version - Windows x64" --notes-file $notesPath --target $env:GITHUB_SHA --latest
           }
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release publishing failed with exit code $LASTEXITCODE." }
           $publishedAssets = gh release view $tag --repo $env:GITHUB_REPOSITORY --json assets --jq '.assets[].name'
