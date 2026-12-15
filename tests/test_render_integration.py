@@ -31,9 +31,11 @@ class RenderIntegrationTests(unittest.TestCase):
         jobs = [("Narration", Path("scene.wav"))]
         voice_dir = Path("test-voices")
         q = queue.Queue()
-        with mock.patch.object(app, "synthesize_voice_batch", side_effect=RuntimeError("Kokoro engine failed")), \\
-             mock.patch.object(app, "resolve_voice_dir", return_value=voice_dir), \\
-             mock.patch.object(app, "synthesize_piper_batch") as piper:
+        with (
+            mock.patch.object(app, "synthesize_voice_batch", side_effect=RuntimeError("Kokoro engine failed")),
+            mock.patch.object(app, "resolve_voice_dir", return_value=voice_dir),
+            mock.patch.object(app, "synthesize_piper_batch") as piper,
+        ):
             app.synthesize_voice_jobs_with_fallback(
                 jobs, app.KOKORO_DEFAULT_VOICE_ID, voice_dir, True, q,
             )
@@ -42,8 +44,10 @@ class RenderIntegrationTests(unittest.TestCase):
 
     def test_kokoro_failure_does_not_use_piper_when_backup_is_disabled(self):
         jobs = [("Narration", Path("scene.wav"))]
-        with mock.patch.object(app, "synthesize_voice_batch", side_effect=RuntimeError("Kokoro engine failed")), \\
-             mock.patch.object(app, "synthesize_piper_batch") as piper:
+        with (
+            mock.patch.object(app, "synthesize_voice_batch", side_effect=RuntimeError("Kokoro engine failed")),
+            mock.patch.object(app, "synthesize_piper_batch") as piper,
+        ):
             with self.assertRaisesRegex(RuntimeError, "Kokoro engine failed"):
                 app.synthesize_voice_jobs_with_fallback(
                     jobs, app.KOKORO_DEFAULT_VOICE_ID, Path("voices"), False, queue.Queue(),
@@ -53,8 +57,10 @@ class RenderIntegrationTests(unittest.TestCase):
     def test_selected_piper_primary_does_not_route_through_kokoro(self):
         jobs = [("Narration", Path("scene.wav"))]
         voice_dir = Path("test-voices")
-        with mock.patch.object(app, "synthesize_voice_batch") as primary, \\
-             mock.patch.object(app, "synthesize_piper_batch") as backup:
+        with (
+            mock.patch.object(app, "synthesize_voice_batch") as primary,
+            mock.patch.object(app, "synthesize_piper_batch") as backup,
+        ):
             app.synthesize_voice_jobs_with_fallback(
                 jobs, app.PIPER_PINNED_VOICE, voice_dir, True, queue.Queue(),
             )
