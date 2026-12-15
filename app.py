@@ -2675,6 +2675,10 @@ class StudioApp:
     def __init__(self, root: "tk.Tk"):
         self.root = root
         self.root.title(f"استودیوی هوشمند مهدی {APP_VERSION} — Mehdi's YouTube AI Studio")
+        icon_path = RESOURCE_DIR / "assets" / "app_icon.ico"
+        if icon_path.is_file():
+            try: self.root.iconbitmap(default=str(icon_path))
+            except Exception: pass
         try: ensure_internal_handoff(RESOURCE_DIR, APP_VERSION)
         except Exception: pass
         self.events: queue.Queue = queue.Queue()
