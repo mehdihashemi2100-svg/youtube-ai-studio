@@ -56,20 +56,20 @@ class DependencySetupTests(unittest.TestCase):
         ):
             ds._pull_model("qwen3:1.7b", progress.append, stall_timeout_seconds=0.000001)
         self.assertEqual(post.call_count, 2)
-        self.assertTrue(any("Retrying 2 of 3" in item for item in progress))
+        self.assertTrue(any("تلاش مجدد 2 از 3" in item for item in progress))
 
     def test_registry_probe_reports_reachable_auth_challenge(self):
         response = mock.Mock(status_code=401)
         progress = []
         with mock.patch.object(ds.requests, "get", return_value=response):
             ds._probe_ollama_registry(progress.append)
-        self.assertTrue(any("reachable (HTTP 401)" in item for item in progress))
+        self.assertTrue(any("HTTP 401" in item and "رجیستری" in item for item in progress))
 
     def test_registry_probe_is_advisory_when_dns_or_proxy_fails(self):
         progress = []
         with mock.patch.object(ds.requests, "get", side_effect=requests.ConnectionError("DNS error")):
             ds._probe_ollama_registry(progress.append)
-        self.assertTrue(any("will still be attempted" in item for item in progress))
+        self.assertTrue(any("از طریق Ollama محلی امتحان می‌شود" in item for item in progress))
 
     def test_pull_retries_a_stream_closed_before_final_success(self):
         partial = FakePullResponse([
