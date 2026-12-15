@@ -2709,7 +2709,189 @@ class StudioApp:
             return "break"
         return "break"
 
+
+    def _draw_help_preview(self, canvas, kind: str, index: int = 0) -> None:
+        canvas.delete("all")
+        w, h = int(canvas.cget("width")), int(canvas.cget("height"))
+        cyan, orange, white = "#63dbe8", "#ffb36b", "#e9f2ff"
+        canvas.configure(background="#111c33", highlightthickness=0)
+        if kind == "style_auto":
+            for j, color in enumerate((cyan, orange, "#c3a2ff")):
+                x = 10 + j * 57
+                canvas.create_rectangle(x, 12, x+46, h-14, fill="#22314e", outline=color, width=2)
+                canvas.create_oval(x+14, 25, x+32, 43, fill=color, outline="")
+                canvas.create_line(x+8, 55, x+38, 55, fill=white, width=2)
+            canvas.create_text(w//2, h-7, text="AUTO", fill=white, font=("Segoe UI", 7, "bold"))
+        elif kind == "style_sketchbook":
+            canvas.create_rectangle(18, 8, w-20, h-9, fill="#eee7d8", outline="#c4b8a2", width=2)
+            canvas.create_line(31, 24, w-35, 18, fill="#40506a", width=2)
+            canvas.create_polygon(35, 55, 62, 30, 82, 57, 110, 30, 132, 58, outline="#273a58", fill="", width=2)
+            canvas.create_line(w-45, h-20, w-20, 8, fill=orange, width=4)
+        elif kind == "style_cinematic":
+            canvas.create_rectangle(8, 9, w-8, h-9, fill="#07101f", outline=cyan, width=2)
+            canvas.create_polygon(42, h-14, 74, 15, 105, h-14, fill="#263859", outline=orange, width=2)
+            canvas.create_oval(65, 27, 98, 60, outline=cyan, width=3)
+            canvas.create_line(18, 18, 45, 18, fill=orange, width=3)
+            canvas.create_line(w-46, h-18, w-18, h-18, fill=orange, width=3)
+        elif kind == "style_anime":
+            canvas.create_oval(44, 9, 103, 70, fill="#ffd7bd", outline="#27213e", width=2)
+            canvas.create_polygon(43, 42, 48, 10, 73, 21, 86, 5, 107, 34, 100, 54, fill="#252444", outline="#15172c")
+            canvas.create_oval(57, 34, 67, 48, fill="#ffffff", outline="#2d2448")
+            canvas.create_oval(79, 34, 89, 48, fill="#ffffff", outline="#2d2448")
+            canvas.create_polygon(41, 79, 55, 64, 92, 64, 108, 79, 114, h-7, 34, h-7, fill="#284c7b", outline=cyan, width=2)
+        else:
+            symbols = ["123","★","×","↔","◉","★","◷","⚗","?","↔","▣","≋","!","1·2·3","▤","“ ”","!","A/B","↶","▣","YOU"]
+            canvas.create_text(w//2, h//2, text=symbols[index % len(symbols)],
+                               fill=(orange if index % 2 else cyan), font=("Segoe UI", 27, "bold"))
+            canvas.create_line(16, h-13, w-16, h-13, fill=white, width=2)
+
+    def _cancel_help_popup_close(self, _event=None) -> None:
+        if self._help_close_job is not None:
+            try: self.root.after_cancel(self._help_close_job)
+            except Exception: pass
+            self._help_close_job = None
+
+    def _schedule_help_popup_close(self, _event=None) -> None:
+        self._cancel_help_popup_close()
+        self._help_close_job = self.root.after(450, self._close_help_popup)
+
+    def _close_help_popup(self) -> None:
+        self._help_close_job = None
+        popup = self._active_help_popup
+        self._active_help_popup = None
+        if popup is not None:
+            try: popup.destroy()
+            except Exception: pass
+
+    def _show_help_popup(self, widget, title: str, purpose: str, best_for: str,
+                         example: str, preview_kind: str, index: int = 0) -> None:
+        self._cancel_help_popup_close()
+        if self._active_help_popup is not None:
+            try: self._active_help_popup.destroy()
+            except Exception: pass
+        popup = tk.Toplevel(self.root)
+        popup.wm_overrideredirect(True)
+        popup.configure(background="#0f172a")
+        self._active_help_popup = popup
+        frame = tk.Frame(popup, bg="#0f172a", padx=12, pady=10,
+                         highlightbackground="#475569", highlightthickness=1)
+        frame.pack(fill="both", expand=True)
+        tk.Label(frame, text=title, bg="#0f172a", fg="#f8fafc",
+                 font=("Segoe UI", 10, "bold"), anchor="e").pack(anchor="e", fill="x")
+        preview = tk.Canvas(frame, width=160, height=82, bg="#111c33", highlightthickness=0)
+        preview.pack(anchor="e", pady=(6, 8))
+        self._draw_help_preview(preview, preview_kind, index)
+        for label, value in (("کاربرد", purpose), ("مناسب برای", best_for), ("نمونه", example)):
+            tk.Label(frame, text=f"{label}: {value}", bg="#0f172a", fg="#e2e8f0",
+                     justify="right", anchor="e", wraplength=300,
+                     font=("Segoe UI", 9)).pack(anchor="e", fill="x", pady=2)
+        popup.bind("<Enter>", self._cancel_help_popup_close)
+        popup.bind("<Leave>", self._schedule_help_popup_close)
+        try:
+            x = widget.winfo_rootx() + widget.winfo_width() + 8
+            y = widget.winfo_rooty()
+            if x + 340 > self.root.winfo_screenwidth():
+                x = max(8, widget.winfo_rootx() - 345)
+            popup.geometry(f"+{x}+{y}")
+        except Exception:
+            popup.geometry("+40+40")
+
+    def _bind_hover_help(self, widget, details: dict[str, str], preview_kind: str,
+                         index: int = 0) -> None:
+        def show(_event=None):
+            self._show_help_popup(widget, details.get("title", "راهنما"),
+                                  details.get("purpose", ""), details.get("best_for", ""),
+                                  details.get("example", ""), preview_kind, index)
+        widget.bind("<Enter>", show, add="+")
+        widget.bind("<Leave>", self._schedule_help_popup_close, add="+")
+        widget.bind("<Button-1>", show, add="+")
+
+    def _selected_hook_help(self) -> dict[str, str]:
+        selected = self.hook_choice.get()
+        if selected.startswith("Auto"):
+            return {"title": "Auto — انتخاب هوشمند هوک",
+                    "purpose": "پس از تحقیق، Qwen یک فرمول را از میان ۲۱ گزینه انتخاب می‌کند و فقط همان یک شروع را می‌نویسد.",
+                    "best_for": "وقتی می‌خواهی خود مدل بر اساس شواهد، موضوع و تصاویر در دسترس بهترین شروع را برگزیند.",
+                    "example": "یک فرمول مستند و قابل‌اجرا انتخاب می‌شود؛ چند پیشنهاد به کاربر نمایش داده نمی‌شود."}
+        item = next((h for h in load_hook_formulas() if h.get("name") == selected), {})
+        return {"title": str(item.get("name", selected)),
+                "purpose": str(item.get("purpose_fa", item.get("recipe", ""))),
+                "best_for": str(item.get("best_for_fa", item.get("avoid", ""))),
+                "example": str(item.get("example_fa", item.get("example", "")))}
+
+    def open_hook_guide(self) -> None:
+        formulas = load_hook_formulas()
+        win = tk.Toplevel(self.root); win.title("راهنمای تصویری ۲۱ فرمول هوک")
+        win.geometry("940x700"); win.transient(self.root)
+        ttk.Label(win, text="هر فرمول را بشناس؛ در حالت Auto خود Qwen بعد از تحقیق فقط یکی را انتخاب می‌کند.",
+                  wraplength=900, justify="right").pack(anchor="e", padx=14, pady=10)
+        wrap = ttk.Frame(win); wrap.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        canvas = tk.Canvas(wrap, highlightthickness=0, background="#e8eef6")
+        scroll = ttk.Scrollbar(wrap, orient="vertical", command=canvas.yview)
+        inner = ttk.Frame(canvas)
+        inner.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0,0), window=inner, anchor="nw", width=890)
+        canvas.configure(yscrollcommand=scroll.set)
+        canvas.pack(side="left", fill="both", expand=True); scroll.pack(side="right", fill="y")
+        for idx, item in enumerate(formulas):
+            details = {"title": str(item.get("name","")),
+                       "purpose": str(item.get("purpose_fa", item.get("recipe",""))),
+                       "best_for": str(item.get("best_for_fa", item.get("avoid",""))),
+                       "example": str(item.get("example_fa", item.get("example","")))}
+            row = ttk.Frame(inner, padding=(10,7), style="Card.TFrame"); row.pack(fill="x", pady=4)
+            preview = tk.Canvas(row, width=104, height=62, bg="#111c33", highlightthickness=0)
+            preview.pack(side="right", padx=(0,10)); self._draw_help_preview(preview,"hook",idx)
+            info = ttk.Frame(row); info.pack(side="right", fill="x", expand=True)
+            ttk.Label(info, text=f"{idx+1:02d}. {details['title']}", style="CardTitle.TLabel").pack(anchor="e")
+            ttk.Label(info, text=f"کاربرد: {details['purpose']}", wraplength=600, justify="right").pack(anchor="e")
+            ttk.Label(info, text=f"مناسب برای: {details['best_for']}", wraplength=600, justify="right").pack(anchor="e")
+            button = ttk.Button(row, text="ⓘ", width=3, command=lambda d=details,i=idx: self._show_help_popup(win,d["title"],d["purpose"],d["best_for"],d["example"],"hook",i))
+            button.pack(side="left", padx=6); self._bind_hover_help(button, details, "hook", idx)
+        canvas.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(int(-1*(e.delta/120)),"units"))
+
+    def _style_help_items(self) -> list[dict[str, str]]:
+        return [
+            {"key":"auto","title":"Auto — انتخاب هوشمند","purpose":"Qwen پس از تحقیق، یک سبک را انتخاب و دلیل انتخاب را در پروژه ثبت می‌کند.",
+             "best_for":"وقتی می‌خواهی سبک بر اساس موضوع، لحن و نوع داستان تعیین شود.",
+             "example":"برای روایت فنی ممکن است Sketchbook یا Cinematic و برای داستان آینده‌نگر Anime Story را برگزیند.","preview":"style_auto"},
+            {"key":"sketchbook","title":"Sketchbook — دفتر طراحی","purpose":"ظاهر طراحی دستی با خطوط مدادی، بافت کاغذ و حس دفتر ایده‌پردازی.",
+             "best_for":"تاریخچه اختراع‌ها، ایده‌ها، مسیر شکل‌گیری محصول و توضیح مفاهیم.",
+             "example":"یک مخترع، طرح اولیه دستگاه را روی دفتر می‌کشد و قطعات کم‌کم نمایان می‌شوند.","preview":"style_sketchbook"},
+            {"key":"cinematic","title":"Cinematic — سینمایی","purpose":"فضای تاریک و دراماتیک، نورپردازی، کنتراست و حرکت‌های تصویری چشمگیر.",
+             "best_for":"داستان‌های پرهیجان فناوری، رقابت شرکت‌ها، اکتشافات و اتفاقات مهم.",
+             "example":"نمای نزدیک از یک ربات در نور کم و آشکارشدن تدریجی قابلیت آن.","preview":"style_cinematic"},
+            {"key":"anime_story","title":"Anime Story — انیمه داستانی","purpose":"موشن‌کمیک دوبعدی با یک شخصیت راهنمای تکرارشونده، حرکت ساده دست و چهره و تصاویر فناوری در کنار او.",
+             "best_for":"روایت‌های علمی‌تخیلی و داستانی درباره ربات‌ها، هوش مصنوعی و آینده فناوری.",
+             "example":"شخصیت انیمه‌ای در هر صحنه موضوع را معرفی می‌کند و در کنار او تصویر فناوری تغییر می‌کند. حرکت دهان تقریبی است و هنوز لب‌خوانی واژه‌به‌واژه نیست.","preview":"style_anime"}
+        ]
+
+    def _selected_style_help(self) -> dict[str, str]:
+        label = self.animation_style.get()
+        item = next((x for x in self._style_help_items() if x["title"].startswith(label)), None)
+        if item is None: item = self._style_help_items()[0]
+        return {"title":item["title"],"purpose":item["purpose"],
+                "best_for":item["best_for"],"example":item["example"]}
+
+    def open_animation_style_guide(self) -> None:
+        win = tk.Toplevel(self.root); win.title("راهنمای تصویری سبک‌های انیمیشن دوبعدی")
+        win.geometry("880x620"); win.transient(self.root)
+        ttk.Label(win, text="برای هر سبک، کاربرد و نمونه تصویری را ببین. Auto انتخاب را پس از تحقیق به Qwen می‌سپارد.",
+                  wraplength=830, justify="right").pack(anchor="e", padx=14, pady=10)
+        for item in self._style_help_items():
+            row=ttk.Frame(win,padding=(12,9),style="Card.TFrame");row.pack(fill="x",padx=12,pady=5)
+            preview=tk.Canvas(row,width=140,height=76,bg="#111c33",highlightthickness=0)
+            preview.pack(side="right",padx=(0,12));self._draw_help_preview(preview,item["preview"])
+            info=ttk.Frame(row);info.pack(side="right",fill="x",expand=True)
+            ttk.Label(info,text=item["title"],style="CardTitle.TLabel").pack(anchor="e")
+            ttk.Label(info,text="کاربرد: "+item["purpose"],wraplength=500,justify="right").pack(anchor="e")
+            ttk.Label(info,text="مناسب برای: "+item["best_for"],wraplength=500,justify="right").pack(anchor="e")
+            btn=ttk.Button(row,text="ⓘ",width=3,command=lambda x=item:self._show_help_popup(win,x["title"],x["purpose"],x["best_for"],x["example"],x["preview"]))
+            btn.pack(side="left",padx=6);self._bind_hover_help(btn,{"title":item["title"],"purpose":item["purpose"],"best_for":item["best_for"],"example":item["example"]},item["preview"])
+        ttk.Label(win,text="Anime Story در این نسخه موشن‌کمیک با شخصیت راهنما و حرکت ساده است؛ نه تولید انیمه فریم‌به‌فریم حرفه‌ای.",
+                  wraplength=830,justify="right").pack(anchor="e",padx=14,pady=8)
+
     # ---- layout -------------------------------------------------------------------------
+
 
     def _build(self):
         screen_h = self.root.winfo_screenheight()
