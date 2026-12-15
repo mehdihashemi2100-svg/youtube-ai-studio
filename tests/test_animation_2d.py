@@ -49,7 +49,7 @@ class BuiltIn2DRendererTests(unittest.TestCase):
         scene = {"heading": "Inside a processor", "narration": "A semiconductor chip contains billions of transistors."}
         styles = ["sketchbook", "cinematic", "anime_motion_comic"]
         frames = [render_scene_frame(scene, 1, 1.2, 4.0, 360, 640, art_style=style) for style in styles]
-        signatures = {np.asarray(frame, dtype=np.uint8).tobytes() for frame in styles]
+        signatures = {np.asarray(frame, dtype=np.uint8).tobytes() for frame in frames}
         self.assertEqual(len(signatures), len(styles))
 
     def test_anime_motion_comic_frame_has_a_distinct_recurring_character(self):
