@@ -8,15 +8,15 @@
 - فقط Qwen3 1.7B و 4B؛ دکمه دانلود جداگانه و نمایش وضعیت/پیشرفت.
 - Auto هوک: انتخاب دقیقاً یک فرمول از ۲۱ گزینه توسط Qwen پس از تحقیق.
 - راهنمای فارسی و تصویری برای ۲۱ هوک.
-- سبک‌های نهایی دوبعدی: Auto، Sketchbook، Cinematic، Anime Story.
-- راهنمای تصویری سبک‌ها؛ حذف Clean Editorial، Technical Blueprint و Character Cartoon.
-- Anime Story به‌صورت موشن‌کمیک سبک با شخصیت راهنمای تکرارشونده؛ نه انیمه کامل فریم‌به‌فریم و نه lip-sync دقیق.
+- سبک‌های نهایی دوبعدی: Auto، Sketchbook، Cinematic، Character Cartoon و Anime / Motion Comic.
+- راهنمای تصویری سبک‌ها؛ حذف Clean Editorial و Technical Blueprint.
+- Character Cartoon و Anime / Motion Comic به‌عنوان دو طراحی و رندرر مستقل؛ هر دو procedural و سبک هستند و هنوز ریگ حرفه‌ای فریم‌به‌فریم یا lip-sync دقیق ندارند.
 - دکمه دریافت کلید Pexels.
 - بهبود Ctrl+V در صفحه‌کلید فارسی و انگلیسی.
 
 شرط‌های انتشار:
 1. تست واحد/2D و تست‌های رندر مستند.
-2. اجرای آزمون رندر سه سبک دوبعدی نهایی و بررسی Anime Story.
+2. اجرای آزمون رندر چهار سبک دوبعدی نهایی و بررسی دو رندرر شخصیت‌محور.
 3. ساخت KokoroWorker و PiperWorker و بسته‌بندی GUI با PyInstaller.
 4. تولید WAV واقعی از Kokoro AF Heart و Piper.
 5. زیرنویس‌های واقعی Whisper word-level.
