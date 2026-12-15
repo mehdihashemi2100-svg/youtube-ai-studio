@@ -2872,6 +2872,22 @@ class StudioApp:
         return {"title":item["title"],"purpose":item["purpose"],
                 "best_for":item["best_for"],"example":item["example"]}
 
+    def _show_selected_hook_popup(self) -> None:
+        details = self._selected_hook_help()
+        names = [x.get("name") for x in load_hook_formulas()]
+        idx = names.index(self.hook_choice.get()) if self.hook_choice.get() in names else 0
+        self._show_help_popup(self.hook_info_btn, details["title"], details["purpose"],
+                              details["best_for"], details["example"], "hook", idx)
+
+    def _show_selected_style_popup(self) -> None:
+        details = self._selected_style_help()
+        selected = self.animation_style.get()
+        idx = {"Auto":0,"Sketchbook":1,"Cinematic":2,"Anime Story":3}.get(selected,0)
+        preview = {"Auto":"style_auto","Sketchbook":"style_sketchbook",
+                   "Cinematic":"style_cinematic","Anime Story":"style_anime"}.get(selected,"style_auto")
+        self._show_help_popup(self.animation_style_info_btn, details["title"], details["purpose"],
+                              details["best_for"], details["example"], preview, idx)
+
     def open_animation_style_guide(self) -> None:
         win = tk.Toplevel(self.root); win.title("راهنمای تصویری سبک‌های انیمیشن دوبعدی")
         win.geometry("880x620"); win.transient(self.root)
@@ -3625,11 +3641,23 @@ class StudioApp:
                     self._finish_run()
                     messagebox.showerror("Build failed", value)
                 elif kind == "local_ai_setup_progress":
-                    self._write_log(value)
+                    details = value if isinstance(value, dict) else {"model": self._model_download_active or self.model.get(), "message": str(value)}
+                    model_name = str(details.get("model") or self._model_download_active or self.model.get())
+                    progress_text = str(details.get("message", "در حال دریافت..."))
+                    self.model_download_status_var.set(f"در حال دانلود {model_name}: {progress_text}")
+                    match = re.search(r"(\d+(?:\.\d+)?)%", progress_text)
+                    if match:
+                        self.model_download_progress.configure(value=max(0.0, min(100.0, float(match.group(1)))))
+                    self._write_log(f"{model_name}: {progress_text}")
                 elif kind == "local_ai_setup_done":
-                    self.local_ai_setup_btn.configure(state="normal")
+                    for button in self.model_download_buttons.values():
+                        button.configure(state="normal")
                     self.local_ai_setup_busy = False
+                    self._model_download_active = None
                     self.progress.stop()
+                    self.model_download_progress.configure(value=100)
+                    self.model.set(str(value.get("model", "qwen3:1.7b")))
+                    self.model_download_status_var.set(f"{value.get('model','Qwen3')} با موفقیت نصب شد؛ وجود مدل در Ollama تأیید شد.")
                     self._write_log(f"Local AI is ready: {value.get('model', '')}. Existing Ollama installation was reused when available.")
                     if self.pending_ai_pipeline:
                         self.pending_ai_pipeline = False
@@ -3637,10 +3665,15 @@ class StudioApp:
                     else:
                         messagebox.showinfo("Local AI ready", f"Ollama and {value.get('model', '')} are ready. You can generate a project now.")
                 elif kind == "local_ai_setup_error":
-                    self.local_ai_setup_btn.configure(state="normal")
+                    for button in self.model_download_buttons.values():
+                        button.configure(state="normal")
                     self.local_ai_setup_busy = False
+                    failed_model = self._model_download_active or self.model.get()
+                    self._model_download_active = None
                     self.pending_ai_pipeline = False
                     self.progress.stop()
+                    self.model_download_status_var.set(f"دانلود {failed_model} ناموفق بود. می‌توانی دوباره تلاش کنی.")
+                    self.model_download_progress.configure(value=0)
                     messagebox.showerror("Local AI setup failed", value)
                 elif kind == "voice_download_done":
                     self.voice_download_btn.configure(state="normal")
@@ -3677,11 +3710,14 @@ class StudioApp:
             self.stop_btn.configure(state="disabled")
             self._write_log("Stop requested - finishing the current step first...")
 
-    def prepare_local_ai_action(self, confirm: bool = True):
+    def prepare_local_ai_action(self, confirm: bool = True, model: str | None = None):
         if self.local_ai_setup_busy:
             return
-        model_choice = self.model.get().strip()
-        model = recommended_local_model() if model_choice.lower() in {"", "auto", "automatic", "خودکار"} else model_choice
+        model = str(model or self.model.get()).strip().lower()
+        if model not in {"qwen3:1.7b", "qwen3:4b"}:
+            messagebox.showwarning("مدل نامعتبر", "فقط Qwen3 1.7B و Qwen3 4B پشتیبانی می‌شوند.")
+            return
+        self.model.set(model)
         if model.lower().startswith("qwen3:4b"):
             total, available = memory_status_gb()
             if total is not None and total <= 5.0:
@@ -3704,16 +3740,20 @@ class StudioApp:
         ):
             return
         self.local_ai_setup_busy = True
-        self.local_ai_setup_btn.configure(state="disabled")
+        self._model_download_active = model
+        for button in self.model_download_buttons.values():
+            button.configure(state="disabled")
+        self.model_download_status_var.set(f"در حال آماده‌سازی {model}؛ بررسی Ollama و مدل انتخاب‌شده...")
+        self.model_download_progress.configure(value=0)
         self.progress.start(12)
-        self._write_log("Checking local Ollama installation and selected Qwen3 model...")
+        self._write_log(f"Checking Ollama and selected model {model}...")
         threading.Thread(target=self._local_ai_setup_worker, args=(model,), daemon=True).start()
 
     def _local_ai_setup_worker(self, model: str):
         try:
             result = prepare_local_ai(
                 model, USER_DATA_DIR / "setup_cache",
-                progress=lambda message: self.events.put(("local_ai_setup_progress", message)),
+                progress=lambda message: self.events.put(("local_ai_setup_progress", {"model": model, "message": str(message)})),
             )
             self.events.put(("local_ai_setup_done", result))
         except Exception as exc:
@@ -3752,7 +3792,7 @@ class StudioApp:
                     "reuse any existing installation, download the selected model, then continue automatically?\n\n"
                     "Internet access and several GB of free disk space are required."):
                 self.pending_ai_pipeline = True
-                self.prepare_local_ai_action(confirm=False)
+                self.prepare_local_ai_action(confirm=False, model=cfg["model"])
             return
         if not cfg["sapi"] and not cfg["voice"]:
             messagebox.showwarning("گوینده تنظیم نشده", "گوینده Kokoro یا صدای پشتیبان Piper را انتخاب کنید.")
