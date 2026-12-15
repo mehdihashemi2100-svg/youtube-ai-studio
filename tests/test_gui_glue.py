@@ -44,10 +44,21 @@ class GuiGlueTests(unittest.TestCase):
         cfg = studio.snapshot()
         self.assertEqual(cfg["pixabay"], "SAVEDKEY12345")
         self.assertEqual(cfg["voice"], app.KOKORO_DEFAULT_VOICE_ID)
-        self.assertIn("استودیوی هوشمند مهدی", studio.root.title.call_args[0][0])
+        self.assertIn("Mehdi's YouTube AI Studio", studio.root.title.call_args[0][0])
+        self.assertTrue(cfg["piper_fallback"])
         self.assertEqual(cfg["clips_per_scene"], 6)
         studio.clips_per_scene.set("abc")
         self.assertEqual(studio.snapshot()["clips_per_scene"], 6)
+
+    def test_voice_ui_uses_piper_backup_not_windows_sapi(self):
+        studio, _ = self.make_app()
+        cfg = studio.snapshot()
+        self.assertTrue(cfg["piper_fallback"])
+        self.assertTrue(hasattr(studio, "piper_fallback_test_btn"))
+        self.assertTrue(hasattr(studio, "open_output_btn"))
+        self.assertTrue(hasattr(studio, "help_btn"))
+        self.assertFalse(hasattr(studio, "sapi"))
+        self.assertFalse(hasattr(studio, "voice_name"))
 
     def test_hook_selector_contains_all_21_options_and_explains_manual_choice(self):
         studio, _ = self.make_app()
