@@ -122,6 +122,8 @@ class ScriptGenerationTests(unittest.TestCase):
         self.assertIn("<bundled_2d_animation_skill>", prompt)
         self.assertIn("SKILL_INJECTION_MARKER", prompt)
         self.assertIn("selected_animation_style", prompt)
+        self.assertIn("character_cartoon", prompt)
+        self.assertIn("anime_motion_comic", prompt)
         self.assertIn("visual_summary", prompt)
         self.assertTrue(all(scene.get("visual_summary") for scene in data["scenes"]))
         self.assertEqual(len(data["hook_options"]), 1)
