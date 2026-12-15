@@ -45,12 +45,23 @@ class BuiltIn2DRendererTests(unittest.TestCase):
         self.assertEqual(clean.size, sketch.size)
         self.assertGreater(np.abs(np.asarray(clean, dtype=np.int16) - np.asarray(sketch, dtype=np.int16)).sum(), 0)
 
-    def test_all_art_styles_produce_distinct_visual_treatments(self):
+    def test_final_art_styles_produce_distinct_visual_treatments(self):
         scene = {"heading": "Inside a processor", "narration": "A semiconductor chip contains billions of transistors."}
-        styles = ["sketchbook", "clean_editorial", "cinematic", "technical_blueprint"]
+        styles = ["sketchbook", "cinematic", "anime_story"]
         frames = [render_scene_frame(scene, 1, 1.2, 4.0, 360, 640, art_style=style) for style in styles]
         signatures = {np.asarray(frame, dtype=np.uint8).tobytes() for frame in frames}
         self.assertEqual(len(signatures), len(styles))
+
+    def test_anime_story_frame_contains_a_distinct_recurring_character_layer(self):
+        scene = {"heading": "A new generation of AI chips",
+                 "narration": "A guide character introduces a new processor and explains its design."}
+        frame_early = render_scene_frame(scene, 1, 0.7, 4.0, 360, 640, art_style="anime_story")
+        frame_later = render_scene_frame(scene, 3, 2.4, 4.0, 360, 640, art_style="anime_story")
+        cinematic = render_scene_frame(scene, 1, 0.7, 4.0, 360, 640, art_style="cinematic")
+        self.assertEqual(frame_early.size, (360, 640))
+        self.assertEqual(frame_early.mode, "RGB")
+        self.assertGreater(np.abs(np.asarray(frame_early, dtype=np.int16) - np.asarray(frame_later, dtype=np.int16)).sum(), 0)
+        self.assertGreater(np.abs(np.asarray(frame_early, dtype=np.int16) - np.asarray(cinematic, dtype=np.int16)).sum(), 0)
 
     def test_frame_is_vertical_rgb_image(self):
         frame = render_scene_frame(
