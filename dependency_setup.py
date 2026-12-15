@@ -148,29 +148,101 @@ def _start_ollama(executable: Path, progress: Callable[[str], None] | None = Non
 
 
 def _pull_model(model: str, progress: Callable[[str], None] | None = None) -> None:
-    try:
-        with requests.post(f"{OLLAMA_API}/api/pull", json={"name": model, "stream": True},
-                           stream=True, timeout=(20, 180)) as response:
-            response.raise_for_status()
-            for line in response.iter_lines(decode_unicode=True):
-                if not line:
-                    continue
+    """Pull a model with immediate streaming updates and retries for interrupted transfers.
+
+    Ollama keeps successfully downloaded blobs on disk, so retrying the same model
+    lets its local service reuse completed layers instead of starting from zero.
+    """
+    attempts = 3
+    last_error: Exception | None = None
+
+    for attempt in range(1, attempts + 1):
+        last_completed = 0
+        last_digest = ""
+        last_tick = time.monotonic()
+        received_event = False
+        if progress:
+            progress(f"اتصال به Ollama برای دریافت {model}؛ تلاش {attempt} از {attempts}...")
+
+        try:
+            with requests.post(
+                f"{OLLAMA_API}/api/pull",
+                json={"name": model, "stream": True},
+                stream=True,
+                timeout=(20, 60),
+            ) as response:
                 try:
-                    item = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if item.get("error"):
-                    raise RuntimeError(str(item["error"]))
-                status = str(item.get("status", "Downloading model"))
-                completed = int(item.get("completed") or 0)
-                total = int(item.get("total") or 0)
-                if progress:
-                    if total:
-                        progress(f"{status}: {completed / total * 100:.1f}% ({completed / 1024**2:.0f}/{total / 1024**2:.0f} MB)")
-                    else:
-                        progress(status)
-    except requests.RequestException as exc:
-        raise RuntimeError(f"Could not download the local language model: {exc}") from exc
+                    response.raise_for_status()
+                except requests.HTTPError as exc:
+                    status_code = getattr(getattr(exc, "response", None), "status_code", None)
+                    if status_code not in (408, 429) and not (status_code is not None and status_code >= 500):
+                        raise RuntimeError(f"Ollama rejected the model download (HTTP {status_code or 'error'}): {exc}") from exc
+                    raise
+
+                # Avoid requests' default 512-byte buffering so progress is not held back.
+                for line in response.iter_lines(chunk_size=1, decode_unicode=True):
+                    if not line:
+                        continue
+                    try:
+                        item = json.loads(line)
+                    except (json.JSONDecodeError, TypeError):
+                        continue
+                    received_event = True
+                    if item.get("error"):
+                        raise RuntimeError(str(item["error"]))
+
+                    status = str(item.get("status", "Downloading model"))
+                    completed = int(item.get("completed") or 0)
+                    total = int(item.get("total") or 0)
+                    digest = str(item.get("digest") or "")
+
+                    if progress:
+                        if total:
+                            now = time.monotonic()
+                            if digest != last_digest or completed < last_completed:
+                                last_completed = completed
+                                last_tick = now
+                                last_digest = digest
+                                speed_mib = 0.0
+                            else:
+                                elapsed = max(0.001, now - last_tick)
+                                speed_mib = max(0, completed - last_completed) / elapsed / (1024 ** 2)
+                                last_completed = completed
+                                last_tick = now
+                            percent = max(0.0, min(100.0, completed / total * 100.0))
+                            progress(
+                                f"{status}: {percent:.1f}% "
+                                f"({completed / 1024**2:.0f}/{total / 1024**2:.0f} MB) "
+                                f"— سرعت {speed_mib:.2f} MB/s"
+                            )
+                        else:
+                            progress(status)
+
+            if received_event:
+                return
+            raise requests.ConnectionError("Ollama closed the pull stream without sending progress.")
+
+        except RuntimeError:
+            raise
+        except requests.RequestException as exc:
+            last_error = exc
+        except OSError as exc:
+            last_error = exc
+
+        if attempt < attempts:
+            if progress:
+                progress(
+                    f"ارتباط دانلود قطع یا متوقف شد ({last_error}); "
+                    f"تلاش مجدد {attempt + 1} از {attempts}؛ فایل‌های دریافت‌شده حفظ می‌شوند."
+                )
+            time.sleep(min(2 * attempt, 4))
+        else:
+            break
+
+    raise RuntimeError(
+        f"دانلود {model} پس از {attempts} تلاش کامل نشد. "
+        f"آخرین خطای ارتباط با سرویس Ollama: {last_error}"
+    ) from last_error
 
 
 def prepare_local_ai(
