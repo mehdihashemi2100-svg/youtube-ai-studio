@@ -2739,14 +2739,15 @@ class StudioApp:
 
     def _load_startup_data_worker(self) -> None:
         try:
-            ensure_internal_handoff(RESOURCE_DIR, APP_VERSION)
-        except Exception:
-            pass
-        try:
             saved_keys = self._startup_key_loader()
         except Exception:
             saved_keys = {}
         self.events.put(("saved_api_keys_loaded", saved_keys))
+        # Nonessential continuity-file maintenance follows credential retrieval.
+        try:
+            ensure_internal_handoff(RESOURCE_DIR, APP_VERSION)
+        except Exception:
+            pass
 
     def _bind_clipboard_shortcuts(self, widget) -> None:
         """Bind paste consistently across Persian/English Windows keyboard layouts."""
