@@ -38,9 +38,9 @@ class BuiltIn2DRendererTests(unittest.TestCase):
         self.assertGreater(np.abs(np.asarray(first, dtype=np.int16) - np.asarray(later, dtype=np.int16)).sum(), 0)
 
 
-    def test_storybook_art_style_is_distinct_from_clean_editorial(self):
+    def test_sketchbook_art_style_is_distinct_from_cinematic(self):
         scene = {"heading": "Inside a processor", "narration": "A semiconductor chip contains billions of transistors."}
-        clean = render_scene_frame(scene, 1, 1.2, 4.0, 360, 640, art_style="clean_editorial")
+        clean = render_scene_frame(scene, 1, 1.2, 4.0, 360, 640, art_style="cinematic")
         sketch = render_scene_frame(scene, 1, 1.2, 4.0, 360, 640, art_style="sketchbook")
         self.assertEqual(clean.size, sketch.size)
         self.assertGreater(np.abs(np.asarray(clean, dtype=np.int16) - np.asarray(sketch, dtype=np.int16)).sum(), 0)
