@@ -1,4 +1,4 @@
-"""Mehdi's YouTube AI Studio v1.4.1 - local-first video production desktop application with Kokoro AF Heart narration.
+"""Mehdi's YouTube AI Studio v1.4.3 - local-first video production desktop application with Kokoro narration and Piper failover.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
 It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with Piper/SAPI fallbacks, and FFmpeg for assembly.
@@ -72,7 +72,8 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.4.2"
+APP_VERSION = "1.4.3"
+APP_DISPLAY_NAME = "Mehdi's YouTube AI Studio"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
 KOKORO_DEFAULT_VOICE_ID = "kokoro_af_heart"
@@ -1500,46 +1501,6 @@ def synthesize_piper(text: str, out_path: Path, voice_name: str, voice_dir: Path
     synthesize_piper_batch([(text, Path(out_path))], voice_name, voice_dir)
 
 
-_SAPI_SCRIPT = r'''
-import sys, pyttsx3
-text = open(sys.argv[1], encoding="utf-8").read()
-wanted = sys.argv[3].lower()
-engine = pyttsx3.init("sapi5")
-if wanted:
-    for voice in engine.getProperty("voices"):
-        if wanted in (voice.name or "").lower():
-            engine.setProperty("voice", voice.id)
-            break
-engine.setProperty("rate", 170)
-engine.save_to_file(text, sys.argv[2])
-engine.runAndWait()
-engine.stop()
-'''
-
-
-def synthesize_sapi(text: str, out_path: Path, voice_name: str = "") -> None:
-    """Fallback local Windows SAPI voice, run in a child process (pyttsx3 can hang on repeated use in one process)."""
-    text = prepare_tts_text(text)
-    if not importlib_find("pyttsx3"):
-        raise RuntimeError("Install pyttsx3 for Windows voice fallback, or use Piper.")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.unlink(missing_ok=True)
-    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as handle:
-        handle.write(text)
-        text_file = Path(handle.name)
-    try:
-        run_cmd([sys.executable, "-c", _SAPI_SCRIPT, str(text_file), str(out_path), voice_name], timeout=600)
-    finally:
-        text_file.unlink(missing_ok=True)
-    if not out_path.is_file() or out_path.stat().st_size < 1000:
-        raise RuntimeError("The Windows voice did not create audio. Check that an English SAPI voice is installed.")
-
-
-def importlib_find(name: str) -> bool:
-    import importlib.util
-    return importlib.util.find_spec(name) is not None
-
-
 def wav_duration(path: Path) -> float:
     with wave.open(str(path), "rb") as w:
         return w.getnframes() / float(w.getframerate())
@@ -1985,8 +1946,29 @@ def synthesize_voice_batch(jobs: list[tuple[str, Path]], voice_id: str, voice_di
 def synthesize_voice(text: str, out_path: Path, voice_id: str, voice_dir: Path) -> None:
     synthesize_voice_batch([(text, Path(out_path))], voice_id, voice_dir)
 
+
+def synthesize_voice_jobs_with_fallback(
+    jobs: list[tuple[str, Path]], voice_id: str, voice_dir: Path,
+    use_piper_fallback: bool, q: queue.Queue,
+) -> None:
+    """Use Kokoro first and retry the same narration through Piper when enabled."""
+    try:
+        synthesize_voice_batch(jobs, voice_id, voice_dir)
+    except Exception as primary_error:
+        if not use_piper_fallback or voice_id != KOKORO_DEFAULT_VOICE_ID:
+            raise
+        logq(q, f"Kokoro AF Heart failed ({redact(primary_error)}); switching to the installed Piper backup voice.")
+        try:
+            synthesize_piper_batch(jobs, PIPER_PINNED_VOICE, resolve_voice_dir(PIPER_PINNED_VOICE))
+        except Exception as fallback_error:
+            raise RuntimeError(
+                f"Kokoro AF Heart failed: {redact(primary_error)}\\n"
+                f"Piper backup also failed: {redact(fallback_error)}"
+            ) from fallback_error
+
+
 def render_project(data: dict[str, Any], project: Path, piper_voice: str,
-                   use_sapi: bool, windows_voice_name: str, music_file: str,
+                   use_piper_fallback: bool, _unused_legacy_voice_name: str, music_file: str,
                    music_meta: dict[str, str] | None, q: queue.Queue,
                    quality: str = "auto", cancel: threading.Event | None = None,
                    precise_word_timing: bool = False) -> Path:
@@ -2012,16 +1994,13 @@ def render_project(data: dict[str, Any], project: Path, piper_voice: str,
     for idx in range(1, len(scenes) + 1):
         check_cancel(cancel)
         logq(q, f"Preparing English narration {idx}/{len(scenes)}...")
-    if use_sapi:
-        for scene, audio in zip(scenes, audio_files):
-            check_cancel(cancel)
-            synthesize_sapi(scene["narration"], audio, windows_voice_name)
-    else:
-        check_cancel(cancel)
-        engine_name = "Kokoro AF Heart" if piper_voice == KOKORO_DEFAULT_VOICE_ID else "Piper fallback"
-        logq(q, f"Synthesizing {len(scenes)} narration scene(s) with {engine_name}...")
-        synthesize_voice_batch([(scene["narration"], audio) for scene, audio in zip(scenes, audio_files)],
-                              piper_voice, resolve_voice_dir(piper_voice))
+    check_cancel(cancel)
+    engine_name = "Kokoro AF Heart" if piper_voice == KOKORO_DEFAULT_VOICE_ID else "Piper"
+    logq(q, f"Synthesizing {len(scenes)} narration scene(s) with {engine_name}...")
+    synthesize_voice_jobs_with_fallback(
+        [(scene["narration"], audio) for scene, audio in zip(scenes, audio_files)],
+        piper_voice, resolve_voice_dir(piper_voice), use_piper_fallback, q,
+    )
     for audio in audio_files:
         durations.append(max(0.5, wav_duration(audio)))
     # Relative paths: the concat demuxer resolves them against the list file, so the project
@@ -2236,7 +2215,7 @@ def render_project(data: dict[str, Any], project: Path, piper_voice: str,
 
 
 def render_full_2d_project(data: dict[str, Any], project: Path, piper_voice: str,
-                           use_sapi: bool, windows_voice_name: str, music_file: str,
+                           use_piper_fallback: bool, _unused_legacy_voice_name: str, music_file: str,
                            music_meta: dict[str, str] | None, q: queue.Queue,
                            quality: str = "auto", cancel: threading.Event | None = None,
                            precise_word_timing: bool = False, art_style: str = "sketchbook") -> Path:
@@ -2258,14 +2237,11 @@ def render_full_2d_project(data: dict[str, Any], project: Path, piper_voice: str
     audio_dir.mkdir(parents=True, exist_ok=True)
     audio_files = [audio_dir / f"voice_{i:02d}.wav" for i in range(1, len(scenes) + 1)]
     logq(q, f"Preparing English narration for {len(scenes)} standalone 2D scenes...")
-    if use_sapi:
-        for scene, audio in zip(scenes, audio_files):
-            check_cancel(cancel)
-            synthesize_sapi(scene["narration"], audio, windows_voice_name)
-    else:
-        check_cancel(cancel)
-        synthesize_piper_batch([(scene["narration"], audio) for scene, audio in zip(scenes, audio_files)],
-                               piper_voice, resolve_voice_dir(piper_voice))
+    check_cancel(cancel)
+    synthesize_voice_jobs_with_fallback(
+        [(scene["narration"], audio) for scene, audio in zip(scenes, audio_files)],
+        piper_voice, resolve_voice_dir(piper_voice), use_piper_fallback, q,
+    )
     durations = [max(0.5, wav_duration(audio)) for audio in audio_files]
     total_duration = sum(durations)
     if total_duration > 180.0:
@@ -2713,7 +2689,7 @@ def open_path(path: str | Path) -> None:
 class StudioApp:
     def __init__(self, root: "tk.Tk"):
         self.root = root
-        self.root.title(f"استودیوی هوشمند مهدی {APP_VERSION} — Mehdi's YouTube AI Studio")
+        self.root.title(f"{APP_DISPLAY_NAME} {APP_VERSION}")
         icon_path = RESOURCE_DIR / "assets" / "app_icon.ico"
         if icon_path.is_file():
             try: self.root.iconbitmap(default=str(icon_path))
@@ -2723,6 +2699,7 @@ class StudioApp:
         self.busy = False
         self.pending_voice_pipeline = False
         self.pending_ai_pipeline = False
+        self.pending_piper_test = False
         self.local_ai_setup_busy = False
         self._active_help_popup = None
         self._help_close_job = None
@@ -2997,7 +2974,7 @@ class StudioApp:
 
         header = ttk.Frame(outer, style="Header.TFrame", padding=(20, 14))
         header.pack(fill="x", pady=(0, 10))
-        ttk.Label(header, text="استودیوی هوشمند مهدی", style="Hero.TLabel").pack(anchor="e")
+        ttk.Label(header, text=APP_DISPLAY_NAME, style="Hero.TLabel").pack(anchor="e")
         ttk.Label(header,
                   text="ساخت مستندهای فناوری به زبان انگلیسی  •  تحقیق، ویدئوی واقعی، گویندگی و تدوین خودکار",
                   style="HeroSub.TLabel").pack(anchor="e", pady=(3, 0))
@@ -3038,8 +3015,7 @@ class StudioApp:
             "Kokoro AF Heart — صدای اصلی": KOKORO_DEFAULT_VOICE_ID,
             "Piper LJSpeech — صدای پشتیبان": PIPER_PINNED_VOICE,
         }
-        self.sapi = tk.BooleanVar(value=False)
-        self.voice_name = tk.StringVar(value="")
+        self.piper_fallback = tk.BooleanVar(value=True)
         self.music_folder = tk.StringVar(value=str(USER_DATA_DIR / "youtube_audio_library"))
         self.output = tk.StringVar(value=str(USER_DATA_DIR / "output"))
         self.use_vision = tk.BooleanVar(value=False)
@@ -3218,25 +3194,25 @@ class StudioApp:
         self.voice_combo.grid(row=1, column=1, sticky="ew", pady=4)
         self.voice_combo.bind("<<ComboboxSelected>>", self._on_voice_choice)
         ttk.Label(voice_card,
-                  text="Kokoro AF Heart صدای پیش‌فرض است؛ مدل سبک و بسته صدا در صورت نیاز با کنترل سلامت دانلود می‌شوند.",
+                  text="Kokoro AF Heart صدای اصلی است. اگر تولید روایت با Kokoro شکست بخورد، Piper می‌تواند همان متن را جایگزین کند.",
                   style="Muted.TLabel", wraplength=800, justify="right").grid(
             row=2, column=0, columnspan=3, sticky="e", pady=(2, 6))
-        ttk.Checkbutton(voice_card, text="استفاده از صدای ویندوز به‌عنوان پشتیبان (SAPI)",
-                        variable=self.sapi).grid(row=3, column=1, sticky="e", pady=3)
-        field(voice_card, "نام صدای ویندوز (اختیاری)", self.voice_name, 4)
-        field(voice_card, "پوشه موسیقی YouTube Audio Library", self.music_folder, 5, browse="dir")
+        ttk.Checkbutton(
+            voice_card, text="در صورت شکست Kokoro، استفاده خودکار از صدای پشتیبان Piper",
+            variable=self.piper_fallback).grid(row=3, column=1, sticky="e", pady=3)
+        field(voice_card, "پوشه موسیقی YouTube Audio Library", self.music_folder, 4, browse="dir")
         ttk.Label(voice_card,
                   text="اگر موسیقی انتخاب نشده باشد، برنامه یک موسیقی زمینه ساده و تولیدشده محلی می‌سازد.",
                   style="Muted.TLabel", wraplength=820, justify="right").grid(
-            row=6, column=0, columnspan=3, sticky="e", pady=(2, 6))
+            row=5, column=0, columnspan=3, sticky="e", pady=(2, 6))
         voice_tools = ttk.Frame(voice_card, style="Card.TFrame")
-        voice_tools.grid(row=7, column=1, sticky="e", pady=(4, 6))
+        voice_tools.grid(row=6, column=1, sticky="e", pady=(4, 4))
         self.voice_download_btn = ttk.Button(
             voice_tools, text="دانلود / نصب صدای انتخاب‌شده",
             style="Accent.TButton", command=self.download_voice)
         self.voice_download_btn.pack(side="right", padx=3)
         self.voice_sample_btn = ttk.Button(
-            voice_tools, text="شنیدن نمونه صدا",
+            voice_tools, text="شنیدن نمونه صدای اصلی",
             style="Soft.TButton", command=self.preview_voice_sample)
         self.voice_sample_btn.pack(side="right", padx=3)
         ttk.Button(voice_tools, text="پوشه صداها",
@@ -3245,6 +3221,12 @@ class StudioApp:
                    command=self.open_pronunciation_dictionary).pack(side="right", padx=3)
         ttk.Button(voice_tools, text="کتابخانه موسیقی",
                    command=lambda: webbrowser.open(YOUTUBE_AUDIO_LIBRARY_URL)).pack(side="right", padx=3)
+        piper_tools = ttk.Frame(voice_card, style="Card.TFrame")
+        piper_tools.grid(row=7, column=1, sticky="e", pady=(2, 6))
+        self.piper_fallback_test_btn = ttk.Button(
+            piper_tools, text="تست صدای پشتیبان Piper", style="Soft.TButton",
+            command=self.preview_piper_fallback)
+        self.piper_fallback_test_btn.pack(side="right", padx=3)
         ttk.Checkbutton(
             voice_card, text="زیرنویس دقیق کلمه‌به‌کلمه با Whisper (مصرف CPU/RAM بیشتر)",
             variable=self.precise_word_timing).grid(row=8, column=1, sticky="e", pady=(5, 2))
@@ -3262,10 +3244,14 @@ class StudioApp:
         self.stop_btn = ttk.Button(actions, text="توقف", style="Soft.TButton",
                                    command=self.stop_pipeline, state="disabled")
         self.stop_btn.pack(side="right", padx=6)
-        ttk.Button(actions, text="بازکردن پوشه خروجی", style="Soft.TButton",
-                   command=self.open_output).pack(side="left", padx=3)
-        ttk.Button(actions, text="راهنمای برنامه", style="Soft.TButton",
-                   command=self.show_guide).pack(side="left", padx=3)
+        self.open_output_btn = ttk.Button(
+            actions, text="بازکردن پوشه خروجی", style="Soft.TButton", width=22,
+            command=self.open_output)
+        self.open_output_btn.pack(side="left", padx=4, ipadx=4, ipady=3)
+        self.help_btn = ttk.Button(
+            actions, text="راهنمای برنامه", style="Soft.TButton", width=15,
+            command=self.show_guide)
+        self.help_btn.pack(side="left", padx=4, ipadx=4, ipady=3)
 
         status = ttk.Frame(outer, style="Card.TFrame", padding=(12, 8))
         status.pack(fill="both", expand=True)
@@ -3351,8 +3337,9 @@ class StudioApp:
             "pexels": self.pexels.get().strip(), "pixabay": self.pixabay.get().strip(),
             "dvids": self.dvids.get().strip(), "youtube": self.youtube_api.get().strip(),
             "remember_keys": bool(self.remember_keys.get()),
-            "voice": self.voice.get().strip() or KOKORO_DEFAULT_VOICE_ID, "sapi": bool(self.sapi.get()),
-            "voice_name": self.voice_name.get().strip(), "music_folder": self.music_folder.get().strip(),
+            "voice": self.voice.get().strip() or KOKORO_DEFAULT_VOICE_ID,
+            "piper_fallback": bool(self.piper_fallback.get()),
+            "music_folder": self.music_folder.get().strip(),
             "output": self.output.get().strip(), "clips_per_scene": clips, "quality": self.quality.get(),
             "precise_word_timing": bool(self.precise_word_timing.get()),
             "animation_style": {
@@ -3495,32 +3482,62 @@ class StudioApp:
             self.events.put(("voice_download_error", redact(exc)))
 
 
+    def _voice_pack_is_ready(self, voice_id: str) -> bool:
+        if voice_id == KOKORO_DEFAULT_VOICE_ID:
+            return kokoro_assets_ready()
+        voice_dir = resolve_voice_dir(voice_id)
+        model_path = voice_dir / f"{voice_id}.onnx"
+        return model_path.is_file() and Path(str(model_path) + ".json").is_file()
+
     def preview_voice_sample(self):
         if self.busy:
             messagebox.showwarning("لطفاً صبر کنید", "در حال حاضر پروژه‌ای در حال تولید است.")
             return
         cfg = self.snapshot()
-        if not cfg["sapi"]:
-            ready = kokoro_assets_ready() if cfg["voice"] == KOKORO_DEFAULT_VOICE_ID else (
-                (resolve_voice_dir(cfg["voice"]) / f"{cfg['voice']}.onnx").is_file()
-                and Path(str(resolve_voice_dir(cfg["voice"]) / f"{cfg['voice']}.onnx") + ".json").is_file()
-            )
-            if not ready:
-                messagebox.showwarning("بسته صدا نصب نشده", "ابتدا روی «دانلود / نصب صدای انتخاب‌شده» بزنید.")
-                return
+        if not self._voice_pack_is_ready(cfg["voice"]):
+            messagebox.showwarning("بسته صدا نصب نشده", "ابتدا روی «دانلود / نصب صدای انتخاب‌شده» بزنید.")
+            return
         self.voice_sample_btn.configure(state="disabled")
         threading.Thread(target=self._voice_sample_worker, args=(cfg,), daemon=True).start()
 
     def _voice_sample_worker(self, cfg: dict[str, Any]):
         try:
             preview_path = APP_TEMP_DIR / "youtube_ai_studio_voice_preview.wav"
-            if cfg["sapi"]:
-                synthesize_sapi(VOICE_SAMPLE_TEXT, preview_path, cfg["voice_name"])
-            else:
-                synthesize_voice(VOICE_SAMPLE_TEXT, preview_path, cfg["voice"], resolve_voice_dir(cfg["voice"]))
+            synthesize_voice(VOICE_SAMPLE_TEXT, preview_path, cfg["voice"], resolve_voice_dir(cfg["voice"]))
             self.events.put(("voice_sample_done", (str(preview_path), wav_duration(preview_path))))
         except Exception as exc:
             self.events.put(("voice_sample_error", redact(exc)))
+
+    def preview_piper_fallback(self):
+        if self.busy or self.pending_voice_pipeline or self.pending_piper_test:
+            messagebox.showwarning("Voice busy", "صدا در حال آماده‌سازی یا استفاده است.")
+            return
+        if not self._voice_pack_is_ready(PIPER_PINNED_VOICE):
+            if not messagebox.askyesno(
+                "Install Piper backup",
+                "صدای پشتیبان Piper هنوز نصب نیست. اکنون آن را دانلود و نصب کنم و بعد نمونه را پخش کنم؟",
+            ):
+                return
+            self.pending_piper_test = True
+            self.voice_download_btn.configure(state="disabled")
+            self.piper_fallback_test_btn.configure(state="disabled")
+            self._write_log("Downloading and validating the Piper backup voice before its test sample...")
+            threading.Thread(target=self._voice_download_worker, args=(PIPER_PINNED_VOICE,), daemon=True).start()
+            return
+        self._start_piper_fallback_test()
+
+    def _start_piper_fallback_test(self):
+        self.piper_fallback_test_btn.configure(state="disabled")
+        threading.Thread(target=self._piper_fallback_sample_worker, daemon=True).start()
+
+    def _piper_fallback_sample_worker(self):
+        try:
+            preview_path = APP_TEMP_DIR / "youtube_ai_studio_piper_backup_preview.wav"
+            synthesize_piper(VOICE_SAMPLE_TEXT, preview_path, PIPER_PINNED_VOICE,
+                             resolve_voice_dir(PIPER_PINNED_VOICE))
+            self.events.put(("piper_fallback_sample_done", (str(preview_path), wav_duration(preview_path))))
+        except Exception as exc:
+            self.events.put(("piper_fallback_sample_error", redact(exc)))
 
     def _browse(self, var: "tk.StringVar", kind: str):
         value = filedialog.askdirectory() if kind == "dir" else filedialog.askopenfilename()
@@ -3757,14 +3774,23 @@ class StudioApp:
                     messagebox.showerror("Local AI setup failed", value)
                 elif kind == "voice_download_done":
                     self.voice_download_btn.configure(state="normal")
-                    self._write_log("Kokoro AF Heart نصب و صحت‌سنجی شد." if value == KOKORO_DEFAULT_VOICE_ID else f"Piper fallback voice {value} installed successfully.")
-                    if getattr(self,"pending_voice_pipeline",False):
-                        self.pending_voice_pipeline=False;self.root.after(150,self.start_pipeline)
-                    else:messagebox.showinfo("صدای آماده", "Kokoro AF Heart نصب شد و می‌توانید نمونه صدا را گوش کنید." if value == KOKORO_DEFAULT_VOICE_ID else f"{value} نصب شد. اکنون می‌توانید نمونه صدا را گوش کنید.")
+                    self._write_log("Kokoro AF Heart installed and verified." if value == KOKORO_DEFAULT_VOICE_ID else f"Piper voice {value} installed and verified.")
+                    if self.pending_piper_test:
+                        self.pending_piper_test = False
+                        self.root.after(150, self._start_piper_fallback_test)
+                    elif self.pending_voice_pipeline:
+                        self.pending_voice_pipeline = False
+                        self.root.after(150, self.start_pipeline)
+                    else:
+                        messagebox.showinfo("Voice ready", f"{value} is installed and ready.")
                 elif kind == "voice_download_progress":
                     self._write_log(value)
                 elif kind == "voice_download_error":
-                    self.voice_download_btn.configure(state="normal");self.pending_voice_pipeline=False
+                    self.voice_download_btn.configure(state="normal")
+                    self.pending_voice_pipeline = False
+                    if self.pending_piper_test:
+                        self.pending_piper_test = False
+                        self.piper_fallback_test_btn.configure(state="normal")
                     messagebox.showerror("Voice download failed", value)
                 elif kind == "voice_sample_done":
                     self.voice_sample_btn.configure(state="normal")
@@ -3777,6 +3803,17 @@ class StudioApp:
                 elif kind == "voice_sample_error":
                     self.voice_sample_btn.configure(state="normal")
                     messagebox.showerror("Voice preview failed", value)
+                elif kind == "piper_fallback_sample_done":
+                    self.piper_fallback_test_btn.configure(state="normal")
+                    path, seconds = value
+                    self._write_log(f"Piper backup sample ready ({seconds:.1f} seconds).")
+                    try:
+                        open_path(path)
+                    except Exception as exc:
+                        messagebox.showerror("Playback failed", f"Audio created at {path}\\n{exc}")
+                elif kind == "piper_fallback_sample_error":
+                    self.piper_fallback_test_btn.configure(state="normal")
+                    messagebox.showerror("Piper backup test failed", value)
         except queue.Empty:
             pass
         self.root.after(150, self._poll)
@@ -3874,23 +3911,20 @@ class StudioApp:
                 self.pending_ai_pipeline = True
                 self.prepare_local_ai_action(confirm=False, model=cfg["model"])
             return
-        if not cfg["sapi"] and not cfg["voice"]:
-            messagebox.showwarning("گوینده تنظیم نشده", "گوینده Kokoro یا صدای پشتیبان Piper را انتخاب کنید.")
+        if not cfg["voice"]:
+            messagebox.showwarning("گوینده تنظیم نشده", "گوینده Kokoro یا Piper را انتخاب کنید.")
             return
-        if not cfg["sapi"]:
-            if cfg["voice"] == KOKORO_DEFAULT_VOICE_ID:
-                voice_ready = kokoro_assets_ready()
-                missing_voice_name = "Kokoro AF Heart"
-            else:
-                voice_dir = resolve_voice_dir(cfg["voice"])
-                voice_model = voice_dir / f"{cfg['voice']}.onnx"
-                voice_config = Path(str(voice_model) + ".json")
-                voice_ready = voice_model.is_file() and voice_config.is_file()
-                missing_voice_name = cfg["voice"]
-            if not voice_ready:
+        if not self._voice_pack_is_ready(cfg["voice"]):
+            self.pending_voice_pipeline = True
+            messagebox.showinfo("آماده‌سازی صدا", f"بسته صدای {cfg['voice']} نصب نیست. برنامه آن را دانلود و بررسی می‌کند و سپس تولید پروژه را ادامه می‌دهد.")
+            self.download_voice()
+            return
+        if cfg["piper_fallback"] and cfg["voice"] == KOKORO_DEFAULT_VOICE_ID:
+            if not self._voice_pack_is_ready(PIPER_PINNED_VOICE):
                 self.pending_voice_pipeline = True
-                messagebox.showinfo("آماده‌سازی صدا", f"بسته صدای {missing_voice_name} نصب نیست. برنامه آن را دانلود و بررسی می‌کند و سپس تولید پروژه را ادامه می‌دهد.")
-                self.download_voice()
+                self.voice_download_btn.configure(state="disabled")
+                self._write_log("Piper backup is enabled but not installed; downloading and validating it before project rendering...")
+                threading.Thread(target=self._voice_download_worker, args=(PIPER_PINNED_VOICE,), daemon=True).start()
                 return
         total, available = memory_status_gb()
         if cfg.get("precise_word_timing") and total is not None and total < 5.0:
@@ -3943,8 +3977,10 @@ class StudioApp:
                 if mode == FULL_2D_ANIMATION else
                 "Standard documentary — approved real footage only; generated animation is never inserted.\n",
                 encoding="utf-8")
-            if not cfg["sapi"] and cfg["voice"].startswith("en_US-lessac"):
-                logq(self.events, "NOTE: " + VOICE_LICENSE_NOTE)
+            if cfg["voice"] == KOKORO_DEFAULT_VOICE_ID:
+                logq(self.events, "Narration engine: Kokoro AF Heart" + (" with Piper failover enabled." if cfg["piper_fallback"] else "."))
+            else:
+                logq(self.events, f"Narration engine: Piper ({cfg['voice']}).")
             total_ram, available_ram = memory_status_gb()
             hw=hardware_report(OLLAMA_URL);profile=compute_profile(model)
             (project / "SYSTEM_PROFILE.txt").write_text(
@@ -3953,7 +3989,7 @@ class StudioApp:
                 f"CPU: {hw['cpu']['name']} ({hw['cpu']['logical_threads']} logical threads)\n"
                 f"NVIDIA GPU: {hw['nvidia'].get('name','not detected')}\nOllama: {json.dumps(hw['ollama'],ensure_ascii=False)}\n"
                 f"AI compute profile: {profile}\nText model: {model}\nVision model: {vision_model if cfg['use_vision'] else 'disabled'}\n"
-                f"Piper voice: {cfg['voice'] if not cfg['sapi'] else 'Windows SAPI'}\n"
+                f"Primary voice: {cfg['voice']}\nPiper fallback enabled: {cfg.get('piper_fallback', False)}\n"
                 "Footage: adaptive value ranking and weighted time allocation; up to six source videos per scene; related source reuse capped at six scenes; no source-time loops.\n"
                 "GPU policy: Ollama manages supported inference offload; FFmpeg uses NVENC only after a successful encoder probe, otherwise CPU x264.\n",encoding="utf-8")
             check_cancel(cancel)
@@ -4037,7 +4073,7 @@ class StudioApp:
                 gc.collect()
                 music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
                 stage = "تولید صدای گوینده، زیرنویس و انیمیشن دوبعدی"
-                final = render_full_2d_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"],
+                final = render_full_2d_project(data, project, cfg["voice"], cfg["piper_fallback"], "",
                     music_file, music_meta, self.events, cfg["quality"], cancel,
                     cfg.get("precise_word_timing", False), data.get("selected_animation_style", "sketchbook"))
                 logq(self.events, "Standalone 2D animation is complete. No documentary footage was mixed into this project.")
@@ -4057,7 +4093,7 @@ class StudioApp:
             logq(self.events, f"Downloaded {len(sources)} selected distinct clips from: {', '.join(providers)}.")
             music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
             stage = "تولید صدا، زیرنویس و رندر نهایی ویدئو"
-            final = render_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"], music_file, music_meta,
+            final = render_project(data, project, cfg["voice"], cfg["piper_fallback"], "", music_file, music_meta,
                                    self.events, cfg["quality"], cancel, cfg.get("precise_word_timing", False))
             logq(self.events, "Render complete. Check COPYRIGHT_REPORT.txt/.csv, TIMELINE.csv, YOUTUBE_UPLOAD.txt, and the original source pages before publishing.")
             self.events.put(("done", str(final)))
