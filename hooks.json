@@ -7,127 +7,190 @@
       "name": "The Statistic",
       "recipe": "Open with a verified, surprising number; immediately explain what it measures and why it matters.",
       "example": "In [verified year], [verified number] of [group] did [specific thing]—and the reason is not what most people think.",
-      "avoid": "Never invent a number or use an unsourced statistic."
+      "avoid": "Never invent a number or use an unsourced statistic.",
+      "purpose_fa": "شروع با یک عدد واقعی و تأییدشده که اهمیت موضوع را فوراً نشان می‌دهد.",
+      "best_for_fa": "وقتی پژوهش یک آمار معتبر، بزرگ یا غیرمنتظره دارد؛ مناسب مقایسه مصرف انرژی، سرعت، ظرفیت یا تعداد.",
+      "visual_fa": "نمایش یک عدد بزرگ روی تصویر و سپس نشان‌دادن منبع آن."
     },
     {
       "name": "Someone Else's Result",
       "recipe": "Start with a documented result or outcome achieved by a real person, team, or institution.",
       "example": "When [documented person/group] tried [specific action], the result changed [specific outcome].",
-      "avoid": "Do not imply a result that sources do not support."
+      "avoid": "Do not imply a result that sources do not support.",
+      "purpose_fa": "از نتیجه مستند یک فرد، تیم یا شرکت واقعی شروع می‌کند.",
+      "best_for_fa": "وقتی یک دستاورد یا آزمایش مشخص با نتیجه قابل‌اثبات در منابع پیدا شده است.",
+      "visual_fa": "نمایش نتیجه واقعی یک آزمایشگاه یا شرکت و پرسش درباره چگونگی رسیدن به آن."
     },
     {
       "name": "The Mistake",
       "recipe": "Name a common, consequential misunderstanding and promise to show the evidence.",
       "example": "The biggest mistake people make about [topic] is [misconception].",
-      "avoid": "Do not create a straw-man or overstate how common it is."
+      "avoid": "Do not create a straw-man or overstate how common it is.",
+      "purpose_fa": "یک برداشت اشتباه رایج را مطرح می‌کند و وعده می‌دهد شواهد آن را روشن کند.",
+      "best_for_fa": "وقتی موضوع سوءبرداشت فنی شناخته‌شده دارد؛ مثلاً تصور نادرست درباره پردازنده یا باتری.",
+      "visual_fa": "نمایش باور رایج، سپس کنارزدن آن با آزمایش یا توضیح فنی."
     },
     {
       "name": "Contrarian Flip",
       "recipe": "Challenge a familiar interpretation, then give a precise, evidence-based alternative.",
       "example": "Most accounts say [common version]. The records point to something more complicated.",
-      "avoid": "Do not manufacture controversy or present opinion as fact."
+      "avoid": "Do not manufacture controversy or present opinion as fact.",
+      "purpose_fa": "برداشت رایج را به چالش می‌کشد و تفسیر دقیق‌تری ارائه می‌دهد.",
+      "best_for_fa": "وقتی اسناد یا داده‌ها با روایت معمول تفاوت معنادار دارند؛ نه صرفاً برای جنجال.",
+      "visual_fa": "ابتدا گفته رایج را نشان می‌دهد و سپس مدرکی متفاوت را رو می‌کند."
     },
     {
       "name": "The Reveal",
       "recipe": "Lead with a concrete discovery, object, document, or result and delay its explanation briefly.",
       "example": "This small [object/document/detail] helps explain [large event].",
-      "avoid": "Do not promise a reveal the video cannot deliver."
+      "avoid": "Do not promise a reveal the video cannot deliver.",
+      "purpose_fa": "با یک شیء، کشف، تصویر یا نتیجه واقعی شروع می‌کند و توضیح کامل آن را کمی عقب می‌اندازد.",
+      "best_for_fa": "وقتی یک تصویر یا جزئیات دیدنی و قابل‌نمایش، کنجکاوی طبیعی ایجاد می‌کند.",
+      "visual_fa": "نمایش نزدیک از یک قطعه ناشناخته و سپس آشکارکردن نقش آن."
     },
     {
       "name": "The Superlative",
       "recipe": "Use a defensible best, first, largest, smallest, or most consequential claim with a stated basis.",
       "example": "This was one of the most [measurable quality] [things] of its era—and here is why.",
-      "avoid": "Avoid absolute superlatives unless a reliable source proves them."
+      "avoid": "Avoid absolute superlatives unless a reliable source proves them.",
+      "purpose_fa": "با یک برتری قابل‌اندازه‌گیری مانند سریع‌ترین یا کوچک‌ترین شروع می‌کند.",
+      "best_for_fa": "فقط زمانی که معیار و منبع قابل‌اعتماد برای رکورد یا برتری وجود دارد.",
+      "visual_fa": "مقایسه رکورد با معیار مشخص و نمایش مرجع اندازه‌گیری."
     },
     {
       "name": "The Clock",
       "recipe": "Open with a real countdown, deadline, or rapidly narrowing time window.",
       "example": "They had [verified time period] to [specific objective].",
-      "avoid": "The time limit must be historically accurate."
+      "avoid": "The time limit must be historically accurate.",
+      "purpose_fa": "یک شمارش معکوس یا بازه زمانی واقعی و مستند را محور شروع قرار می‌دهد.",
+      "best_for_fa": "وقتی رویداد واقعاً مهلت، زمان محدود یا رقابت زمانی داشته است.",
+      "visual_fa": "نمایش تایمر و توضیح هدفی که باید در زمان معین انجام شود."
     },
     {
       "name": "I Tried It",
       "recipe": "Use a test or experiment only when the creator actually performed it; for a documentary, adapt to a documented test.",
       "example": "Researchers tested [thing] by [method]. Here is what happened.",
-      "avoid": "Do not pretend the channel personally conducted an experiment."
+      "avoid": "Do not pretend the channel personally conducted an experiment.",
+      "purpose_fa": "آزمایش مستندشده‌ای را به‌عنوان شروع مطرح می‌کند.",
+      "best_for_fa": "وقتی پژوهشگران یا سازندگان واقعاً آزمایشی انجام داده‌اند؛ نباید وانمود شود خود کانال آزمایش کرده است.",
+      "visual_fa": "نمایش روش آزمایش واقعی و نتیجه ثبت‌شده آن."
     },
     {
       "name": "The Question",
       "recipe": "Ask one precise question whose answer the video can genuinely resolve.",
       "example": "How did [specific event] happen when [specific obstacle] seemed impossible?",
-      "avoid": "Avoid broad questions with obvious answers."
+      "avoid": "Avoid broad questions with obvious answers.",
+      "purpose_fa": "یک سؤال دقیق می‌پرسد که خود ویدئو پاسخ روشن و مستند آن را می‌دهد.",
+      "best_for_fa": "وقتی موضوع یک معما یا مسئله فنی مشخص دارد و پاسخ در ادامه قابل توضیح است.",
+      "visual_fa": "نمایش یک مسئله واقعی و طرح یک سؤال کوتاه درباره علت آن."
     },
     {
       "name": "Before and After",
       "recipe": "Contrast two documented states separated by an event, decision, or discovery.",
       "example": "Before [event], [place/system] looked like this. Afterwards, almost everything changed.",
-      "avoid": "Show the actual contrast; don't imply causation without evidence."
+      "avoid": "Show the actual contrast; don't imply causation without evidence.",
+      "purpose_fa": "دو وضعیت مستند پیش و پس از یک تغییر را در برابر هم قرار می‌دهد.",
+      "best_for_fa": "وقتی عکس، داده یا وضعیت قبل و بعد قابل‌مقایسه موجود است.",
+      "visual_fa": "نمایش دو قاب قبل/بعد همراه با اشاره به تغییر واقعی."
     },
     {
       "name": "The Teardown",
       "recipe": "Promise to break a complex object, event, strategy, or system into understandable parts.",
       "example": "To understand [topic], we need to look inside three parts of it.",
-      "avoid": "Don't promise detail the runtime cannot cover."
+      "avoid": "Don't promise detail the runtime cannot cover.",
+      "purpose_fa": "موضوع پیچیده را به اجزای کوچک‌تر تقسیم می‌کند تا مخاطب بفهمد چگونه کار می‌کند.",
+      "best_for_fa": "برای کالبدشکافی ساختار تراشه، گوشی، ربات، شبکه یا سامانه نرم‌افزاری.",
+      "visual_fa": "بازشدن نمای انفجاری قطعات و معرفی بخش‌های اصلی."
     },
     {
       "name": "The Stack",
       "recipe": "Open by combining several concrete factors that together create an unexpected outcome.",
       "example": "It took [factor one], [factor two], and one decision to make [outcome] possible.",
-      "avoid": "Every factor must appear in the documentary."
+      "avoid": "Every factor must appear in the documentary.",
+      "purpose_fa": "چند عامل مشخص را کنار هم قرار می‌دهد تا نتیجه حاصل از ترکیب آن‌ها را نشان دهد.",
+      "best_for_fa": "وقتی چند فناوری یا تصمیم با هم باعث یک دستاورد شده‌اند.",
+      "visual_fa": "نمایش چند عامل که یکی‌یکی به یک سامانه یا نتیجه نهایی وصل می‌شوند."
     },
     {
       "name": "The Warning",
       "recipe": "Start with a historically grounded warning, failure mode, or risk and explain its significance.",
       "example": "One overlooked danger in [system/event] nearly changed [outcome].",
-      "avoid": "Don't use fearbait or unsupported danger claims."
+      "avoid": "Don't use fearbait or unsupported danger claims.",
+      "purpose_fa": "با یک خطر، نقطه شکست یا هشدار واقعی شروع می‌کند.",
+      "best_for_fa": "برای آسیب‌پذیری امنیتی، نقص طراحی یا خطر مهندسی؛ فقط با شواهد قابل اتکا.",
+      "visual_fa": "نمایش یک نقطه ضعف مستند و سپس توضیح پیامد و راه‌حل."
     },
     {
       "name": "The List",
       "recipe": "Promise a short, specific list of discoveries, turning points, or reasons that the video will actually cover.",
       "example": "Three decisions explain why [event] unfolded the way it did.",
-      "avoid": "The list must be complete and delivered."
+      "avoid": "The list must be complete and delivered.",
+      "purpose_fa": "وعده یک فهرست کوتاه و مشخص از دلایل، کشفیات یا مراحل می‌دهد.",
+      "best_for_fa": "وقتی موضوع واقعاً چند مورد متمایز و قابل پوشش دارد.",
+      "visual_fa": "نمایش سه یا پنج موردی که در ادامه دقیقاً بررسی خواهند شد."
     },
     {
       "name": "The Receipt",
       "recipe": "Open with a primary-source document, photograph, recording, artifact, or verifiable piece of evidence.",
       "example": "This [letter/photo/map/record] shows a detail that summaries often miss.",
-      "avoid": "Verify the artifact's provenance and date."
+      "avoid": "Verify the artifact's provenance and date.",
+      "purpose_fa": "مدرک اولیه مانند سند، عکس، نقشه یا ضبط واقعی را در ابتدای ویدئو نشان می‌دهد.",
+      "best_for_fa": "وقتی سند اصلی با منشأ و تاریخ قابل‌تأیید در دسترس است.",
+      "visual_fa": "نمایش یک سند واقعی و بزرگ‌نمایی جزئیات کلیدی آن."
     },
     {
       "name": "The Insider",
       "recipe": "Use a documented first-hand account or specialist testimony, clearly naming the source in context.",
       "example": "In a recorded account, [person/role] described [documented event].",
-      "avoid": "Do not fabricate an insider quote or imply secret access."
+      "avoid": "Do not fabricate an insider quote or imply secret access.",
+      "purpose_fa": "با روایت دست‌اول یا شهادت مستند یک متخصص شروع می‌کند.",
+      "best_for_fa": "وقتی مصاحبه، شهادت یا گفته ثبت‌شده یک فرد مرتبط موجود است.",
+      "visual_fa": "نمایش نقل‌قول کوتاه و نام/سمت گوینده واقعی."
     },
     {
       "name": "The Impossible Claim",
       "recipe": "State a surprising claim only if the evidence supports it, then immediately qualify and investigate it.",
       "example": "It sounds impossible that [documented claim] happened. The evidence says otherwise—with caveats.",
-      "avoid": "Never state a falsehood merely to provoke curiosity."
+      "avoid": "Never state a falsehood merely to provoke curiosity.",
+      "purpose_fa": "ادعایی ظاهراً باورنکردنی را فقط در صورت پشتیبانی شواهد مطرح می‌کند و بلافاصله آن را دقیق بررسی می‌کند.",
+      "best_for_fa": "برای یافته‌های واقعاً شگفت‌انگیز؛ نیازمند منبع قوی و بیان محدودیت‌ها.",
+      "visual_fa": "نمایش ادعای مستند، سپس بررسی مرحله‌به‌مرحله شواهد آن."
     },
     {
       "name": "The Comparison",
       "recipe": "Compare two clearly defined cases, objects, places, or strategies to reveal a meaningful difference.",
       "example": "Why did [A] succeed while [B], facing similar conditions, did not?",
-      "avoid": "Ensure the cases are genuinely comparable."
+      "avoid": "Ensure the cases are genuinely comparable.",
+      "purpose_fa": "دو محصول، مورد یا راهکار هم‌سطح را با معیار روشن مقایسه می‌کند.",
+      "best_for_fa": "وقتی دو گزینه داده‌های قابل‌مقایسه دارند؛ مثلاً دو تراشه یا دو نسل فناوری.",
+      "visual_fa": "دو ستون کنار هم و نمایش اختلاف در معیارهای یکسان."
     },
     {
       "name": "The Origin",
       "recipe": "Trace a recognizable object, custom, system, or conflict to an unexpected, verifiable origin.",
       "example": "The story of [familiar thing] begins somewhere most people would not expect.",
-      "avoid": "Do not reduce a complex origin to one simplistic cause."
+      "avoid": "Do not reduce a complex origin to one simplistic cause.",
+      "purpose_fa": "ریشه یا منشأ قابل‌تأیید یک فناوری یا سامانه را دنبال می‌کند.",
+      "best_for_fa": "برای تاریخچه اختراع، شرکت، استاندارد یا فناوری‌ای که منشأ جالبی دارد.",
+      "visual_fa": "شروع از نمونه قدیمی و حرکت تصویری تا نسخه امروزی."
     },
     {
       "name": "The Deadline",
       "recipe": "Start with a real, fixed date or deadline that shaped the events being covered.",
       "example": "By [verified date], [group] had to decide [specific decision].",
-      "avoid": "Do not invent urgency or misstate historical timing."
+      "avoid": "Do not invent urgency or misstate historical timing.",
+      "purpose_fa": "یک تاریخ یا مهلت واقعی را که تصمیم مهمی را شکل داده مطرح می‌کند.",
+      "best_for_fa": "وقتی موعدی ثابت و مستند نقش تعیین‌کننده داشته است.",
+      "visual_fa": "نمایش تاریخ روی تقویم و پیامد تصمیم تا آن موعد."
     },
     {
       "name": "The Direct Address",
       "recipe": "Address the viewer with a specific perspective-taking prompt tied directly to the footage and topic.",
       "example": "Imagine standing at [real place] on [verified date]. What would you have seen?",
-      "avoid": "Do not use generic 'you won't believe' language."
+      "avoid": "Do not use generic 'you won't believe' language.",
+      "purpose_fa": "مخاطب را مستقیماً وارد موقعیت واقعی و مشخص موضوع می‌کند.",
+      "best_for_fa": "برای موضوعی که تصاویر یا مکان واقعی آن می‌تواند حس حضور و همذات‌پنداری ایجاد کند.",
+      "visual_fa": "دعوت به تصور حضور در یک مکان یا موقعیت واقعی، بدون اغراق کلیشه‌ای."
     }
   ]
 }
