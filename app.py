@@ -32,7 +32,18 @@ from typing import Any
 
 import requests
 from pronunciation import prepare_tts_text, write_pronunciation_review
-from thumbnail_studio import generate_thumbnail_set
+def generate_thumbnail_set(*args, **kwargs):
+    """Load Pillow-backed thumbnail tooling only when a project is rendered."""
+    from thumbnail_studio import generate_thumbnail_set as _generate_thumbnail_set
+    return _generate_thumbnail_set(*args, **kwargs)
+
+
+def render_2d_video(*args, **kwargs):
+    """Load NumPy/Pillow 2D rendering dependencies only for an animation project."""
+    from animation_2d import render_2d_video as _render_2d_video
+    return _render_2d_video(*args, **kwargs)
+
+
 from research_engine import collect_research
 from archive_video_sources import nasa_video_search, loc_video_search, internet_archive_video_search
 from footage_rights import assess_source_rights
@@ -43,7 +54,7 @@ from footage_optimizer import (scene_priority_score, score_clip_for_scene, desir
 from soundtrack import generate_ambient_bed, generate_transition_fx
 from hardware import hardware_report, ram_status_gb
 from motion_graphics import build_scene_graphics
-from animation_2d import render_2d_video, AnimationCancelledError, classify_scene
+from studio_exceptions import AnimationCancelledError
 from hyperframes_engine import (render_hyperframes_video, write_hyperframes_project, resolve_hyperframes_runtime,
                                  should_use_hyperframes, HyperFramesUnavailable, HyperFramesRenderError, HyperFramesCancelled)
 from project_modes import (DOCUMENTARY_FOOTAGE, FULL_2D_ANIMATION, DEFAULT_PROJECT_MODE,
@@ -61,7 +72,7 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.4.1"
+APP_VERSION = "1.4.2"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
 KOKORO_DEFAULT_VOICE_ID = "kokoro_af_heart"
@@ -349,11 +360,24 @@ def wikipedia_research(topic: str, max_pages: int = 5) -> tuple[str, list[dict[s
 
 
 def load_hook_formulas() -> list[dict[str, str]]:
-    try:
-        data = json.loads((RESOURCE_DIR / "hooks.json").read_text(encoding="utf-8"))
-        return list(data.get("hooks", []))
-    except Exception:
-        return []
+    """Load hook formulas from the active PyInstaller resource or source folder."""
+    candidates = (
+        RESOURCE_DIR / "hooks.json",
+        APP_DIR / "hooks.json",
+        Path(__file__).resolve().parent / "hooks.json",
+    )
+    for path in dict.fromkeys(candidates):
+        try:
+            if not path.is_file():
+                continue
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+            hooks = data.get("hooks", []) if isinstance(data, dict) else []
+            valid = [item for item in hooks if isinstance(item, dict) and str(item.get("name", "")).strip()]
+            if valid:
+                return valid
+        except (OSError, UnicodeError, json.JSONDecodeError, TypeError):
+            continue
+    return []
 
 
 def score_hook_candidate(text: str, title: str, topic: str) -> dict[str, Any]:
@@ -2694,8 +2718,6 @@ class StudioApp:
         if icon_path.is_file():
             try: self.root.iconbitmap(default=str(icon_path))
             except Exception: pass
-        try: ensure_internal_handoff(RESOURCE_DIR, APP_VERSION)
-        except Exception: pass
         self.events: queue.Queue = queue.Queue()
         self.busy = False
         self.pending_voice_pipeline = False
@@ -2712,6 +2734,18 @@ class StudioApp:
         (USER_DATA_DIR / "youtube_audio_library").mkdir(parents=True, exist_ok=True)
         (USER_DATA_DIR / "output").mkdir(parents=True, exist_ok=True)
         self.root.after(150, self._poll)
+        threading.Thread(target=self._load_startup_data_worker, daemon=True).start()
+
+    def _load_startup_data_worker(self) -> None:
+        try:
+            ensure_internal_handoff(RESOURCE_DIR, APP_VERSION)
+        except Exception:
+            pass
+        try:
+            saved_keys = load_saved_api_keys()
+        except Exception:
+            saved_keys = {}
+        self.events.put(("saved_api_keys_loaded", saved_keys))
 
     def _bind_clipboard_shortcuts(self, widget) -> None:
         """Bind paste consistently across Persian/English Windows keyboard layouts."""
@@ -2849,49 +2883,6 @@ class StudioApp:
         widget.bind("<Leave>", self._schedule_help_popup_close, add="+")
         widget.bind("<Button-1>", show, add="+")
 
-    def _selected_hook_help(self) -> dict[str, str]:
-        selected = self.hook_choice.get()
-        if selected.startswith("Auto"):
-            return {"title": "Auto — انتخاب هوشمند هوک",
-                    "purpose": "پس از تحقیق، Qwen یک فرمول را از میان ۲۱ گزینه انتخاب می‌کند و فقط همان یک شروع را می‌نویسد.",
-                    "best_for": "وقتی می‌خواهی خود مدل بر اساس شواهد، موضوع و تصاویر در دسترس بهترین شروع را برگزیند.",
-                    "example": "یک فرمول مستند و قابل‌اجرا انتخاب می‌شود؛ چند پیشنهاد به کاربر نمایش داده نمی‌شود."}
-        item = next((h for h in load_hook_formulas() if h.get("name") == selected), {})
-        return {"title": str(item.get("name", selected)),
-                "purpose": str(item.get("purpose_fa", item.get("recipe", ""))),
-                "best_for": str(item.get("best_for_fa", item.get("avoid", ""))),
-                "example": str(item.get("example_fa", item.get("example", "")))}
-
-    def open_hook_guide(self) -> None:
-        formulas = load_hook_formulas()
-        win = tk.Toplevel(self.root); win.title("راهنمای تصویری ۲۱ فرمول هوک")
-        win.geometry("940x700"); win.transient(self.root)
-        ttk.Label(win, text="هر فرمول را بشناس؛ در حالت Auto خود Qwen بعد از تحقیق فقط یکی را انتخاب می‌کند.",
-                  wraplength=900, justify="right").pack(anchor="e", padx=14, pady=10)
-        wrap = ttk.Frame(win); wrap.pack(fill="both", expand=True, padx=10, pady=(0, 10))
-        canvas = tk.Canvas(wrap, highlightthickness=0, background="#e8eef6")
-        scroll = ttk.Scrollbar(wrap, orient="vertical", command=canvas.yview)
-        inner = ttk.Frame(canvas)
-        inner.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.create_window((0,0), window=inner, anchor="nw", width=890)
-        canvas.configure(yscrollcommand=scroll.set)
-        canvas.pack(side="left", fill="both", expand=True); scroll.pack(side="right", fill="y")
-        for idx, item in enumerate(formulas):
-            details = {"title": str(item.get("name","")),
-                       "purpose": str(item.get("purpose_fa", item.get("recipe",""))),
-                       "best_for": str(item.get("best_for_fa", item.get("avoid",""))),
-                       "example": str(item.get("example_fa", item.get("example","")))}
-            row = ttk.Frame(inner, padding=(10,7), style="Card.TFrame"); row.pack(fill="x", pady=4)
-            preview = tk.Canvas(row, width=104, height=62, bg="#111c33", highlightthickness=0)
-            preview.pack(side="right", padx=(0,10)); self._draw_help_preview(preview,"hook",idx)
-            info = ttk.Frame(row); info.pack(side="right", fill="x", expand=True)
-            ttk.Label(info, text=f"{idx+1:02d}. {details['title']}", style="CardTitle.TLabel").pack(anchor="e")
-            ttk.Label(info, text=f"کاربرد: {details['purpose']}", wraplength=600, justify="right").pack(anchor="e")
-            ttk.Label(info, text=f"مناسب برای: {details['best_for']}", wraplength=600, justify="right").pack(anchor="e")
-            button = ttk.Button(row, text="ⓘ", width=3, command=lambda d=details,i=idx: self._show_help_popup(win,d["title"],d["purpose"],d["best_for"],d["example"],"hook",i))
-            button.pack(side="left", padx=6); self._bind_hover_help(button, details, "hook", idx)
-        canvas.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(int(-1*(e.delta/120)),"units"))
-
     def _style_help_items(self) -> list[dict[str, str]]:
         return [
             {"key":"auto","title":"Auto — انتخاب هوشمند",
@@ -2917,13 +2908,6 @@ class StudioApp:
         if item is None: item = self._style_help_items()[0]
         return {"title":item["title"],"purpose":item["purpose"],
                 "best_for":item["best_for"],"example":item["example"]}
-
-    def _show_selected_hook_popup(self) -> None:
-        details = self._selected_hook_help()
-        names = [x.get("name") for x in load_hook_formulas()]
-        idx = names.index(self.hook_choice.get()) if self.hook_choice.get() in names else 0
-        self._show_help_popup(self.hook_info_btn, details["title"], details["purpose"],
-                              details["best_for"], details["example"], "hook", idx)
 
     def _show_selected_style_popup(self) -> None:
         details = self._selected_style_help()
@@ -3029,7 +3013,6 @@ class StudioApp:
             ttk.Label(card, text=label, style="StatusTitle.TLabel").pack(anchor="e")
             ttk.Label(card, text=value, style="StatusValue.TLabel").pack(anchor="e")
 
-        total_ram, _ = memory_status_gb()
         self.project_mode_labels = {
             DOCUMENTARY_FOOTAGE: "مستند با ویدئوهای واقعی",
             FULL_2D_ANIMATION: "انیمیشن کامل دوبعدی",
@@ -3040,11 +3023,12 @@ class StudioApp:
         self.model = tk.StringVar(value=DEFAULT_MODEL)
         self.vision_model = tk.StringVar(value=DEFAULT_VISION_MODEL)
         self.hook_choice = tk.StringVar(value="Auto — choose best fit")
-        saved = load_saved_api_keys()
-        self.pexels = tk.StringVar(value=saved.get("pexels", ""))
-        self.pixabay = tk.StringVar(value=saved.get("pixabay", ""))
-        self.dvids = tk.StringVar(value=saved.get("dvids", ""))
-        self.youtube_api = tk.StringVar(value=saved.get("youtube", ""))
+        self.hook_formulas = load_hook_formulas()
+        self.hook_description_var = tk.StringVar(value="")
+        self.pexels = tk.StringVar(value="")
+        self.pixabay = tk.StringVar(value="")
+        self.dvids = tk.StringVar(value="")
+        self.youtube_api = tk.StringVar(value="")
         self.remember_keys = tk.BooleanVar(value=True)
         self.voice = tk.StringVar(value=KOKORO_DEFAULT_VOICE_ID)
         self.voice_label = tk.StringVar(value="Kokoro AF Heart — صدای اصلی")
@@ -3111,17 +3095,15 @@ class StudioApp:
         field(basic, "موضوع و ایده ویدئو (متن خروجی انگلیسی ساخته می‌شود)", self.topic, 2)
         field(basic, "مدت مستند (دقیقه)", self.duration, 3, width=12)
         ttk.Label(basic, text="فرمول شروع جذاب", style="App.TLabel").grid(row=4, column=2, sticky="e", padx=(8, 0), pady=3)
-        hook_names = ["Auto — choose best fit"] + [h.get("name", "") for h in load_hook_formulas()]
+        hook_names = ["Auto — choose best fit"] + [h["name"] for h in self.hook_formulas]
         self.hook_combo = ttk.Combobox(basic, textvariable=self.hook_choice, values=hook_names,
                                        state="readonly", width=48)
         self.hook_combo.grid(row=4, column=1, sticky="ew", pady=3)
-        self.hook_info_btn = ttk.Button(basic, text="ⓘ", width=3, command=self.open_hook_guide)
-        self.hook_info_btn.grid(row=4, column=0, sticky="w", padx=(0,6), pady=3)
-        self.hook_info_btn.bind("<Enter>", lambda _e: self._show_selected_hook_popup(), add="+")
-        self.hook_info_btn.bind("<Leave>", self._schedule_help_popup_close, add="+")
-        self.hook_guide_btn = ttk.Button(basic, text="راهنمای تصویری ۲۱ هوک", style="Soft.TButton",
-                                         command=self.open_hook_guide)
-        self.hook_guide_btn.grid(row=8, column=0, columnspan=3, sticky="ew", pady=(5,0))
+        self.hook_combo.bind("<<ComboboxSelected>>", self._on_hook_choice_changed)
+        ttk.Label(basic, textvariable=self.hook_description_var, style="Muted.TLabel",
+                  wraplength=430, justify="right").grid(
+            row=8, column=0, columnspan=3, sticky="ew", pady=(5, 0))
+        self._on_hook_choice_changed()
         ttk.Label(basic, text="کیفیت خروجی", style="App.TLabel").grid(row=5, column=2, sticky="e", padx=(8, 0), pady=3)
         ttk.Combobox(basic, textvariable=self.quality, values=["auto", "720p", "1080p"],
                      state="readonly", width=12).grid(row=5, column=1, sticky="ew", pady=3)
@@ -3160,24 +3142,31 @@ class StudioApp:
             advanced, text="حداقل دو ویدئوی منبع مستقل لازم است؛ انتخاب صحنه‌ها بر اساس ارزش محتوا و کیفیت منبع انجام می‌شود.",
             style="Muted.TLabel", wraplength=440, justify="right")
         self.selection_note.grid(row=6, column=0, columnspan=3, sticky="e", pady=2)
-        note_text = (f"Ollama موتور اجرای محلی است؛ Qwen3 مدل زبانی است. فقط 1.7B و 4B پشتیبانی می‌شوند. "
-                     f"پیشنهاد RAM فعلی: {recommended_local_model()}. مدل 4B حافظه بیشتری می‌خواهد.")
+        note_text = ("Ollama موتور اجرای محلی است؛ Qwen3 مدل زبانی است. فقط 1.7B و 4B پشتیبانی می‌شوند. "
+                     "مدل 1.7B برای سیستم‌های کم‌حافظه مناسب‌تر است؛ مدل 4B به RAM آزاد بیشتری نیاز دارد.")
         ttk.Label(advanced, text=note_text, style="Muted.TLabel", wraplength=440,
                   justify="right").grid(row=7, column=0, columnspan=3, sticky="e", pady=2)
-        model_downloads = ttk.Frame(advanced, style="Card.TFrame")
-        model_downloads.grid(row=8, column=1, sticky="ew", pady=(5, 2))
+        model_downloads = ttk.Frame(advanced, style="App.TFrame")
+        model_downloads.grid(row=8, column=0, columnspan=3, sticky="ew", pady=(10, 6))
+        model_downloads.columnconfigure(0, weight=1)
+        model_downloads.columnconfigure(1, weight=1)
         self.model_download_buttons = {}
-        for tag, caption in (("qwen3:1.7b", "دانلود Qwen3 1.7B"), ("qwen3:4b", "دانلود Qwen3 4B")):
-            button = ttk.Button(model_downloads, text=caption,
-                                command=lambda selected=tag: self.prepare_local_ai_action(model=selected))
-            button.pack(side="right", padx=3)
+        for column, (tag, caption) in enumerate((
+            ("qwen3:4b", "دانلود Qwen3 4B"),
+            ("qwen3:1.7b", "دانلود Qwen3 1.7B"),
+        )):
+            button = ttk.Button(
+                model_downloads, text=caption, width=23,
+                command=lambda selected=tag: self.prepare_local_ai_action(model=selected),
+            )
+            button.grid(row=0, column=column, sticky="ew", padx=7, pady=3)
             self.model_download_buttons[tag] = button
         self.model_download_status_var = tk.StringVar(value="برای هر مدل، دکمه دانلود جداگانه دارد.")
         ttk.Label(advanced, textvariable=self.model_download_status_var, style="Muted.TLabel",
                   wraplength=430, justify="right").grid(row=9, column=0, columnspan=3, sticky="e", pady=(2,0))
         self.model_download_progress = ttk.Progressbar(
             advanced, mode="determinate", maximum=100, style="Horizontal.TProgressbar")
-        self.model_download_progress.grid(row=10, column=0, columnspan=3, sticky="ew", pady=(2,5))
+        self.model_download_progress.grid(row=10, column=0, columnspan=3, sticky="ew", pady=(4,7))
         ttk.Label(advanced, text="سبک انیمیشن دوبعدی", style="App.TLabel").grid(row=11, column=2, sticky="e", padx=(8, 0), pady=3)
         self.animation_style_combo = ttk.Combobox(
             advanced, textvariable=self.animation_style,
@@ -3299,6 +3288,27 @@ class StudioApp:
             if selected == label or selected == getattr(self, "project_mode_labels", {}).get(mode):
                 return mode
         return DEFAULT_PROJECT_MODE
+
+    def _on_hook_choice_changed(self, _event=None) -> None:
+        """Show an explanation for the selected hook below the list."""
+        selected = str(self.hook_choice.get() or "")
+        if selected.startswith("Auto"):
+            description = (
+                "Auto: پس از تحقیق، Qwen یکی از ۲۱ فرمول را بر اساس شواهد، موضوع و تصاویر موجود "
+                "انتخاب می‌کند و فقط همان شروع را می‌نویسد."
+            )
+        else:
+            item = next((h for h in self.hook_formulas if h.get("name") == selected), None)
+            if item is None:
+                description = "برای این گزینه توضیحی پیدا نشد؛ فایل ۲۱ فرمول هوک را بررسی کنید."
+            else:
+                purpose = str(item.get("purpose_fa") or item.get("recipe") or "").strip()
+                best_for = str(item.get("best_for_fa") or item.get("avoid") or "").strip()
+                example = str(item.get("example_fa") or item.get("example") or "").strip()
+                description = f"کاربرد: {purpose}\nمناسب برای: {best_for}"
+                if example:
+                    description += f"\nنمونه: {example}"
+        self.hook_description_var.set(description)
 
     def _on_voice_choice(self, _event=None) -> None:
         selected = self.voice_label.get()
@@ -3674,6 +3684,16 @@ class StudioApp:
                 kind, value = self.events.get_nowait()
                 if kind == "log":
                     self._write_log(value)
+                elif kind == "saved_api_keys_loaded":
+                    variables = {
+                        "pexels": self.pexels,
+                        "pixabay": self.pixabay,
+                        "dvids": self.dvids,
+                        "youtube": self.youtube_api,
+                    }
+                    for key, variable in variables.items():
+                        if not variable.get().strip():
+                            variable.set(str(value.get(key, "") or ""))
                 elif kind == "script_review_required":
                     if self.cancel_event.is_set(): value["event"].set()
                     else: self._open_script_review(value)
