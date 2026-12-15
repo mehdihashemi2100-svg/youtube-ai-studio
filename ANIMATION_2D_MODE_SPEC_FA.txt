@@ -1,32 +1,35 @@
-موتور مستقل انیمیشن دوبعدی — YouTube AI Studio 1.2.2 DEV
+مشخصات حالت انیمیشن دوبعدی — استودیوی هوشمند مهدی 1.4.0
 
 قانون حالت‌ها
-- Documentary پیش‌فرض و فقط فوتیج واقعی؛ موتور 2D در آن call نمی‌شود.
-- Full 2D Animation فقط با انتخاب صریح کاربر و به‌صورت پروژه مستقل ۱ تا ۳ دقیقه عمودی 9:16 ساخته می‌شود؛ هر footage assignment واقعی با safety error رد می‌شود.
+- Documentary پیش‌فرض و فقط فوتیج واقعی است؛ موتور انیمیشن دوبعدی در آن فراخوانی نمی‌شود.
+- Full 2D Animation فقط با انتخاب صریح کاربر و به‌صورت پروژه مستقل حداکثر ۳ دقیقه‌ای ساخته می‌شود؛ هر تخصیص فوتیج واقعی در این حالت با خطای ایمنی رد می‌شود.
+- انتخاب Auto سبک، تنها در حالت Full 2D Animation کاربرد دارد.
 
-موتور اصلی: HyperFrames CLI 0.9.92 + GSAP 3.15.1
-- HyperFrames تحت Apache-2.0؛ GSAP تحت Standard no-charge license.
-- Node.js 24.22.3 به صورت private runtime، Chromium headless pinned و FFmpeg private در Windows build آماده می‌شوند.
-- compositionهای original با HTML/CSS/SVG و GSAP ساخته می‌شوند؛ `vendor/gsap.min.js` محلی کپی می‌شود و رندر به CDN نیاز ندارد.
-- Timelineها paused، finite و seekable هستند. root و clips مشخصات اندازه/مدت/start/track دارند.
-- Windows build: npm versions pinned, Node hash verified, license inventory, Chromium browser ensure، GSAP/FFmpeg hash، lint/doctor/render پیش از PyInstaller و پس از PyInstaller.
-- telemetry و update-checks خاموش‌اند؛ skill installer و auth/cloud services استفاده نمی‌شود.
+سبک‌های مجاز رابط
+1. Auto — مدل Qwen پس از تحقیق درباره موضوع، شواهد، لحن و ساختار روایت فقط یک سبک را انتخاب می‌کند و دلیل انتخاب را در storyboard و ANIMATION_STYLE_DECISION.txt ثبت می‌کند.
+2. Sketchbook — سبک دفتر طراحی با جزئیات دستی و خطوط ترسیمی.
+3. Cinematic — رنگ و نور دراماتیک و قاب‌بندی سینمایی.
+4. Anime Story — موشن‌کمیک انیمه‌ای سبک با شخصیت راهنمای تکرارشونده در کنار تصاویر فناوری.
 
-Fallback داخلی
-- Pillow/NumPy/FFmpeg برای توسعه/زمان نبود HyperFrames. رندر fallback در گزارش با دلیل مشخص می‌شود. User cancellation هرگز fallback نمی‌شود.
+سبک‌های حذف‌شده
+- Clean Editorial از فهرست نهایی حذف شده است.
+- Technical Blueprint از فهرست نهایی حذف شده است.
+- Character Cartoon به‌عنوان حالت مستقل تأیید نشد و در برنامه قرار نمی‌گیرد.
 
-سبک و خروجی
-- سبک‌ها: Sketchbook، Cinematic، Clean Editorial، Technical Blueprint.
-- موضوع‌ها: chip، AI/network، server، robotics، smartphone، cyber security، space، energy، map و generic.
-- انیمیشن: vector diagrams، traces، pulses، title and lower-third motion، scene transitions و data callouts.
-- CPU-first، 24 fps، 720p Auto روی سیستم کم‌منبع، 9:16، حداکثر 180 ثانیه. GPU لازم نیست. HyperFrames فقط با حداقل RAM کل 7GB و RAM آزاد 2.5GB اجرا می‌شود؛ روی سیستم 4GB و هر سیستم با حافظهٔ آزاد کم، renderer سبک Pillow/FFmpeg انتخاب می‌شود. مدل‌های محلی Ollama پیش از رندر unload می‌شوند.
+محدودیت Anime Story در 1.4.0
+- رندرر داخلی Pillow یک شخصیت راهنمای دوبعدی با طراحی انیمه‌الهام، چهره ثابت و حرکت ساده دست، حالت دهان و حرکت عمودی ایجاد می‌کند.
+- شخصیت در صحنه‌های متوالی تکرار می‌شود و در کنار او تصویر فنی همان صحنه نمایش داده می‌شود.
+- این پیاده‌سازی یک موشن‌کمیک procedural سبک است؛ انیمه فریم‌به‌فریم، rig چندلایه حرفه‌ای، تغییرات پیچیده بدن/حالت چهره و lip-sync دقیق یا کلمه‌به‌کلمه ارائه نمی‌کند.
+- برای حفظ لایه شخصیت، Anime Story به رندرر داخلی Pillow/FFmpeg هدایت می‌شود و از مسیر HyperFrames faceless استفاده نمی‌کند.
+- خروجی باید قبل از انتشار از نظر تناسب شخصیت با هر صحنه و کیفیت بصری بررسی شود.
 
-محدودیت
-این موشن‌گرافیک برداری/اینفوگرافیک است، نه کارتون دست‌کشیده با ریگ کاراکتر در حد استودیوی انیمیشن و نه clone کد Skill. Runtime اصلی در محیط ساخت فعلی به دلیل عدم دسترسی DNS به npm نصب و render واقعی نشده؛ Windows CI باید آن را نصب و smoke test کند.
+موتور پایه و خروجی
+- HyperFrames CLI + GSAP + Chromium برای Sketchbook و Cinematic، وقتی runtime و حافظه کافی وجود دارد.
+- Pillow/NumPy/FFmpeg به‌عنوان رندرر سبک داخلی و مسیر Anime Story.
+- CPU-first و خروجی 24 fps؛ اندازه و نسبت تصویر از پروفایل خروجی تعیین می‌شود.
+- در صورت کمبود حافظه، رندرر سبک استفاده می‌شود؛ مدل‌های Ollama پیش از رندر unload می‌شوند.
+- زیرنویس و صدای گوینده پس از ساخت تصویر در مسیر نهایی ادغام می‌شوند.
 
-
-Skill و استایل در نسخه 1.2.2
-- adapter محلی `skills/hyperframes_faceless_explainer/` از workflowهای رسمی HyperFrames `faceless-explainer`, `hyperframes-animation`, `hyperframes-creative` برداشت شده است؛ متن upstream verbatim کپی نشده است.
-- `animation_skill.py` directive فشرده را فقط در Full 2D Animation به prompt مدل محلی تزریق می‌کند. Documentary نه skill را load می‌کند و نه انیمیشن تولید می‌کند.
-- هر scene باید heading، narration، visual_summary و 1 تا 3 art-direction query داشته باشد.
-- چهار preset: Sketchbook، Clean Editorial، Cinematic و Technical Blueprint؛ هر چهار گزینه در fallback سبک هم render متفاوت دارند.
+راهنمای رابط
+- کنار سبک Auto، Sketchbook، Cinematic و Anime Story علامت اطلاعات قرار می‌گیرد.
+- راهنما کاربرد، موارد مناسب، مثال و تصویر نمونه را نشان می‌دهد.
