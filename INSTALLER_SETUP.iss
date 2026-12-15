@@ -1,8 +1,8 @@
-#define MyAppName "YouTube AI Studio"
+#define MyAppName "استودیوی هوشمند مهدی"
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
-#define MyAppPublisher "YouTube AI Studio"
+#define MyAppPublisher "Mehdi's YouTube AI Studio"
 [Setup]
 AppId={{D1B2F43D-5E87-49E2-9A73-5E3B2F0A9019}
 AppName={#MyAppName}
@@ -11,7 +11,7 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={localappdata}\Programs\YouTube AI Studio
 DefaultGroupName={#MyAppName}
 OutputDir=installer_output
-OutputBaseFilename=YouTubeAIStudio_Setup_v{#MyAppVersion}
+OutputBaseFilename=Mahdi_YouTubeAIStudio_Setup_v{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -21,6 +21,7 @@ RestartApplications=no
 VersionInfoVersion={#MyAppVersion}
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoProductName={#MyAppName}
+SetupIconFile=assets\app_icon.ico
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
@@ -30,7 +31,7 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 [Files]
 Source: "dist\YouTubeAIStudio\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 [Icons]
-Name: "{autoprograms}\YouTube AI Studio"; Filename: "{app}\YouTubeAIStudio.exe"
-Name: "{autodesktop}\YouTube AI Studio"; Filename: "{app}\YouTubeAIStudio.exe"; Tasks: desktopicon
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\YouTubeAIStudio.exe"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\YouTubeAIStudio.exe"; Tasks: desktopicon
 [Run]
 Filename: "{app}\YouTubeAIStudio.exe"; Description: "Launch YouTube AI Studio"; Flags: nowait postinstall skipifsilent
