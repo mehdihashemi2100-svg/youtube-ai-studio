@@ -1,4 +1,4 @@
-# استودیوی هوشمند مهدی — Mehdi's YouTube AI Studio 1.4.2
+# Mehdi's YouTube AI Studio 1.4.3
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
@@ -6,16 +6,16 @@ Windows x64 desktop application for researching and producing English-language t
 - **Documentary:** researches a topic and finds real video footage. At least two distinct source video files must actually be used in the final timeline. Vertical 9:16 through 3:00; 16:9 above 3:00.
 - **Full 2D Animation:** separate opt-in mode; no real documentary footage is mixed into it.
 - 3D generation is not included.
-- The UI is organized into three Persian steps: project/output, sources/API keys, and voice/music.
+- The UI is organized into three Persian tabs: project/output, sources/API keys, and voice/music.
 
 ## Local AI models
 - Only **Qwen3 1.7B** and **Qwen3 4B** are offered.
-- Each model has its own download button. The app displays which model is being prepared, download progress when provided by Ollama, and a final installed/failed status.
+- Each model has its own download button. The app displays which model is being prepared, current-layer and aggregate download progress, transfer speed, stall detection/retries and registry-connectivity diagnostics.
 - Existing Ollama and model installs are reused. The app does not silently substitute a different Qwen model.
 - Qwen3 model weights are downloaded on first use and are not embedded in the offline Setup.
 
 ## Hooks and research
-- 21 hook formulas are available, with Persian guidance and examples in the in-app visual guide.
+- 21 hook formulas are available, with Persian guidance and examples in the hook dropdown explanations.
 - In Auto mode, Qwen reads the research notes and returns **one** evidence-led hook from the 21 formulas. It does not show a list of alternative hooks.
 - A manually selected hook formula remains available.
 - Research material is treated as untrusted input; unsupported statistics, dates, quotes or claims must not be invented.
