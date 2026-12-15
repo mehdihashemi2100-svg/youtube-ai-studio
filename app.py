@@ -594,7 +594,7 @@ def ollama_generate(topic: str, duration: int, model: str, research: str, q: que
                           "The first scene narration MUST begin with selected_hook (or a natural, faithful version of it).")
     if mode == FULL_2D_ANIMATION:
         style_instruction = (
-            "The animation style request is AUTO: after considering the topic, research, emotional tone and story structure, choose exactly ONE of sketchbook, cinematic, anime_story. "
+            "The animation style request is AUTO: after considering the topic, research, emotional tone and story structure, choose exactly ONE of sketchbook, cinematic, character_cartoon, anime_motion_comic. "
             "Return that one choice as selected_animation_style and explain the choice briefly in Persian."
             if animation_style == "auto" else
             f"The user selected the animation style {animation_style}. Use that style exactly; do not substitute another. Explain its fit briefly in Persian."
@@ -654,7 +654,7 @@ Return this exact JSON structure:
   "selected_hook_formula": "the winning formula name",
   "selected_hook_reason": "Persian explanation of the winning formula",
   "hook_score": {{"specificity":1,"curiosity":1,"title_alignment":1,"credibility":1,"brevity":1}},
-  "selected_animation_style": "sketchbook or cinematic or anime_story (only for full 2D mode)",
+  "selected_animation_style": "sketchbook or cinematic or character_cartoon or anime_motion_comic (only for full 2D mode)",
   "animation_style_reason": "brief Persian explanation (only for full 2D mode)",
   "scenes": [
     {{"heading":"short scene heading", "narration":"voiceover text", "visual_summary":"one-sentence central visual metaphor", "visual_queries":["{ '2D art direction: subject, composition, foreground/background layers, staged reveal/action and camera transition' if mode == FULL_2D_ANIMATION else 'specific searchable real video footage phrase' }"]}}
@@ -667,7 +667,7 @@ Rules:
 - Use a precise, verifiable detail only when supported by research notes. Never fabricate a statistic, quote, date or dramatic claim. If a formula cannot be used honestly for this topic, choose another formula.
 - {narration_rule}
 - If the user selected a manual hook formula, the single hook must use that exact formula. If Auto is selected, the selected_hook_formula must be one of the 21 supplied formulas and the selected_hook_reason must explain the choice.
-- For full 2D mode, select exactly one allowed style (sketchbook, cinematic, anime_story) when Auto is requested. Anime Story is a motion-comic with one recurring guide character; keep the design consistent in the scene directions. Do not select or mention Character Cartoon, Clean Editorial or Technical Blueprint.
+- For full 2D mode, select exactly one allowed style (sketchbook, cinematic, character_cartoon, anime_motion_comic) when Auto is requested. Character Cartoon is a friendly rounded cartoon presenter with expressive blinks and gestures. Anime / Motion Comic is a separate anime-inspired presenter with a sharper silhouette and distinct visual language. Keep each chosen character design consistent across scenes. Do not select Clean Editorial or Technical Blueprint.
 - Provide an on-screen visual plan for every scene via visual_queries. {visual_mode_rules}
 - Each scene's visual_queries should be specific, distinct and practical. Use different camera scales and settings where relevant.
 - Avoid copyrighted movie/TV titles or requests to download from YouTube.
@@ -727,7 +727,7 @@ Rules:
         data["hook_score"] = chosen_hook.get("score_breakdown", {})
         data["selected_hook_score"] = chosen_hook.get("score", 0)
         if mode == FULL_2D_ANIMATION:
-            allowed_styles = {"sketchbook", "cinematic", "anime_story"}
+            allowed_styles = {"sketchbook", "cinematic", "character_cartoon", "anime_motion_comic"}
             selected_style = str(data.get("selected_animation_style", "sketchbook")).strip().lower()
             if animation_style in allowed_styles:
                 selected_style = animation_style
@@ -2264,15 +2264,18 @@ def render_full_2d_project(data: dict[str, Any], project: Path, piper_voice: str
     # Chromium + FFmpeg). The small Pillow renderer remains a safe offline fallback.
     hyperframes_source = project / "hyperframes_project"
     hf_runtime = resolve_hyperframes_runtime(RESOURCE_DIR)
-    use_hyperframes = (art_style != "anime_story" and hf_runtime is not None and hf_runtime.gsap is not None
+    presenter_styles = {"character_cartoon", "anime_motion_comic"}
+    use_hyperframes = (art_style not in presenter_styles and hf_runtime is not None and hf_runtime.gsap is not None
                        and should_use_hyperframes(total_ram, available_ram))
     if use_hyperframes:
         write_hyperframes_project(hyperframes_source, scenes, durations, width, height, art_style,
                                   fps=24, gsap_asset=hf_runtime.gsap)
         logq(q, f"Using HyperFrames + Chromium: {total_ram:.1f} GB total RAM, {available_ram:.1f} GB available.")
     else:
-        if art_style == "anime_story":
-            reason = "Anime Story uses the built-in recurring-character motion-comic renderer, so the character layer is preserved by the CPU renderer."
+        if art_style == "anime_motion_comic":
+            reason = "Anime / Motion Comic uses its built-in recurring anime presenter renderer."
+        elif art_style == "character_cartoon":
+            reason = "Character Cartoon uses its separate rounded cartoon presenter renderer."
         elif total_ram is not None and available_ram is not None:
             reason = f"HyperFrames skipped for memory safety ({total_ram:.1f} GB total / {available_ram:.1f} GB available); using lightweight CPU renderer."
         else:
@@ -2879,18 +2882,21 @@ class StudioApp:
 
     def _style_help_items(self) -> list[dict[str, str]]:
         return [
-            {"key":"auto","title":"Auto — انتخاب هوشمند","purpose":"Qwen پس از تحقیق، یک سبک را انتخاب و دلیل انتخاب را در پروژه ثبت می‌کند.",
-             "best_for":"وقتی می‌خواهی سبک بر اساس موضوع، لحن و نوع داستان تعیین شود.",
-             "example":"برای روایت فنی ممکن است Sketchbook یا Cinematic و برای داستان آینده‌نگر Anime Story را برگزیند.","preview":"style_auto"},
+            {"key":"auto","title":"Auto — انتخاب هوشمند","purpose":"Qwen پس از تحقیق، یک سبک را از میان چهار سبک تصویری انتخاب و دلیلش را در پروژه ثبت می‌کند.",
+             "best_for":"وقتی می‌خواهی سبک متناسب با موضوع، لحن و ساختار روایت به‌طور خودکار انتخاب شود.",
+             "example":"برای یک فناوری آینده‌نگر ممکن است Anime / Motion Comic و برای یک توضیح آموزشی Character Cartoon را برگزیند.","preview":"style_auto"},
             {"key":"sketchbook","title":"Sketchbook — دفتر طراحی","purpose":"ظاهر طراحی دستی با خطوط مدادی، بافت کاغذ و حس دفتر ایده‌پردازی.",
              "best_for":"تاریخچه اختراع‌ها، ایده‌ها، مسیر شکل‌گیری محصول و توضیح مفاهیم.",
              "example":"یک مخترع، طرح اولیه دستگاه را روی دفتر می‌کشد و قطعات کم‌کم نمایان می‌شوند.","preview":"style_sketchbook"},
             {"key":"cinematic","title":"Cinematic — سینمایی","purpose":"فضای تاریک و دراماتیک، نورپردازی، کنتراست و حرکت‌های تصویری چشمگیر.",
              "best_for":"داستان‌های پرهیجان فناوری، رقابت شرکت‌ها، اکتشافات و اتفاقات مهم.",
              "example":"نمای نزدیک از یک ربات در نور کم و آشکارشدن تدریجی قابلیت آن.","preview":"style_cinematic"},
-            {"key":"anime_story","title":"Anime Story — انیمه داستانی","purpose":"موشن‌کمیک دوبعدی با یک شخصیت راهنمای تکرارشونده، حرکت ساده دست و چهره و تصاویر فناوری در کنار او.",
-             "best_for":"روایت‌های علمی‌تخیلی و داستانی درباره ربات‌ها، هوش مصنوعی و آینده فناوری.",
-             "example":"شخصیت انیمه‌ای در هر صحنه موضوع را معرفی می‌کند و در کنار او تصویر فناوری تغییر می‌کند. حرکت دهان تقریبی است و هنوز لب‌خوانی واژه‌به‌واژه نیست.","preview":"style_anime"}
+            {"key":"character_cartoon","title":"Character Cartoon — کارتونی شخصیت‌محور","purpose":"سبک کارتونی مستقل با شخصیت راهنمای گرد و دوستانه، چهره متحرک، پلک‌زدن، لبخند و حرکت دست‌ها.",
+             "best_for":"ویدئوهای آموزشی، توضیح مفاهیم پیچیده و روایت‌های صمیمی با یک مجری کارتونی ثابت.",
+             "example":"یک مجری کارتونی در کنار تراشه یا ربات، قطعات را معرفی می‌کند و با دست به بخش مورد بحث اشاره می‌کند.","preview":"style_character_cartoon"},
+            {"key":"anime_motion_comic","title":"Anime / Motion Comic — موشن‌کمیک انیمه‌ای","purpose":"سبک جداگانه با شخصیت راهنمای انیمه‌الهام، چشم‌های بزرگ‌تر، طراحی مو و حرکت ساده صورت و دست‌ها.",
+             "best_for":"داستان‌های آینده‌نگر، ربات‌ها، هوش مصنوعی و روایت‌های علمی‌تخیلی.",
+             "example":"شخصیت انیمه‌ای در هر صحنه موضوع را معرفی می‌کند و تصویر فناوری در سمت دیگر قاب تغییر می‌کند. حرکت دهان تقریبی است و لب‌خوانی دقیق کلمه‌به‌کلمه نیست.","preview":"style_anime"}
         ]
 
     def _selected_style_help(self) -> dict[str, str]:
@@ -2910,9 +2916,10 @@ class StudioApp:
     def _show_selected_style_popup(self) -> None:
         details = self._selected_style_help()
         selected = self.animation_style.get()
-        idx = {"Auto":0,"Sketchbook":1,"Cinematic":2,"Anime Story":3}.get(selected,0)
+        idx = {"Auto":0,"Sketchbook":1,"Cinematic":2,"Character Cartoon":3,"Anime / Motion Comic":4}.get(selected,0)
         preview = {"Auto":"style_auto","Sketchbook":"style_sketchbook",
-                   "Cinematic":"style_cinematic","Anime Story":"style_anime"}.get(selected,"style_auto")
+                   "Cinematic":"style_cinematic","Character Cartoon":"style_character_cartoon",
+                   "Anime / Motion Comic":"style_anime"}.get(selected,"style_auto")
         self._show_help_popup(self.animation_style_info_btn, details["title"], details["purpose"],
                               details["best_for"], details["example"], preview, idx)
 
@@ -2931,7 +2938,7 @@ class StudioApp:
             ttk.Label(info,text="مناسب برای: "+item["best_for"],wraplength=500,justify="right").pack(anchor="e")
             btn=ttk.Button(row,text="ⓘ",width=3,command=lambda x=item:self._show_help_popup(win,x["title"],x["purpose"],x["best_for"],x["example"],x["preview"]))
             btn.pack(side="left",padx=6);self._bind_hover_help(btn,{"title":item["title"],"purpose":item["purpose"],"best_for":item["best_for"],"example":item["example"]},item["preview"])
-        ttk.Label(win,text="Anime Story در این نسخه موشن‌کمیک با شخصیت راهنما و حرکت ساده است؛ نه تولید انیمه فریم‌به‌فریم حرفه‌ای.",
+        ttk.Label(win,text="Character Cartoon و Anime / Motion Comic دو طراحی و مسیر شخصیت‌پردازی جدا دارند؛ هر دو رندرر دوبعدی سبک با حرکت ساده هستند، نه سامانه حرفه‌ای ریگ فریم‌به‌فریم یا لب‌خوانی دقیق.",
                   wraplength=830,justify="right").pack(anchor="e",padx=14,pady=8)
 
     # ---- layout -------------------------------------------------------------------------
@@ -3163,7 +3170,7 @@ class StudioApp:
         ttk.Label(advanced, text="سبک انیمیشن دوبعدی", style="App.TLabel").grid(row=11, column=2, sticky="e", padx=(8, 0), pady=3)
         self.animation_style_combo = ttk.Combobox(
             advanced, textvariable=self.animation_style,
-            values=["Auto", "Sketchbook", "Cinematic", "Anime Story"],
+            values=["Auto", "Sketchbook", "Cinematic", "Character Cartoon", "Anime / Motion Comic"],
             state="readonly", width=24)
         self.animation_style_combo.grid(row=11, column=1, sticky="ew", pady=3)
         self.animation_style_info_btn = ttk.Button(
@@ -3328,7 +3335,8 @@ class StudioApp:
                 "Auto": "auto",
                 "Sketchbook": "sketchbook",
                 "Cinematic": "cinematic",
-                "Anime Story": "anime_story",
+                "Character Cartoon": "character_cartoon",
+                "Anime / Motion Comic": "anime_motion_comic",
             }.get(self.animation_style.get(), "auto"),
         }
 
