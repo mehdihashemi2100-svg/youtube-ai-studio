@@ -3490,8 +3490,8 @@ class StudioApp:
         return model_path.is_file() and Path(str(model_path) + ".json").is_file()
 
     def preview_voice_sample(self):
-        if self.busy:
-            messagebox.showwarning("لطفاً صبر کنید", "در حال حاضر پروژه‌ای در حال تولید است.")
+        if self.busy or self.pending_voice_pipeline or self.pending_piper_test:
+            messagebox.showwarning("لطفاً صبر کنید", "صدا یا پروژه در حال آماده‌سازی/تولید است.")
             return
         cfg = self.snapshot()
         if not self._voice_pack_is_ready(cfg["voice"]):
@@ -3880,7 +3880,7 @@ class StudioApp:
             self.events.put(("local_ai_setup_error", redact(exc)))
 
     def start_pipeline(self):
-        if self.busy:
+        if self.busy or self.pending_voice_pipeline or self.pending_piper_test:
             return
         cfg = self.snapshot()
         if not cfg["topic"]:
