@@ -82,7 +82,7 @@ VOICE_DIR=USER_DATA_DIR/"voices";VOICE_DIR.mkdir(parents=True,exist_ok=True)
 os.environ["TEMP"]=str(APP_TEMP_DIR);os.environ["TMP"]=str(APP_TEMP_DIR);tempfile.tempdir=str(APP_TEMP_DIR)
 USER_AGENT = f"YouTubeAIStudio/{APP_VERSION} (local video project)"
 OLLAMA_URL = "http://127.0.0.1:11434"
-DEFAULT_MODEL = "auto"
+DEFAULT_MODEL = "qwen3:1.7b"
 DEFAULT_VISION_MODEL = "moondream:1.8b-v2-q2_K"
 PEXELS_API = "https://api.pexels.com/v1/videos/search"
 PIXABAY_API = "https://pixabay.com/api/videos/"
@@ -2650,7 +2650,7 @@ def open_path(path: str | Path) -> None:
 class StudioApp:
     def __init__(self, root: "tk.Tk"):
         self.root = root
-        self.root.title(f"YouTube AI Studio {APP_VERSION} — استودیوی هوشمند یوتیوب")
+        self.root.title(f"استودیوی هوشمند مهدی {APP_VERSION} — Mehdi's YouTube AI Studio")
         try: ensure_internal_handoff(RESOURCE_DIR, APP_VERSION)
         except Exception: pass
         self.events: queue.Queue = queue.Queue()
@@ -2658,6 +2658,9 @@ class StudioApp:
         self.pending_voice_pipeline = False
         self.pending_ai_pipeline = False
         self.local_ai_setup_busy = False
+        self._active_help_popup = None
+        self._help_close_job = None
+        self._model_download_active = None
         self.cancel_event = threading.Event()
         self.review_wait_event: threading.Event | None = None
         self.project_data: dict[str, Any] | None = None
@@ -2668,11 +2671,12 @@ class StudioApp:
         self.root.after(150, self._poll)
 
     def _bind_clipboard_shortcuts(self, widget) -> None:
-        """Add a layout-independent Ctrl+V handler for Windows keyboard layouts."""
-        try:
-            widget.bind("<Control-KeyPress>", self._handle_control_paste, add="+")
-        except Exception:
-            pass
+        """Bind paste consistently across Persian/English Windows keyboard layouts."""
+        for sequence in ("<Control-KeyPress>", "<Control-v>", "<Control-V>", "<Shift-Insert>"):
+            try:
+                widget.bind(sequence, self._handle_control_paste, add="+")
+            except Exception:
+                pass
 
     def _handle_control_paste(self, event):
         # On non-English Windows layouts Tk may report a localized keysym for
@@ -2763,7 +2767,7 @@ class StudioApp:
 
         header = ttk.Frame(outer, style="Header.TFrame", padding=(20, 14))
         header.pack(fill="x", pady=(0, 10))
-        ttk.Label(header, text="استودیوی هوشمند یوتیوب", style="Hero.TLabel").pack(anchor="e")
+        ttk.Label(header, text="استودیوی هوشمند مهدی", style="Hero.TLabel").pack(anchor="e")
         ttk.Label(header,
                   text="ساخت مستندهای فناوری به زبان انگلیسی  •  تحقیق، ویدئوی واقعی، گویندگی و تدوین خودکار",
                   style="HeroSub.TLabel").pack(anchor="e", pady=(3, 0))
@@ -2812,7 +2816,7 @@ class StudioApp:
         self.clips_per_scene = tk.StringVar(value="6")
         self.quality = tk.StringVar(value="auto")
         self.precise_word_timing = tk.BooleanVar(value=False)
-        self.animation_style = tk.StringVar(value="Sketchbook")
+        self.animation_style = tk.StringVar(value="Auto")
 
         notebook = ttk.Notebook(outer)
         notebook.pack(fill="both", expand=True, pady=(0, 9))
