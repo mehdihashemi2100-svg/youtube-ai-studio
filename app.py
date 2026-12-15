@@ -2719,6 +2719,7 @@ class StudioApp:
             try: self.root.iconbitmap(default=str(icon_path))
             except Exception: pass
         self.events: queue.Queue = queue.Queue()
+        self._startup_key_loader = load_saved_api_keys
         self.busy = False
         self.pending_voice_pipeline = False
         self.pending_ai_pipeline = False
@@ -2742,7 +2743,7 @@ class StudioApp:
         except Exception:
             pass
         try:
-            saved_keys = load_saved_api_keys()
+            saved_keys = self._startup_key_loader()
         except Exception:
             saved_keys = {}
         self.events.put(("saved_api_keys_loaded", saved_keys))
@@ -3096,7 +3097,8 @@ class StudioApp:
         field(basic, "مدت مستند (دقیقه)", self.duration, 3, width=12)
         ttk.Label(basic, text="فرمول شروع جذاب", style="App.TLabel").grid(row=4, column=2, sticky="e", padx=(8, 0), pady=3)
         hook_names = ["Auto — choose best fit"] + [h["name"] for h in self.hook_formulas]
-        self.hook_combo = ttk.Combobox(basic, textvariable=self.hook_choice, values=hook_names,
+        self.hook_names = hook_names
+        self.hook_combo = ttk.Combobox(basic, textvariable=self.hook_choice, values=self.hook_names,
                                        state="readonly", width=48)
         self.hook_combo.grid(row=4, column=1, sticky="ew", pady=3)
         self.hook_combo.bind("<<ComboboxSelected>>", self._on_hook_choice_changed)
