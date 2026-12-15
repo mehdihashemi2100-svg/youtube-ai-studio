@@ -239,8 +239,17 @@ def _pull_model(
                     if total and status.lower().startswith("pulling"):
                         now = time.monotonic()
                         previous_completed, previous_tick = layer_progress.get(digest, (0, now))
-                        if completed > previous_completed:
+                        if digest not in layer_progress:
+                            speed_mib = 0.0
+                            layer_progress[digest] = (completed, now)
+                            if completed > 0:
+                                last_any_byte_progress = now
+                        elif completed > previous_completed:
                             speed_mib = (completed - previous_completed) / max(0.001, now - previous_tick) / (1024 ** 2)
+                            layer_progress[digest] = (completed, now)
+                            last_any_byte_progress = now
+                        elif completed < previous_completed:
+                            speed_mib = 0.0
                             layer_progress[digest] = (completed, now)
                             last_any_byte_progress = now
                         else:
