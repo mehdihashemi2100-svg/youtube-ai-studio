@@ -1,4 +1,4 @@
-# استودیوی هوشمند مهدی — Mehdi's YouTube AI Studio 1.4.1
+# استودیوی هوشمند مهدی — Mehdi's YouTube AI Studio 1.4.2
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
