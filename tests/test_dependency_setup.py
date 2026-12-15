@@ -20,6 +20,13 @@ class DependencySetupTests(unittest.TestCase):
         self.assertTrue(ds.has_known_noncommercial_qwen_license('qwen2.5:3b-instruct'))
         self.assertFalse(ds.has_known_noncommercial_qwen_license('qwen2.5:1.5b'))
 
+    def test_only_the_two_supported_qwen3_models_are_accepted(self):
+        with mock.patch.object(ds.os, 'name', 'nt'):
+            with self.assertRaises(ValueError):
+                ds.prepare_local_ai('qwen3:0.6b', tempfile.gettempdir())
+            with self.assertRaises(ValueError):
+                ds.prepare_local_ai('qwen3:8b', tempfile.gettempdir())
+
     def test_existing_ollama_and_model_are_reused_without_reinstall(self):
         with mock.patch.object(ds.os, 'name', 'nt'), \
              mock.patch.object(ds, 'api_available', return_value=True), \
