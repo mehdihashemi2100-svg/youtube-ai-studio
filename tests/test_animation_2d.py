@@ -45,11 +45,11 @@ class BuiltIn2DRendererTests(unittest.TestCase):
         self.assertEqual(clean.size, sketch.size)
         self.assertGreater(np.abs(np.asarray(clean, dtype=np.int16) - np.asarray(sketch, dtype=np.int16)).sum(), 0)
 
-    def test_all_four_final_art_styles_produce_distinct_visual_treatments(self):
+    def test_three_final_art_styles_produce_distinct_visual_treatments(self):
         scene = {"heading": "Inside a processor", "narration": "A semiconductor chip contains billions of transistors."}
-        styles = ["sketchbook", "cinematic", "character_cartoon", "anime_motion_comic"]
+        styles = ["sketchbook", "cinematic", "anime_motion_comic"]
         frames = [render_scene_frame(scene, 1, 1.2, 4.0, 360, 640, art_style=style) for style in styles]
-        signatures = {np.asarray(frame, dtype=np.uint8).tobytes() for frame in frames}
+        signatures = {np.asarray(frame, dtype=np.uint8).tobytes() for frame in styles]
         self.assertEqual(len(signatures), len(styles))
 
     def test_anime_motion_comic_frame_has_a_distinct_recurring_character(self):
@@ -63,15 +63,11 @@ class BuiltIn2DRendererTests(unittest.TestCase):
         self.assertGreater(np.abs(np.asarray(early, dtype=np.int16) - np.asarray(later, dtype=np.int16)).sum(), 0)
         self.assertGreater(np.abs(np.asarray(early, dtype=np.int16) - np.asarray(cinematic, dtype=np.int16)).sum(), 0)
 
-    def test_character_cartoon_is_a_different_presenter_style(self):
-        scene = {"heading": "A new generation of AI chips",
-                 "narration": "A cartoon presenter explains how the processor works."}
-        cartoon = render_scene_frame(scene, 1, 0.7, 4.0, 360, 640, art_style="character_cartoon")
-        anime = render_scene_frame(scene, 1, 0.7, 4.0, 360, 640, art_style="anime_motion_comic")
-        later = render_scene_frame(scene, 2, 2.1, 4.0, 360, 640, art_style="character_cartoon")
-        self.assertEqual(cartoon.size, (360, 640))
-        self.assertGreater(np.abs(np.asarray(cartoon, dtype=np.int16) - np.asarray(anime, dtype=np.int16)).sum(), 0)
-        self.assertGreater(np.abs(np.asarray(cartoon, dtype=np.int16) - np.asarray(later, dtype=np.int16)).sum(), 0)
+    def test_removed_character_cartoon_key_falls_back_to_sketchbook(self):
+        scene = {"heading": "Inside a processor", "narration": "A semiconductor chip contains transistors."}
+        removed = render_scene_frame(scene, 1, 1.2, 4.0, 360, 640, art_style="character_cartoon")
+        default = render_scene_frame(scene, 1, 1.2, 4.0, 360, 640, art_style="sketchbook")
+        self.assertTrue(np.array_equal(np.asarray(removed), np.asarray(default)))
 
     def test_frame_is_vertical_rgb_image(self):
         frame = render_scene_frame(

@@ -48,11 +48,10 @@ _PALETTE = {
 }
 
 
-# Style-level palettes keep the four GUI choices distinct even when the
+# Style-level palettes keep the final visual treatments distinct even when the
 # lightweight Pillow renderer is selected instead of HyperFrames.
 _STYLE_PALETTE = {
     "cinematic": ((3, 9, 20), (15, 29, 49), (71, 225, 211), (255, 161, 91)),
-    "character_cartoon": ((12, 24, 35), (26, 52, 67), (92, 224, 185), (255, 190, 96)),
     "anime_motion_comic": ((18, 8, 35), (62, 18, 68), (92, 207, 255), (255, 166, 105)),
 }
 
@@ -487,92 +486,11 @@ def _draw_anime_motion_comic_guide(draw: ImageDraw.ImageDraw, x: int, y: int, sc
 
 
 
-def _draw_character_cartoon_guide(draw: ImageDraw.ImageDraw, x: int, y: int, scale: float,
-                                  t: float, accent: tuple[int, int, int],
-                                  warm: tuple[int, int, int]) -> None:
-    """Draw a separate friendly 2D cartoon presenter with rounded shapes and expressive motion."""
-    s = max(24.0, float(scale))
-    bounce = math.sin(t * 2.7) * s * 0.025
-    hy = int(y - s * 0.76 + bounce)
-    hw, hh = int(s * .76), int(s * .78)
-    outline = (31, 35, 48, 255)
-    skin = (255, 211, 166, 255)
-    ear = max(5, int(s * .10))
-    draw.ellipse((x-hw//2-ear, hy+int(s*.30), x-hw//2+ear, hy+int(s*.52)),
-                 fill=skin, outline=outline, width=max(2,int(s*.025)))
-    draw.ellipse((x+hw//2-ear, hy+int(s*.30), x+hw//2+ear, hy+int(s*.52)),
-                 fill=skin, outline=outline, width=max(2,int(s*.025)))
-    draw.ellipse((x-hw//2, hy, x+hw//2, hy+hh),
-                 fill=skin, outline=outline, width=max(2,int(s*.035)))
-    # Rounded hair cap and side locks: a softer, simpler silhouette than the anime mode.
-    hair = (43, 48, 72, 255)
-    draw.pieslice((x-hw//2-int(s*.02), hy-int(s*.06),
-                   x+hw//2+int(s*.02), hy+int(s*.60)),
-                  180, 360, fill=hair, outline=outline, width=max(2,int(s*.025)))
-    draw.ellipse((x-hw//2-int(s*.01),hy+int(s*.27),x-hw//2+int(s*.16),hy+int(s*.64)),
-                 fill=hair, outline=outline, width=2)
-    draw.ellipse((x+hw//2-int(s*.15),hy+int(s*.27),x+hw//2+int(s*.01),hy+int(s*.64)),
-                 fill=hair, outline=outline, width=2)
-    eye_y = hy + int(hh*.48)
-    spacing = int(s*.19)
-    blink = abs(math.sin(t*2.9)) > .985
-    for eye_x in (x-spacing, x+spacing):
-        brow_y = eye_y - int(s*.17) + int(math.sin(t*1.6+eye_x)*s*.008)
-        draw.arc((eye_x-int(s*.105),brow_y-int(s*.025),eye_x+int(s*.105),brow_y+int(s*.10)),
-                 190,350,fill=outline,width=max(2,int(s*.035)))
-        if blink:
-            draw.line((eye_x-int(s*.075),eye_y,eye_x+int(s*.075),eye_y),
-                      fill=outline,width=max(2,int(s*.04)))
-        else:
-            draw.ellipse((eye_x-int(s*.075),eye_y-int(s*.10),eye_x+int(s*.075),eye_y+int(s*.10)),
-                         fill=(255,255,255,255),outline=outline,width=2)
-            pupil_x = eye_x + int(math.sin(t*1.1)*s*.018)
-            draw.ellipse((pupil_x-int(s*.035),eye_y-int(s*.045),pupil_x+int(s*.035),eye_y+int(s*.045)),
-                         fill=(50,91,117,255))
-            draw.ellipse((pupil_x-int(s*.014),eye_y-int(s*.065),pupil_x+int(s*.008),eye_y-int(s*.045)),
-                         fill=(255,255,255,255))
-    draw.ellipse((x-int(s*.025),hy+int(s*.49),x+int(s*.025),hy+int(s*.55)),
-                 fill=(218,143,112,190))
-    blush = (242,125,125,95)
-    draw.ellipse((x-int(s*.29),hy+int(s*.59),x-int(s*.19),hy+int(s*.67)),fill=blush)
-    draw.ellipse((x+int(s*.19),hy+int(s*.59),x+int(s*.29),hy+int(s*.67)),fill=blush)
-    smile = int(s*(.055+.035*(.5+.5*math.sin(t*4.0))))
-    draw.arc((x-int(s*.12),hy+int(s*.61),x+int(s*.12),hy+int(s*.61)+smile*2),
-             8,172,fill=(126,53,62,255),width=max(2,int(s*.035)))
-    shoulder_y = hy + hh + int(s*.16)
-    torso_bottom = shoulder_y + int(s*.92)
-    draw.rounded_rectangle((x-int(s*.13),shoulder_y-int(s*.03),x+int(s*.13),shoulder_y+int(s*.28)),
-                           radius=max(3,int(s*.04)),fill=skin,outline=outline,width=2)
-    draw.rounded_rectangle((x-int(s*.39),shoulder_y,x+int(s*.39),torso_bottom),
-                           radius=max(8,int(s*.16)),fill=(31,119,135,255),
-                           outline=outline,width=max(2,int(s*.035)))
-    draw.polygon([(x,shoulder_y+int(s*.10)),(x-int(s*.12),shoulder_y+int(s*.25)),
-                  (x,shoulder_y+int(s*.68)),(x+int(s*.12),shoulder_y+int(s*.25))],
-                 fill=(255,246,220,255),outline=outline)
-    draw.ellipse((x-int(s*.035),shoulder_y+int(s*.36),x+int(s*.035),shoulder_y+int(s*.43)),
-                 fill=(*warm,255))
-    swing = math.sin(t*2.2)*s*.22
-    left_shoulder=(x-int(s*.31),shoulder_y+int(s*.17))
-    left_elbow=(x-int(s*.50),shoulder_y+int(s*.43)+int(swing*.25))
-    left_hand=(x-int(s*.59),shoulder_y+int(s*.23)+int(swing))
-    right_shoulder=(x+int(s*.31),shoulder_y+int(s*.17))
-    right_elbow=(x+int(s*.51),shoulder_y+int(s*.48)-int(swing*.22))
-    right_hand=(x+int(s*.62),shoulder_y+int(s*.30)-int(swing*.55))
-    for shoulder,elbow,hand in ((left_shoulder,left_elbow,left_hand),(right_shoulder,right_elbow,right_hand)):
-        draw.line((shoulder,elbow,hand),fill=skin,width=max(5,int(s*.12)),joint="curve")
-        palm=max(4,int(s*.075))
-        draw.ellipse((hand[0]-palm,hand[1]-palm,hand[0]+palm,hand[1]+palm),
-                     fill=skin,outline=outline,width=2)
-    for j in range(3):
-        px=x+int(s*(.48+j*.12))
-        py=hy-int(s*(.06+.06*math.sin(t*1.9+j)))
-        r=max(2,int(s*.025))
-        draw.ellipse((px-r,py-r,px+r,py+r),fill=(*accent,210))
-
-
 def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: float, duration: float,
                        width: int, height: int, background: Image.Image | None = None,
                        art_style: str = "sketchbook") -> Image.Image:
+    if art_style not in {"sketchbook", "cinematic", "anime_motion_comic"}:
+        art_style = "sketchbook"
     kind = classify_scene(scene)
     seed = (scene_index + 1) * 7919
     _, _, accent, warm = (_STYLE_PALETTE[art_style] if art_style in _STYLE_PALETTE else _PALETTE[kind])
@@ -604,9 +522,7 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     cy = (field_top+field_bottom)//2 + int(math.sin(local_time*.55)*height*.012)
     scale = min(width*.34, (field_bottom-field_top)*.39)
     anime_motion_comic = art_style == "anime_motion_comic"
-    character_cartoon = art_style == "character_cartoon"
-    presenter_style = anime_motion_comic or character_cartoon
-    if presenter_style:
+    if anime_motion_comic:
         cx = int(width * .36) + int(math.sin(local_time*.22)*width*.008)
         scale = min(width*.24, (field_bottom-field_top)*.30)
     country_layer_drawn = False
@@ -625,7 +541,7 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     dot_x=cx+math.cos(local_time*.9)*scale*1.3;dot_y=cy+math.sin(local_time*.9)*scale*.88
     draw.ellipse((dot_x-5-pulse*3,dot_y-5-pulse*3,dot_x+5+pulse*3,dot_y+5+pulse*3),fill=(*warm,210))
 
-    factor = .78 if anime_motion_comic else (.82 if character_cartoon else 1.0)
+    factor = .78 if anime_motion_comic else 1.0
     if kind == "chip": _draw_chip(draw,cx,cy,scale*1.05*factor,local_time,accent,warm)
     elif kind == "network": _draw_network(draw,cx,cy,scale*1.25*factor,local_time,accent,warm,seed)
     elif kind == "server": _draw_servers(draw,cx,cy,scale*1.20*factor,local_time,accent,warm)
@@ -636,14 +552,11 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     elif kind == "energy": _draw_energy(draw,cx,cy,scale*1.32*factor,local_time,accent,warm)
     elif kind == "map": _draw_global_map(draw,cx,cy,scale*1.18*factor,local_time,accent,warm,country_layer_drawn)
     else: _draw_generic(draw,cx,cy,scale*1.3*factor,local_time,accent,warm,seed)
-    if presenter_style:
+    if anime_motion_comic:
         guide_x = int(width * .77)
         guide_scale = min(width*.205, (field_bottom-field_top)*.285)
         guide_y = cy + int(guide_scale*.95)
-        if anime_motion_comic:
-            _draw_anime_motion_comic_guide(draw, guide_x, guide_y, guide_scale, local_time, accent, warm)
-        else:
-            _draw_character_cartoon_guide(draw, guide_x, guide_y, guide_scale, local_time, accent, warm)
+        _draw_anime_motion_comic_guide(draw, guide_x, guide_y, guide_scale, local_time, accent, warm)
         draw.arc((int(width*.43), field_top+int(height*.08), int(width*.88), field_bottom-int(height*.06)),
                  190, 340, fill=(*warm,155), width=max(2,int(min(width,height)*.006)))
         draw.ellipse((int(width*.54), cy-int(scale*.20), int(width*.54)+12, cy-int(scale*.20)+12),

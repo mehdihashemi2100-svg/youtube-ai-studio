@@ -237,7 +237,6 @@ def _svg_for(kind: str, accent: str, warm: str) -> str:
 _STYLE = {
     "sketchbook": {"bg": "#071321", "panel": "#0d2034", "accent": "#5de2d0", "warm": "#ffb46e", "ink": "#eef6ff"},
     "cinematic": {"bg": "#050d1a", "panel": "#101f35", "accent": "#52e0e0", "warm": "#ffad69", "ink": "#f8fbff"},
-    "character_cartoon": {"bg": "#0c1823", "panel": "#1a3443", "accent": "#5ce0b9", "warm": "#ffbe60", "ink": "#f4fff9"},
     "anime_motion_comic": {"bg": "#160d2c", "panel": "#2a1744", "accent": "#6edcff", "warm": "#ffad74", "ink": "#fff5fb"},
 }
 
