@@ -3742,6 +3742,9 @@ class StudioApp:
                     model_name = str(details.get("model") or self._model_download_active or self.model.get())
                     progress_text = str(details.get("message", "در حال دریافت..."))
                     self.model_download_status_var.set(f"در حال دانلود {model_name}: {progress_text}")
+                    lowered_progress = progress_text.lower()
+                    if "attempt " in lowered_progress or "retrying " in lowered_progress:
+                        self.model_download_progress.configure(value=0)
                     match = re.search(r"(\d+(?:\.\d+)?)%", progress_text)
                     if match:
                         self.model_download_progress.configure(value=max(0.0, min(100.0, float(match.group(1)))))
