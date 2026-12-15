@@ -71,6 +71,16 @@ class GuiGlueTests(unittest.TestCase):
         self.assertIn("کاربرد:", studio.hook_description_var.get())
         self.assertIn("عدد واقعی", studio.hook_description_var.get())
 
+    def test_model_download_retry_resets_progress_bar(self):
+        studio, _ = self.make_app()
+        studio.model.set("qwen3:4b")
+        studio.events.put(("local_ai_setup_progress", {
+            "model": "qwen3:4b",
+            "message": "دانلود مدل متوقف شده است؛ تلاش مجدد 2 از 3.",
+        }))
+        studio._poll()
+        self.assertEqual(studio.model_download_progress.configure.call_args.kwargs["value"], 0)
+
     def test_worker_pipeline_glue_and_no_tk_access(self):
         studio, _ = self.make_app()
         studio.output.set("unused")
