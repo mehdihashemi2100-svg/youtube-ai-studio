@@ -2264,14 +2264,16 @@ def render_full_2d_project(data: dict[str, Any], project: Path, piper_voice: str
     # Chromium + FFmpeg). The small Pillow renderer remains a safe offline fallback.
     hyperframes_source = project / "hyperframes_project"
     hf_runtime = resolve_hyperframes_runtime(RESOURCE_DIR)
-    use_hyperframes = (hf_runtime is not None and hf_runtime.gsap is not None
+    use_hyperframes = (art_style != "anime_story" and hf_runtime is not None and hf_runtime.gsap is not None
                        and should_use_hyperframes(total_ram, available_ram))
     if use_hyperframes:
         write_hyperframes_project(hyperframes_source, scenes, durations, width, height, art_style,
                                   fps=24, gsap_asset=hf_runtime.gsap)
         logq(q, f"Using HyperFrames + Chromium: {total_ram:.1f} GB total RAM, {available_ram:.1f} GB available.")
     else:
-        if total_ram is not None and available_ram is not None:
+        if art_style == "anime_story":
+            reason = "Anime Story uses the built-in recurring-character motion-comic renderer, so the character layer is preserved by the CPU renderer."
+        elif total_ram is not None and available_ram is not None:
             reason = f"HyperFrames skipped for memory safety ({total_ram:.1f} GB total / {available_ram:.1f} GB available); using lightweight CPU renderer."
         else:
             reason = "RAM availability is unknown; using lightweight CPU renderer for safety."
@@ -2287,7 +2289,7 @@ def render_full_2d_project(data: dict[str, Any], project: Path, piper_voice: str
             output_fps=24, quality="standard",
         )
     except HyperFramesUnavailable as exc:
-        logq(q, f"HyperFrames runtime is not available in this source/developer build; using the built-in CPU renderer. Details: {exc}")
+        logq(q, f"Using the built-in CPU renderer. Details: {exc}")
         render_report = render_2d_video(
             ffmpeg, scenes, durations, picture_track, width, height, cancel_event=cancel,
             progress=lambda message: logq(q, message), source_fps=12, output_fps=24, art_style=art_style,
