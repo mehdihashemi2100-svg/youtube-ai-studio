@@ -51,9 +51,8 @@ _PALETTE = {
 # Style-level palettes keep the four GUI choices distinct even when the
 # lightweight Pillow renderer is selected instead of HyperFrames.
 _STYLE_PALETTE = {
-    "clean_editorial": ((7, 15, 29), (20, 38, 60), (105, 198, 255), (245, 185, 118)),
     "cinematic": ((3, 9, 20), (15, 29, 49), (71, 225, 211), (255, 161, 91)),
-    "technical_blueprint": ((3, 24, 45), (8, 50, 77), (137, 222, 255), (255, 214, 126)),
+    "anime_story": ((18, 8, 35), (62, 18, 68), (92, 207, 255), (255, 166, 105)),
 }
 
 
@@ -419,6 +418,73 @@ def _draw_global_map(draw: ImageDraw.ImageDraw, cx: int, cy: int, scale: float, 
     label="GLOBAL CONNECTIONS";font=_font(max(15,int(scale*.085)),True)
     box=draw.textbbox((0,0),label,font=font);draw.text((cx-(box[2]-box[0])//2,cy-int(.78*scale)),label,font=font,fill=(241,248,255,235))
 
+
+
+def _draw_anime_story_guide(draw: ImageDraw.ImageDraw, x: int, y: int, scale: float,
+                            t: float, accent: tuple[int, int, int],
+                            warm: tuple[int, int, int]) -> None:
+    """Draw a recurring anime-inspired guide character with simple animated gestures.
+
+    This is an original procedural motion-comic character, not a full frame-by-frame anime rig.
+    """
+    s = max(24.0, float(scale))
+    bounce = math.sin(t * 2.0) * s * 0.035
+    head_y = int(y - s * 0.72 + bounce)
+    head_w, head_h = int(s * 0.66), int(s * 0.72)
+    hair = [(x-head_w//2, head_y+head_h//2), (x-head_w//2+int(s*.04), head_y-int(s*.18)),
+            (x-int(s*.28), head_y-int(s*.52)), (x-int(s*.08), head_y-int(s*.36)),
+            (x+int(s*.05), head_y-int(s*.60)), (x+int(s*.18), head_y-int(s*.34)),
+            (x+head_w//2, head_y-int(s*.12)), (x+head_w//2, head_y+head_h//2)]
+    draw.polygon(hair, fill=(26, 22, 52, 255), outline=(8, 8, 20, 255))
+    draw.ellipse((x-head_w//2, head_y, x+head_w//2, head_y+head_h),
+                 fill=(255, 220, 190, 255), outline=(35, 25, 45, 255), width=max(2, int(s*.025)))
+    draw.rectangle((x-int(s*.10), head_y+head_h-int(s*.04),
+                    x+int(s*.10), head_y+head_h+int(s*.20)), fill=(237, 177, 144, 255))
+    eye_y = head_y + int(head_h*.48)
+    eye_w, eye_h = max(3, int(s*.11)), max(4, int(s*.16))
+    for eye_x in (x-int(s*.17), x+int(s*.17)):
+        draw.ellipse((eye_x-eye_w, eye_y-eye_h, eye_x+eye_w, eye_y+eye_h),
+                     fill=(255,255,255,255), outline=(30,25,48,255), width=2)
+        draw.ellipse((eye_x-int(s*.035), eye_y-int(s*.025),
+                      eye_x+int(s*.035), eye_y+int(s*.085)), fill=(31,72,112,255))
+        draw.ellipse((eye_x-int(s*.015), eye_y-int(s*.065),
+                      eye_x+int(s*.012), eye_y-int(s*.035)), fill=(255,255,255,255))
+    mouth_h = int(s*(.035 + .045*(.5+.5*math.sin(t*7.0))))
+    draw.ellipse((x-int(s*.07), head_y+int(head_h*.77),
+                  x+int(s*.07), head_y+int(head_h*.77)+mouth_h), fill=(124,42,63,255))
+    shoulder_y = head_y + head_h + int(s*.22)
+    torso_bottom = shoulder_y + int(s*1.05)
+    draw.polygon([(x-int(s*.37), shoulder_y), (x-int(s*.17), shoulder_y-int(s*.08)),
+                  (x, shoulder_y+int(s*.05)), (x+int(s*.17), shoulder_y-int(s*.08)),
+                  (x+int(s*.37), shoulder_y), (x+int(s*.31), torso_bottom),
+                  (x-int(s*.31), torso_bottom)],
+                 fill=(28, 62, 104, 255), outline=(9, 14, 35, 255))
+    draw.polygon([(x, shoulder_y+int(s*.06)), (x-int(s*.11), shoulder_y+int(s*.25)),
+                  (x, shoulder_y+int(s*.50)), (x+int(s*.11), shoulder_y+int(s*.25))],
+                 fill=(238,244,255,255), outline=(80,95,130,255))
+    draw.line((x, shoulder_y+int(s*.50), x, torso_bottom-int(s*.05)),
+              fill=(*warm,245), width=max(3,int(s*.035)))
+    swing = math.sin(t*2.6) * s * .18
+    shoulder = (x-int(s*.29), shoulder_y+int(s*.18))
+    elbow = (x-int(s*.52), shoulder_y+int(s*.55)+int(swing*.25))
+    hand = (x-int(s*.66), shoulder_y+int(s*.42)+int(swing))
+    draw.line((shoulder, elbow, hand), fill=(255,220,190,255), width=max(5,int(s*.12)), joint="curve")
+    draw.ellipse((hand[0]-int(s*.07),hand[1]-int(s*.07),hand[0]+int(s*.07),hand[1]+int(s*.07)),
+                 fill=(255,220,190,255), outline=(35,25,45,255), width=2)
+    shoulder2 = (x+int(s*.29), shoulder_y+int(s*.18))
+    elbow2 = (x+int(s*.49), shoulder_y+int(s*.48)-int(swing*.18))
+    hand2 = (x+int(s*.58), shoulder_y+int(s*.36)-int(swing*.36))
+    draw.line((shoulder2, elbow2, hand2), fill=(255,220,190,255), width=max(5,int(s*.12)), joint="curve")
+    draw.ellipse((hand2[0]-int(s*.07),hand2[1]-int(s*.07),hand2[0]+int(s*.07),hand2[1]+int(s*.07)),
+                 fill=(255,220,190,255), outline=(35,25,45,255), width=2)
+    for j in range(3):
+        px = x + int(s*(.43 + j*.12))
+        py = head_y - int(s*(.12 + .10*math.sin(t*1.7+j)))
+        r = max(2, int(s*.025))
+        draw.line((px-r*2,py,px+r*2,py), fill=(*warm,190), width=2)
+        draw.line((px,py-r*2,px,py+r*2), fill=(*warm,190), width=2)
+
+
 def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: float, duration: float,
                        width: int, height: int, background: Image.Image | None = None,
                        art_style: str = "sketchbook") -> Image.Image:
@@ -452,6 +518,10 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     cx = width//2 + int(math.sin(local_time*.18+scene_index)*width*.012)
     cy = (field_top+field_bottom)//2 + int(math.sin(local_time*.55)*height*.012)
     scale = min(width*.34, (field_bottom-field_top)*.39)
+    anime_story = art_style == "anime_story"
+    if anime_story:
+        cx = int(width * .36) + int(math.sin(local_time*.22)*width*.008)
+        scale = min(width*.24, (field_bottom-field_top)*.30)
     country_layer_drawn = False
     if kind == "map" and world_map_dataset_status().get("available"):
         # Keep the geographical layer stable and cached; animate only illustrative links.
@@ -468,16 +538,25 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     dot_x=cx+math.cos(local_time*.9)*scale*1.3;dot_y=cy+math.sin(local_time*.9)*scale*.88
     draw.ellipse((dot_x-5-pulse*3,dot_y-5-pulse*3,dot_x+5+pulse*3,dot_y+5+pulse*3),fill=(*warm,210))
 
-    if kind == "chip": _draw_chip(draw,cx,cy,scale*1.05,local_time,accent,warm)
-    elif kind == "network": _draw_network(draw,cx,cy,scale*1.25,local_time,accent,warm,seed)
-    elif kind == "server": _draw_servers(draw,cx,cy,scale*1.20,local_time,accent,warm)
-    elif kind == "robot": _draw_robot(draw,cx,cy,scale*1.28,local_time,accent,warm)
-    elif kind == "phone": _draw_phone(draw,cx,cy,scale*1.25,local_time,accent,warm)
-    elif kind == "cyber": _draw_cyber(draw,cx,cy,scale*1.22,local_time,accent,warm)
-    elif kind == "space": _draw_space(draw,cx,cy,scale*1.28,local_time,accent,warm,seed)
-    elif kind == "energy": _draw_energy(draw,cx,cy,scale*1.32,local_time,accent,warm)
-    elif kind == "map": _draw_global_map(draw,cx,cy,scale*1.18,local_time,accent,warm,country_layer_drawn)
-    else: _draw_generic(draw,cx,cy,scale*1.3,local_time,accent,warm,seed)
+    factor = .78 if anime_story else 1.0
+    if kind == "chip": _draw_chip(draw,cx,cy,scale*1.05*factor,local_time,accent,warm)
+    elif kind == "network": _draw_network(draw,cx,cy,scale*1.25*factor,local_time,accent,warm,seed)
+    elif kind == "server": _draw_servers(draw,cx,cy,scale*1.20*factor,local_time,accent,warm)
+    elif kind == "robot": _draw_robot(draw,cx,cy,scale*1.28*factor,local_time,accent,warm)
+    elif kind == "phone": _draw_phone(draw,cx,cy,scale*1.25*factor,local_time,accent,warm)
+    elif kind == "cyber": _draw_cyber(draw,cx,cy,scale*1.22*factor,local_time,accent,warm)
+    elif kind == "space": _draw_space(draw,cx,cy,scale*1.28*factor,local_time,accent,warm,seed)
+    elif kind == "energy": _draw_energy(draw,cx,cy,scale*1.32*factor,local_time,accent,warm)
+    elif kind == "map": _draw_global_map(draw,cx,cy,scale*1.18*factor,local_time,accent,warm,country_layer_drawn)
+    else: _draw_generic(draw,cx,cy,scale*1.3*factor,local_time,accent,warm,seed)
+    if anime_story:
+        guide_x = int(width * .77)
+        guide_scale = min(width*.205, (field_bottom-field_top)*.285)
+        _draw_anime_story_guide(draw, guide_x, cy+int(guide_scale*.95), guide_scale, local_time, accent, warm)
+        draw.arc((int(width*.43), field_top+int(height*.08), int(width*.88), field_bottom-int(height*.06)),
+                 190, 340, fill=(*warm,155), width=max(2,int(min(width,height)*.006)))
+        draw.ellipse((int(width*.54), cy-int(scale*.20), int(width*.54)+12, cy-int(scale*.20)+12),
+                     fill=(*warm,220))
 
     # Hand-drafted accent marks and two short context tags, not generated statistics.
     ax = margin; ay = field_bottom + int(height*.025)
