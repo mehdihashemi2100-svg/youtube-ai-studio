@@ -24,23 +24,15 @@ MAX_OLLAMA_INSTALLER_BYTES = 3 * 1024 * 1024 * 1024
 
 
 def recommended_model(total_ram_gb: float | None, available_ram_gb: float | None = None) -> str:
-    """Select an Apache-2.0 Qwen3 tag using both installed and currently free RAM.
+    """Choose only between the two supported Qwen3 model sizes.
 
-    The 4B Q4 model is only recommended on a 7+ GB machine with at least
-    4.2 GB currently available. On low-memory systems use 1.7B; if the PC is
-    already under memory pressure, use 0.6B as a safe fallback. Unknown RAM
-    telemetry deliberately chooses 1.7B instead of risking a failed load.
+    4B is recommended only on a 7+ GB machine with at least 4.2 GB available.
+    Every other or unknown profile defaults to 1.7B; the app never silently
+    substitutes a third model.
     """
-    if total_ram_gb is None:
-        return "qwen3:1.7b"
-    if total_ram_gb <= 5.0:
-        if available_ram_gb is not None and available_ram_gb < 1.35:
-            return "qwen3:0.6b"
-        return "qwen3:1.7b"
-    if total_ram_gb >= 7.0 and available_ram_gb is not None and available_ram_gb >= 4.2:
+    if total_ram_gb is not None and total_ram_gb >= 7.0 and available_ram_gb is not None and available_ram_gb >= 4.2:
         return "qwen3:4b"
     return "qwen3:1.7b"
-
 
 def has_known_noncommercial_qwen_license(model: str) -> bool:
     """Known Qwen2.5 variants whose published license is non-commercial only."""
@@ -196,9 +188,9 @@ def prepare_local_ai(
             model = recommended_model(vm.total / (1024**3), vm.available / (1024**3))
         except Exception:
             model = recommended_model(None, None)
-    model = str(model).strip()
-    if not model or ":" not in model:
-        raise ValueError("Enter a complete Ollama model tag, for example qwen3:1.7b.")
+    model = str(model).strip().lower()
+    if model not in {"qwen3:1.7b", "qwen3:4b"}:
+        raise ValueError("Only qwen3:1.7b and qwen3:4b are supported by this application.")
     executable = find_ollama_executable()
     installed_now = False
     if not api_available() and executable is None:
