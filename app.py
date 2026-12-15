@@ -3142,8 +3142,8 @@ class StudioApp:
             advanced, text="حداقل دو ویدئوی منبع مستقل لازم است؛ انتخاب صحنه‌ها بر اساس ارزش محتوا و کیفیت منبع انجام می‌شود.",
             style="Muted.TLabel", wraplength=440, justify="right")
         self.selection_note.grid(row=6, column=0, columnspan=3, sticky="e", pady=2)
-        note_text = (f"Ollama موتور اجرای محلی است؛ auto مدل Qwen3 مناسب را با توجه به RAM انتخاب می‌کند "
-                     f"(پیشنهاد فعلی: {recommended_local_model()}). روی سیستم‌های ۴ گیگابایتی تحلیل تصویری را خاموش نگه دارید.")
+        note_text = (f"Ollama موتور اجرای محلی است؛ Qwen3 مدل زبانی است. فقط 1.7B و 4B پشتیبانی می‌شوند. "
+                     f"پیشنهاد RAM فعلی: {recommended_local_model()}. مدل 4B حافظه بیشتری می‌خواهد.")
         ttk.Label(advanced, text=note_text, style="Muted.TLabel", wraplength=440,
                   justify="right").grid(row=7, column=0, columnspan=3, sticky="e", pady=2)
         model_downloads = ttk.Frame(advanced, style="Card.TFrame")
