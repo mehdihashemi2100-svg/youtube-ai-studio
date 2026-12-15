@@ -1,5 +1,5 @@
 import unittest
-from footage_optimizer import allocate_scene_budgets, can_reuse_source, desired_shot_count, scene_priority_score, validate_independent_sources
+from footage_optimizer import allocate_scene_budgets, can_reuse_source, desired_shot_count, scene_priority_score, validate_independent_sources, score_clip_for_scene
 
 class FootageOptimizerTests(unittest.TestCase):
     def test_high_value_scene_can_use_six_sources(self):
@@ -28,5 +28,19 @@ class FootageOptimizerTests(unittest.TestCase):
     def test_distinct_files_need_distinct_hashes(self):
         with self.assertRaisesRegex(RuntimeError,'at least 2'):
             validate_independent_sources([{"local_path":"a","file_sha256":"same"},{"local_path":"b","file_sha256":"same"}])
+
+    def test_metadata_completeness_improves_source_confidence(self):
+        scene={"heading":"AI processor","narration":"The AI processor uses silicon transistors."}
+        sparse={"title":"AI processor","width":1280,"duration":30}
+        complete={"title":"AI processor","description":"Silicon processor test footage","creator":"Lab","width":1920,"height":1080,"duration":120,"page":"https://example.org/item"}
+        low,parts_low=score_clip_for_scene(sparse,scene);high,parts_high=score_clip_for_scene(complete,scene)
+        self.assertGreater(high,low);self.assertGreater(parts_high["metadata_quality"],parts_low["metadata_quality"])
+
+    def test_vision_score_is_blended_with_story_match(self):
+        scene={"heading":"Robotics factory","narration":"Industrial robot arms assemble devices."}
+        relevant={"title":"Robotics factory","description":"Robot arms in an industrial assembly line","vision_score":9}
+        irrelevant={"title":"Ocean waves","description":"Ocean waves and beach","vision_score":9}
+        good,good_parts=score_clip_for_scene(relevant,scene);bad,bad_parts=score_clip_for_scene(irrelevant,scene)
+        self.assertGreater(good,bad);self.assertGreater(good_parts["lexical_overlap"],bad_parts["lexical_overlap"])
 
 if __name__=='__main__':unittest.main()

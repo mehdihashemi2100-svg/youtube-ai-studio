@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from gis_map import draw_natural_earth_world_map, dataset_status as world_map_dataset_status
 
-RENDERER_VERSION = "0.2.0"
+RENDERER_VERSION = "0.3.0"
 SOURCE_FPS = 12  # two-drawing animation; encoded at 24 fps for standard YouTube delivery
 OUTPUT_FPS = 24
 
@@ -420,70 +420,74 @@ def _draw_global_map(draw: ImageDraw.ImageDraw, cx: int, cy: int, scale: float, 
 
 
 
-def _draw_anime_motion_comic_guide(draw: ImageDraw.ImageDraw, x: int, y: int, scale: float,
-                            t: float, accent: tuple[int, int, int],
-                            warm: tuple[int, int, int]) -> None:
-    """Draw a recurring anime-inspired guide character with simple animated gestures.
+def _anime_scene_cue(scene: dict[str, Any]) -> tuple[str,str,str]:
+    """Choose gesture and expression from the narrative beat."""
+    text=" ".join(str(scene.get(k,"")) for k in ("heading","narration","visual_summary")).lower()
+    if any(x in text for x in ("risk","threat","attack","vulnerab","breach","warning","danger","failure","crash","leak")):
+        return "warning","serious","ALERT"
+    if any(x in text for x in ("versus"," vs ","compared","comparison","whereas","difference")):
+        return "compare","focused","VS"
+    if any(x in text for x in ("breakthrough","revealed","unveiled","first time","launch","discovery","new generation")):
+        return "reveal","excited","NEW!"
+    if "?" in text or any(x in text for x in ("why","how does","mystery","question","wonder")):
+        return "thinking","curious","WHY?"
+    return "explain","friendly","LET'S GO"
 
-    This is an original procedural motion-comic character, not a full frame-by-frame anime rig.
-    """
-    s = max(24.0, float(scale))
-    bounce = math.sin(t * 2.0) * s * 0.035
-    head_y = int(y - s * 0.72 + bounce)
-    head_w, head_h = int(s * 0.66), int(s * 0.72)
-    hair = [(x-head_w//2, head_y+head_h//2), (x-head_w//2+int(s*.04), head_y-int(s*.18)),
-            (x-int(s*.28), head_y-int(s*.52)), (x-int(s*.08), head_y-int(s*.36)),
-            (x+int(s*.05), head_y-int(s*.60)), (x+int(s*.18), head_y-int(s*.34)),
-            (x+head_w//2, head_y-int(s*.12)), (x+head_w//2, head_y+head_h//2)]
-    draw.polygon(hair, fill=(26, 22, 52, 255), outline=(8, 8, 20, 255))
-    draw.ellipse((x-head_w//2, head_y, x+head_w//2, head_y+head_h),
-                 fill=(255, 220, 190, 255), outline=(35, 25, 45, 255), width=max(2, int(s*.025)))
-    draw.rectangle((x-int(s*.10), head_y+head_h-int(s*.04),
-                    x+int(s*.10), head_y+head_h+int(s*.20)), fill=(237, 177, 144, 255))
-    eye_y = head_y + int(head_h*.48)
-    eye_w, eye_h = max(3, int(s*.11)), max(4, int(s*.16))
-    for eye_x in (x-int(s*.17), x+int(s*.17)):
-        draw.ellipse((eye_x-eye_w, eye_y-eye_h, eye_x+eye_w, eye_y+eye_h),
-                     fill=(255,255,255,255), outline=(30,25,48,255), width=2)
-        draw.ellipse((eye_x-int(s*.035), eye_y-int(s*.025),
-                      eye_x+int(s*.035), eye_y+int(s*.085)), fill=(31,72,112,255))
-        draw.ellipse((eye_x-int(s*.015), eye_y-int(s*.065),
-                      eye_x+int(s*.012), eye_y-int(s*.035)), fill=(255,255,255,255))
-    mouth_h = int(s*(.035 + .045*(.5+.5*math.sin(t*7.0))))
-    draw.ellipse((x-int(s*.07), head_y+int(head_h*.77),
-                  x+int(s*.07), head_y+int(head_h*.77)+mouth_h), fill=(124,42,63,255))
-    shoulder_y = head_y + head_h + int(s*.22)
-    torso_bottom = shoulder_y + int(s*1.05)
-    draw.polygon([(x-int(s*.37), shoulder_y), (x-int(s*.17), shoulder_y-int(s*.08)),
-                  (x, shoulder_y+int(s*.05)), (x+int(s*.17), shoulder_y-int(s*.08)),
-                  (x+int(s*.37), shoulder_y), (x+int(s*.31), torso_bottom),
-                  (x-int(s*.31), torso_bottom)],
-                 fill=(28, 62, 104, 255), outline=(9, 14, 35, 255))
-    draw.polygon([(x, shoulder_y+int(s*.06)), (x-int(s*.11), shoulder_y+int(s*.25)),
-                  (x, shoulder_y+int(s*.50)), (x+int(s*.11), shoulder_y+int(s*.25))],
-                 fill=(238,244,255,255), outline=(80,95,130,255))
-    draw.line((x, shoulder_y+int(s*.50), x, torso_bottom-int(s*.05)),
-              fill=(*warm,245), width=max(3,int(s*.035)))
-    swing = math.sin(t*2.6) * s * .18
-    shoulder = (x-int(s*.29), shoulder_y+int(s*.18))
-    elbow = (x-int(s*.52), shoulder_y+int(s*.55)+int(swing*.25))
-    hand = (x-int(s*.66), shoulder_y+int(s*.42)+int(swing))
-    draw.line((shoulder, elbow, hand), fill=(255,220,190,255), width=max(5,int(s*.12)), joint="curve")
-    draw.ellipse((hand[0]-int(s*.07),hand[1]-int(s*.07),hand[0]+int(s*.07),hand[1]+int(s*.07)),
-                 fill=(255,220,190,255), outline=(35,25,45,255), width=2)
-    shoulder2 = (x+int(s*.29), shoulder_y+int(s*.18))
-    elbow2 = (x+int(s*.49), shoulder_y+int(s*.48)-int(swing*.18))
-    hand2 = (x+int(s*.58), shoulder_y+int(s*.36)-int(swing*.36))
-    draw.line((shoulder2, elbow2, hand2), fill=(255,220,190,255), width=max(5,int(s*.12)), joint="curve")
-    draw.ellipse((hand2[0]-int(s*.07),hand2[1]-int(s*.07),hand2[0]+int(s*.07),hand2[1]+int(s*.07)),
-                 fill=(255,220,190,255), outline=(35,25,45,255), width=2)
+
+def _draw_anime_motion_comic_guide(draw: ImageDraw.ImageDraw,x: int,y: int,scale: float,t: float,
+                            accent: tuple[int,int,int],warm: tuple[int,int,int],
+                            gesture: str="explain",emotion: str="friendly") -> None:
+    """Recurring story host with beat-aware poses, blinking, expressions and gestures."""
+    s=max(24.0,float(scale));bounce=math.sin(t*2.0)*s*.035
+    hy=int(y-s*.72+bounce);hw,hh=int(s*.66),int(s*.72)
+    outline=(24,19,42,255);skin=(255,220,190,255)
+    hair=[(x-hw//2,hy+hh//2),(x-hw//2+int(s*.04),hy-int(s*.18)),
+          (x-int(s*.28),hy-int(s*.52)),(x-int(s*.08),hy-int(s*.36)),
+          (x+int(s*.05),hy-int(s*.60)),(x+int(s*.18),hy-int(s*.34)),
+          (x+hw//2,hy-int(s*.12)),(x+hw//2,hy+hh//2)]
+    draw.polygon(hair,fill=(26,22,52,255),outline=(8,8,20,255))
+    draw.ellipse((x-hw//2,hy,x+hw//2,hy+hh),fill=skin,outline=outline,width=max(2,int(s*.025)))
+    draw.polygon([(x-hw//2,hy+int(s*.18)),(x-int(s*.30),hy+int(s*.72)),(x-int(s*.18),hy+int(s*.52)),(x-int(s*.10),hy+int(s*.83))],fill=(32,26,64,255),outline=outline)
+    draw.polygon([(x+hw//2,hy+int(s*.18)),(x+int(s*.30),hy+int(s*.72)),(x+int(s*.18),hy+int(s*.52)),(x+int(s*.10),hy+int(s*.83))],fill=(32,26,64,255),outline=outline)
+    ey=hy+int(hh*.48);ew,eh=max(3,int(s*.105)),max(4,int(s*.145));blink=(t*.72)%3.8<.12
+    brow=-int(s*.035) if emotion in {"excited","curious"} else int(s*.025) if emotion=="serious" else 0
+    for ex in (x-int(s*.17),x+int(s*.17)):
+        side=-1 if ex<x else 1
+        draw.line((ex-int(s*.12),ey-int(s*.18)+brow,ex+int(s*.09),ey-int(s*.20)-brow),fill=outline,width=max(2,int(s*.025)))
+        if blink: draw.line((ex-ew,ey,ex+ew,ey),fill=outline,width=max(2,int(s*.035)))
+        else:
+            draw.ellipse((ex-ew,ey-eh,ex+ew,ey+eh),fill=(255,255,255,255),outline=outline,width=2)
+            ix=ex+(int(s*.018)*side if gesture=="compare" else 0)
+            draw.ellipse((ix-int(s*.035),ey-int(s*.025),ix+int(s*.035),ey+int(s*.085)),fill=(31,72,112,255))
+            draw.ellipse((ix-int(s*.015),ey-int(s*.065),ix+int(s*.012),ey-int(s*.035)),fill=(255,255,255,255))
+    my=hy+int(hh*.77);mh=int(s*(.055+.09*(.5+.5*math.sin(t*7.0))))
+    if emotion=="serious": draw.line((x-int(s*.08),my+int(s*.03),x+int(s*.08),my+int(s*.03)),fill=(124,42,63,255),width=max(2,int(s*.025)))
+    elif emotion=="excited": draw.ellipse((x-int(s*.075),my,x+int(s*.075),my+mh),fill=(124,42,63,255))
+    else: draw.arc((x-int(s*.075),my-int(s*.015),x+int(s*.075),my+mh),5,175,fill=(124,42,63,255),width=max(2,int(s*.025)))
+    sy=hy+hh+int(s*.22);bottom=sy+int(s*1.05)
+    draw.polygon([(x-int(s*.37),sy),(x-int(s*.17),sy-int(s*.08)),(x,sy+int(s*.05)),(x+int(s*.17),sy-int(s*.08)),(x+int(s*.37),sy),(x+int(s*.31),bottom),(x-int(s*.31),bottom)],fill=(28,62,104,255),outline=(9,14,35,255))
+    draw.polygon([(x,sy+int(s*.06)),(x-int(s*.11),sy+int(s*.25)),(x,sy+int(s*.50)),(x+int(s*.11),sy+int(s*.25))],fill=(238,244,255,255),outline=(80,95,130,255))
+    draw.line((x,sy+int(s*.50),x,bottom-int(s*.05)),fill=(*warm,245),width=max(3,int(s*.035)))
+    ls=(x-int(s*.29),sy+int(s*.18));rs=(x+int(s*.29),sy+int(s*.18));swing=math.sin(t*2.6)*s*.16
+    if gesture=="thinking":
+        le=(x-int(s*.43),sy+int(s*.43));lh=(x-int(s*.30),hy+int(hh*.62));re=(x+int(s*.40),sy+int(s*.58));rh=(x+int(s*.20),sy+int(s*.83))
+    elif gesture=="warning":
+        le=(x-int(s*.50),sy-int(s*.02));lh=(x-int(s*.68),sy-int(s*.22));re=(x+int(s*.38),sy+int(s*.62));rh=(x+int(s*.20),sy+int(s*.82))
+    elif gesture=="reveal":
+        le=(x-int(s*.47),sy+int(s*.38));lh=(x-int(s*.77),sy+int(s*.18)+int(swing*.25));re=(x+int(s*.46),sy+int(s*.34));rh=(x+int(s*.70),sy+int(s*.08)-int(swing*.25))
+    elif gesture=="compare":
+        le=(x-int(s*.52),sy+int(s*.48));lh=(x-int(s*.73),sy+int(s*.40)+int(swing*.2));re=(x+int(s*.52),sy+int(s*.48));rh=(x+int(s*.73),sy+int(s*.40)-int(swing*.2))
+    else:
+        le=(x-int(s*.52),sy+int(s*.55)+int(swing*.25));lh=(x-int(s*.66),sy+int(s*.42)+int(swing));re=(x+int(s*.49),sy+int(s*.48)-int(swing*.18));rh=(x+int(s*.58),sy+int(s*.36)-int(swing*.36))
+    for shoulder,elbow,hand in ((ls,le,lh),(rs,re,rh)):
+        draw.line((shoulder,elbow,hand),fill=skin,width=max(5,int(s*.12)),joint="curve")
+        draw.ellipse((elbow[0]-int(s*.10),elbow[1]-int(s*.10),elbow[0]+int(s*.10),elbow[1]+int(s*.10)),fill=(238,192,169,255),outline=outline,width=2)
+        draw.ellipse((hand[0]-int(s*.07),hand[1]-int(s*.07),hand[0]+int(s*.07),hand[1]+int(s*.07)),fill=skin,outline=outline,width=2)
+        for f in range(3):
+            fx=hand[0]+int((f-1)*s*.035);draw.line((fx,hand[1]-int(s*.055),fx+int(s*.012),hand[1]-int(s*.12)),fill=outline,width=max(1,int(s*.012)))
     for j in range(3):
-        px = x + int(s*(.43 + j*.12))
-        py = head_y - int(s*(.12 + .10*math.sin(t*1.7+j)))
-        r = max(2, int(s*.025))
-        draw.line((px-r*2,py,px+r*2,py), fill=(*warm,190), width=2)
-        draw.line((px,py-r*2,px,py+r*2), fill=(*warm,190), width=2)
-
+        px=x+int(s*(.43+j*.12));py=hy-int(s*(.12+.10*math.sin(t*1.7+j)));r=max(2,int(s*.025))
+        draw.line((px-r*2,py,px+r*2,py),fill=(*warm,190),width=2);draw.line((px,py-r*2,px,py+r*2),fill=(*warm,190),width=2)
 
 
 def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: float, duration: float,
@@ -522,9 +526,11 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     cy = (field_top+field_bottom)//2 + int(math.sin(local_time*.55)*height*.012)
     scale = min(width*.34, (field_bottom-field_top)*.39)
     anime_motion_comic = art_style == "anime_motion_comic"
+    anime_gesture, anime_emotion, anime_bubble = _anime_scene_cue(scene)
     if anime_motion_comic:
-        cx = int(width * .36) + int(math.sin(local_time*.22)*width*.008)
-        scale = min(width*.24, (field_bottom-field_top)*.30)
+        camera_push = 1.0 + .035 * math.sin(local_time * 1.15 + scene_index * .7)
+        cx = int(width * .36) + int(math.sin(local_time*.32 + scene_index)*width*.012)
+        scale = min(width*.24, (field_bottom-field_top)*.30) * camera_push
     country_layer_drawn = False
     if kind == "map" and world_map_dataset_status().get("available"):
         # Keep the geographical layer stable and cached; animate only illustrative links.
@@ -553,14 +559,25 @@ def render_scene_frame(scene: dict[str, Any], scene_index: int, local_time: floa
     elif kind == "map": _draw_global_map(draw,cx,cy,scale*1.18*factor,local_time,accent,warm,country_layer_drawn)
     else: _draw_generic(draw,cx,cy,scale*1.3*factor,local_time,accent,warm,seed)
     if anime_motion_comic:
-        guide_x = int(width * .77)
-        guide_scale = min(width*.205, (field_bottom-field_top)*.285)
-        guide_y = cy + int(guide_scale*.95)
-        _draw_anime_motion_comic_guide(draw, guide_x, guide_y, guide_scale, local_time, accent, warm)
-        draw.arc((int(width*.43), field_top+int(height*.08), int(width*.88), field_bottom-int(height*.06)),
-                 190, 340, fill=(*warm,155), width=max(2,int(min(width,height)*.006)))
-        draw.ellipse((int(width*.54), cy-int(scale*.20), int(width*.54)+12, cy-int(scale*.20)+12),
-                     fill=(*warm,220))
+        panel_box=(margin,field_top-margin//3,width-margin,field_bottom+margin//3)
+        draw.rounded_rectangle(panel_box,radius=max(12,margin//2),outline=(*accent,150),width=max(2,int(min(width,height)*.004)))
+        sep=int(width*.63)
+        draw.line((sep,field_top+int(height*.035),sep,field_bottom-int(height*.025)),fill=(*warm,130),width=max(2,int(min(width,height)*.004)))
+        for ray in range(12):
+            angle=math.tau*ray/12+local_time*.16
+            r1=scale*1.53;r2=scale*(1.72+.06*math.sin(local_time*2+ray))
+            sx=int(cx+math.cos(angle)*r1);sy=int(cy+math.sin(angle)*r1*.78)
+            ex=int(cx+math.cos(angle)*r2);ey=int(cy+math.sin(angle)*r2*.78)
+            draw.line((sx,sy,ex,ey),fill=(*warm,55 if ray%2 else 88),width=max(1,int(min(width,height)*.003)))
+        guide_x=int(width*.78)+int(math.sin(local_time*1.4+scene_index)*width*.012)
+        guide_scale=min(width*.205,(field_bottom-field_top)*.285);guide_y=cy+int(guide_scale*.95)
+        _draw_anime_motion_comic_guide(draw,guide_x,guide_y,guide_scale,local_time,accent,warm,anime_gesture,anime_emotion)
+        bubble_font=_font(max(11,int(min(width,height)*.022)),True)
+        bubble_w=min(int(width*.31),max(82,_text_width(draw,anime_bubble,bubble_font)+24))
+        bx=width-margin-bubble_w;by=field_top+int(height*.025)
+        draw.rounded_rectangle((bx,by,bx+bubble_w,by+int(height*.045),),radius=max(8,int(height*.018)),fill=(7,13,31,225),outline=(*warm,205),width=2)
+        draw.text((bx+12,by+max(2,int(height*.006))),anime_bubble,font=bubble_font,fill=(255,245,226,250))
+        draw.arc((int(width*.43),field_top+int(height*.08),int(width*.88),field_bottom-int(height*.06)),190,340,fill=(*warm,155),width=max(2,int(min(width,height)*.006)))
 
     # Hand-drafted accent marks and two short context tags, not generated statistics.
     ax = margin; ay = field_bottom + int(height*.025)

@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 import app
-from animation_2d import AnimationCancelledError, classify_scene, render_2d_video, render_scene_frame
+from animation_2d import AnimationCancelledError, classify_scene, render_2d_video, render_scene_frame, _anime_scene_cue
 from project_modes import FULL_2D_ANIMATION, DOCUMENTARY_FOOTAGE, validate_project_duration
 import helpers
 
@@ -62,6 +62,18 @@ class BuiltIn2DRendererTests(unittest.TestCase):
         self.assertEqual(early.mode, "RGB")
         self.assertGreater(np.abs(np.asarray(early, dtype=np.int16) - np.asarray(later, dtype=np.int16)).sum(), 0)
         self.assertGreater(np.abs(np.asarray(early, dtype=np.int16) - np.asarray(cinematic, dtype=np.int16)).sum(), 0)
+
+    def test_anime_story_changes_pose_and_expression_for_story_beats(self):
+        self.assertEqual(_anime_scene_cue({"heading":"A new generation is unveiled","narration":"A breakthrough arrives."}),("reveal","excited","NEW!"))
+        self.assertEqual(_anime_scene_cue({"heading":"A serious security risk","narration":"An attack exposes a vulnerability."}),("warning","serious","ALERT"))
+        self.assertEqual(_anime_scene_cue({"heading":"Why does the robot fail?","narration":"How does it work?"}),("thinking","curious","WHY?"))
+
+    def test_anime_story_motion_comic_render_changes_over_time(self):
+        scene={"heading":"A security breach creates a serious risk","narration":"A dangerous vulnerability is exposed."}
+        a=render_scene_frame(scene,2,.3,5.0,360,640,art_style="anime_motion_comic")
+        b=render_scene_frame(scene,2,2.7,5.0,360,640,art_style="anime_motion_comic")
+        self.assertEqual(a.size,(360,640))
+        self.assertGreater(np.abs(np.asarray(a,dtype=np.int16)-np.asarray(b,dtype=np.int16)).sum(),0)
 
     def test_removed_character_cartoon_key_falls_back_to_sketchbook(self):
         scene = {"heading": "Inside a processor", "narration": "A semiconductor chip contains transistors."}

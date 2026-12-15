@@ -81,7 +81,7 @@ class TimingTests(unittest.TestCase):
 
 def fake_item(provider, ident, **kw):
     d = {"provider": provider, "id": str(ident), "url": f"https://cdn.example/{provider}/{ident}.mp4", "page": "https://example.com/p",
-         "creator": "Jane", "title": f"{provider} {ident}", "duration": 10, "width": 1280, "license": "L", "license_url": "https://l",
+         "creator": "Jane", "title": f"{provider} {ident}", "duration": 10, "width": 1280, "license": "Pixabay Content License" if provider == "Pixabay" else "Public Domain", "license_url": "https://pixabay.com/service/license-summary/" if provider == "Pixabay" else "https://creativecommons.org/publicdomain/zero/1.0/",
          "license_status": "ALLOWLISTED_PIXABAY_CONTENT_LICENSE" if provider == "Pixabay" else "ALLOWLISTED_PD_CC0_CC_BY", "attribution": "a"}
     d.update(kw)
     return d

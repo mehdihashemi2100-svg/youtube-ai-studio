@@ -1,4 +1,4 @@
-"""YouTube AI Studio v1.3.0 - local-first video production desktop application with Kokoro AF Heart narration.
+"""Mehdi's YouTube AI Studio v1.4.1 - local-first video production desktop application with Kokoro AF Heart narration.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
 It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with Piper/SAPI fallbacks, and FFmpeg for assembly.
@@ -35,6 +35,8 @@ from pronunciation import prepare_tts_text, write_pronunciation_review
 from thumbnail_studio import generate_thumbnail_set
 from research_engine import collect_research
 from archive_video_sources import nasa_video_search, loc_video_search, internet_archive_video_search
+from footage_rights import assess_source_rights
+from error_guidance import format_error_message, write_error_log
 from footage_optimizer import (scene_priority_score, score_clip_for_scene, desired_source_count,
                                allocate_scene_budgets, desired_shot_count, can_reuse_source,
                                validate_independent_sources)
@@ -59,7 +61,7 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.3.1"
+APP_VERSION = "1.4.1"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
 KOKORO_DEFAULT_VOICE_ID = "kokoro_af_heart"
@@ -805,7 +807,7 @@ def pexels_search(query: str, api_key: str, per_page: int = 8) -> list[dict[str,
         results.append({"provider": "Pexels", "id": str(item.get("id")), "url": best["link"],
                         "page": item.get("url", "https://www.pexels.com"), "creator": creator,
                         "title": f"Pexels video {item.get('id')}",
-                        "duration": int(item.get("duration", 0) or 0), "width": best.get("width", 0),
+                        "duration": int(item.get("duration", 0) or 0), "width": best.get("width", 0), "height": best.get("height", 0),
                         "license": "Pexels License", "license_url": "https://www.pexels.com/license/",
                         "license_status": "ALLOWLISTED_PEXELS_LICENSE", "attribution": f"Video by {creator} via Pexels"})
     return results
@@ -894,7 +896,7 @@ def pixabay_search(query: str, api_key: str, per_page: int = 8) -> list[dict[str
         results.append({"provider": "Pixabay", "id": str(item.get("id")), "url": best["url"],
             "page": item.get("pageURL", "https://pixabay.com/videos/"), "creator": creator,
             "title": f"Pixabay video {item.get('id')}", "duration": _to_int(item.get("duration")),
-            "width": _to_int(best.get("width")), "license": "Pixabay Content License",
+            "width": _to_int(best.get("width")), "height": _to_int(best.get("height")), "license": "Pixabay Content License",
             "license_url": "https://pixabay.com/service/license-summary/",
             "license_status": "ALLOWLISTED_PIXABAY_CONTENT_LICENSE", "attribution": f"Video by {creator} via Pixabay"})
     return results
@@ -1028,7 +1030,7 @@ def dvids_search(query: str, api_key: str, per_page: int = 6) -> list[dict[str, 
             "page": item.get("url", "https://www.dvidshub.net/"),
             "creator": creator, "title": str(item.get("title", query)),
             "duration": _to_int(item.get("duration")),
-            "width": _to_int(item.get("width")),
+            "width": _to_int(item.get("width")), "height": _to_int(item.get("height")),
             "license": "DVIDS API Terms — free commercial use",
             "license_url": "https://api.dvidshub.net/docs/tos",
             "license_status": "ALLOWLISTED_DVIDS_API_TERMS",
@@ -1339,8 +1341,13 @@ def discover_footage(scenes: list[dict[str, Any]], pexels_key: str, pixabay_key:
             for item in found:
                 k=key(item)
                 if k in fresh or k in registry or not item.get('url'):continue
-                if item.get('license_status') not in LICENSE_ALLOWLIST:
-                    errs.append(f"{item.get('provider')}: {item.get('id')} rejected by conservative licence filter");continue
+                rights = assess_source_rights(item, LICENSE_ALLOWLIST)
+                item["rights_review_required"] = bool(rights["review_required"])
+                item["rights_review_status"] = str(rights["status"])
+                item["rights_review_reason"] = str(rights["reason"])
+                if not rights["accepted"]:
+                    errs.append(f"{item.get('provider')}: {item.get('id')} rejected by rights metadata check — {rights['reason']}")
+                    continue
                 fresh[k]=item
             pool_size=max(5,min(10,5+int(priority//2)))
             if vision_present and (free is None or free>=3):pool_size=min(11,pool_size+1)
@@ -1359,6 +1366,9 @@ def discover_footage(scenes: list[dict[str, Any]], pexels_key: str, pixabay_key:
                     item['local_path']=str(dest);item['file_sha256']=sha256_file(dest);item['source_scenes']=[]
                     item['rights_status']=item.get('rights_status') or item.get('license_status','ALLOWLISTED_SOURCE_POLICY')+' — verify original page before publication'
                     item.setdefault('attribution',item.get('creator','Unknown'));item['downloaded_at_utc']=datetime.now(timezone.utc).isoformat()
+                    item.setdefault("rights_review_required", True)
+                    item.setdefault("rights_review_status", "MANUAL_ITEM_PAGE_REVIEW_REQUIRED")
+                    item.setdefault("rights_review_reason", "Inspect the exact source page and third-party rights before publishing.")
                     if vision_present:
                         v=vision_rate_clip(dest,scene.get('heading',''),scene.get('narration',''),vision_model,q)
                         if v:item.update(v)
@@ -1656,7 +1666,7 @@ def write_provenance_files(sources: list[dict[str, Any]], timeline: list[dict[st
 
 def write_copyright_reports(items: list[dict[str, Any]], project: Path) -> None:
     """Write an auditable provenance ledger; this records declared licenses, not a legal guarantee."""
-    fields = ["provider", "asset_title", "creator", "source_page", "license", "license_url", "rights_status", "attribution", "downloaded_at_utc", "local_file", "vision_score", "vision_reason", "file_sha256"]
+    fields = ["provider", "asset_title", "creator", "source_page", "license", "license_url", "rights_status", "rights_review_required", "rights_review_status", "rights_review_reason", "attribution", "downloaded_at_utc", "local_file", "vision_score", "vision_reason", "file_sha256"]
     with (project / "COPYRIGHT_REPORT.csv").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
@@ -1666,6 +1676,9 @@ def write_copyright_reports(items: list[dict[str, Any]], project: Path) -> None:
                 "creator": item.get("creator", "Unknown"), "source_page": item.get("page", ""),
                 "license": item.get("license", ""), "license_url": item.get("license_url", ""),
                 "rights_status": item.get("rights_status", "Review original item page"),
+                "rights_review_required": item.get("rights_review_required", True),
+                "rights_review_status": item.get("rights_review_status", "MANUAL_ITEM_PAGE_REVIEW_REQUIRED"),
+                "rights_review_reason": item.get("rights_review_reason", "Inspect original page before publication."),
                 "attribution": item.get("attribution", item.get("creator", "")),
                 "downloaded_at_utc": item.get("downloaded_at_utc", ""),
                 "local_file": item.get("local_path", ""),
@@ -1685,6 +1698,7 @@ def write_copyright_reports(items: list[dict[str, Any]], project: Path) -> None:
                   f"Provider: {item.get('provider','')}", f"Creator/credit: {item.get('creator','Unknown')}",
                   f"Original page: {item.get('page','')}", f"Declared license: {item.get('license','')}",
                   f"License/terms: {item.get('license_url','')}", f"App status: {item.get('rights_status','Review item page')}",
+                  f"Rights review: {item.get('rights_review_status','MANUAL_ITEM_PAGE_REVIEW_REQUIRED')} — {item.get('rights_review_reason','Inspect original item page')}",
                   f"Suggested credit: {item.get('attribution', item.get('creator',''))}",
                   f"Downloaded UTC: {item.get('downloaded_at_utc','')}",
                   f"Semantic visual score: {item.get('vision_score','Not scored')}",
@@ -3605,7 +3619,10 @@ class StudioApp:
             listing.delete(0,"end")
             for x in data.get("all_footage",[]):
                 scene_names=",".join(str(n) for n in x.get("source_scenes",[x.get("scene","?")]))
-                listing.insert("end",f"Scenes {scene_names} | {x.get('provider','')} | {x.get('title','')} | {x.get('license','')} | value {x.get('value_score',x.get('vision_score','not scored'))}")
+                rights_flag = "⚠ CHECK ITEM PAGE" if x.get("rights_review_required", True) else "provider screen passed"
+                score_parts = x.get("score_components", {}) or {}
+                fit = score_parts.get("scene_fit", x.get("vision_score", "not scored"))
+                listing.insert("end",f"Scenes {scene_names} | {x.get('provider','')} | {x.get('title','')} | {x.get('license','')} | fit {fit} | {rights_flag}")
         refresh()
         def selected():
             sel=listing.curselection();return data.get("all_footage",[])[sel[0]] if sel else None
@@ -3634,7 +3651,15 @@ class StudioApp:
             assigned={str(Path(x.get("local_path","" )).resolve()):x for sc in data.get("scenes",[]) for x in sc.get("footage",[]) if x.get("local_path") and Path(x["local_path"]).is_file()}
             try:validate_independent_sources(list(assigned.values()),minimum=2)
             except RuntimeError as exc:messagebox.showerror("Need two independent source videos",str(exc),parent=win);return
-            event.set();win.destroy();self._write_log("Footage review approved; proceeding to timeline and rendering.")
+            manual_items=[x for x in data.get("all_footage",[]) if x.get("rights_review_required", True)]
+            if manual_items:
+                names="\n".join(f"• {x.get('provider','')} — {x.get('title','')}" for x in manual_items[:12])
+                more=f"\n…and {len(manual_items)-12} more" if len(manual_items)>12 else ""
+                ok=messagebox.askyesno("حقوق استفاده نیاز به بررسی دارد",
+                    "فیلتر خودکار برای این موارد فقط بررسی اولیه انجام داده است. قبل از انتشار باید صفحه اصلی هر مورد را باز و مجوز، نشان/موسیقی/افراد شخص ثالث و شیوه درج اعتبار را کنترل کنی.\n\n"
+                    + names + more + "\n\nآیا صفحه اصلی تمام موارد علامت‌دار را بررسی کرده‌ای و فقط موارد مجاز را نگه داشته‌ای؟",parent=win)
+                if not ok:return
+            event.set();win.destroy();self._write_log("Footage quality/rights review approved; proceeding to timeline and rendering.")
         buttons=ttk.Frame(win);buttons.pack(fill="x",padx=10,pady=8)
         ttk.Button(buttons,text="Preview selected clip",command=open_clip).pack(side="left")
         ttk.Button(buttons,text="Open source / rights page",command=open_source_page).pack(side="left",padx=6)
@@ -3879,6 +3904,7 @@ class StudioApp:
 
     def _worker(self, cfg: dict[str, Any]):
         project: Path | None = None
+        stage = "آماده‌سازی پروژه"
         try:
             cancel = self.cancel_event
             topic, duration = cfg["topic"], int(cfg["duration"])
@@ -3908,6 +3934,7 @@ class StudioApp:
                 "Footage: adaptive value ranking and weighted time allocation; up to six source videos per scene; related source reuse capped at six scenes; no source-time loops.\n"
                 "GPU policy: Ollama manages supported inference offload; FFmpeg uses NVENC only after a successful encoder probe, otherwise CPU x264.\n",encoding="utf-8")
             check_cancel(cancel)
+            stage = "تحقیق موضوع و جمع‌آوری منابع"
             logq(self.events, "Building a deep research dossier: metadata, open-access scholarly papers and accessible article full text...")
             research, research_sources = collect_research(topic, lambda msg: logq(self.events, msg), project / "RESEARCH_FULLTEXT")
             check_cancel(cancel)
@@ -3926,6 +3953,7 @@ class StudioApp:
                 ("Peer-reviewed and scholarly publications",f"https://www.google.com/search?q=site%3Aieee.org+OR+site%3Aacm.org+{qtopic}"),
             ]
             (project/"PRIMARY_SOURCE_SEARCHES.txt").write_text("PRIMARY SOURCE SEARCH LINKS — OPEN AND VERIFY ORIGINAL DOCUMENTS\n\n"+"\n".join(f"{label}: {url}" for label,url in primary_searches)+"\n\nThese are targeted search links, not evidence that each result supports a script claim.",encoding="utf-8")
+            stage = "تولید سناریو، روایت و استوری‌بورد با Qwen"
             data = ollama_generate(topic, duration, model, research, self.events, cfg["hook_choice"], cancel,
                                    mode, cfg.get("animation_style", "auto"))
             data["topic"] = topic
@@ -3949,6 +3977,7 @@ class StudioApp:
             (project / "SCRIPT_AND_STORYBOARD.txt").write_text(script_text, encoding="utf-8")
             write_fact_check_queue(data, research_sources, project)
             logq(self.events,"Pause for editorial review: inspect and edit the script/storyboard in the review window before footage search.")
+            stage = "بازبینی سناریو و اصلاح متن"
             self._pause_for_review("script_review_required", {"data":data}, cancel)
             data["word_count"]=sum(count_words(x.get("narration","")) for x in data.get("scenes",[]))
             data["estimated_minutes"]=round(data["word_count"]/WORDS_PER_MINUTE,1)
@@ -3984,6 +4013,7 @@ class StudioApp:
                     ollama_unload(vision_model)
                 gc.collect()
                 music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
+                stage = "تولید صدای گوینده، زیرنویس و انیمیشن دوبعدی"
                 final = render_full_2d_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"],
                     music_file, music_meta, self.events, cfg["quality"], cancel,
                     cfg.get("precise_word_timing", False), data.get("selected_animation_style", "sketchbook"))
@@ -3991,16 +4021,19 @@ class StudioApp:
                 self.events.put(("done", str(final)))
                 return
             write_archive_search_links(topic, project)
+            stage = "جست‌وجو، ارزیابی کیفیت و دریافت فوتیج مجاز"
             sources = discover_footage(data["scenes"], cfg["pexels"], cfg["pixabay"], cfg["dvids"], cfg["youtube"],
                                        vision_model, cfg["use_vision"], project, self.events, cfg["clips_per_scene"], cancel)
             data["all_footage"] = sources
             (project / "storyboard.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            stage = "بازبینی کیفیت فوتیج و مجوزهای استفاده"
             self._pause_for_review("footage_review_required", {"data":data,"project":project}, cancel)
             sources=data.get("all_footage",[])
             (project / "storyboard.json").write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             providers = sorted({x.get("provider", "") for x in sources})
             logq(self.events, f"Downloaded {len(sources)} selected distinct clips from: {', '.join(providers)}.")
             music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
+            stage = "تولید صدا، زیرنویس و رندر نهایی ویدئو"
             final = render_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"], music_file, music_meta,
                                    self.events, cfg["quality"], cancel, cfg.get("precise_word_timing", False))
             logq(self.events, "Render complete. Check COPYRIGHT_REPORT.txt/.csv, TIMELINE.csv, YOUTUBE_UPLOAD.txt, and the original source pages before publishing.")
@@ -4009,13 +4042,13 @@ class StudioApp:
             self.events.put(("cancelled", ""))
         except Exception as exc:
             import traceback
+            safe_error = redact(exc)
             detail = redact(traceback.format_exc())
             try:
-                if project is not None:
-                    (project / "ERROR_LOG.txt").write_text(detail, encoding="utf-8")
+                write_error_log(project, stage, safe_error, detail)
             except Exception:
                 pass
-            self.events.put(("error", redact(exc) + ("\n\nDetails were saved in ERROR_LOG.txt inside the project folder." if project else "")))
+            self.events.put(("error", format_error_message(safe_error, stage, project)))
 
     def open_output(self):
         folder = Path(self.output.get()).expanduser()
