@@ -1,6 +1,9 @@
 name: Windows x64 build and installer validation
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
@@ -195,7 +198,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content VERSION.txt -Raw).Trim()
-          $setup = Join-Path $PWD "installer_output\YouTubeAIStudio_Setup_v$version.exe"
+          $setup = Join-Path $PWD "installer_output\Mahdi_YouTubeAIStudio_Setup_v$version.exe"
           if (!(Test-Path $setup)) { throw "Setup.exe was not created: $setup" }
           $installDir = Join-Path $env:RUNNER_TEMP "YouTube AI Studio CI"
           $installLog = Join-Path $env:RUNNER_TEMP 'ytai-install.log'
@@ -226,7 +229,7 @@ jobs:
         with:
           name: YouTube-AI-Studio-Windows-x64
           path: |
-            installer_output/YouTubeAIStudio_Setup_v*.exe
+            installer_output/Mahdi_YouTubeAIStudio_Setup_v*.exe
             installer_output/BUILD_MANIFEST.txt
           if-no-files-found: error
           retention-days: 14
@@ -240,7 +243,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content VERSION.txt -Raw).Trim()
           $tag = "v$version"
-          $setup = Join-Path $PWD "installer_output\YouTubeAIStudio_Setup_v$version.exe"
+          $setup = Join-Path $PWD "installer_output\Mahdi_YouTubeAIStudio_Setup_v$version.exe"
           $manifest = Join-Path $PWD 'installer_output\BUILD_MANIFEST.txt'
           if (!(Test-Path $setup) -or !(Test-Path $manifest)) { throw 'Validated Setup.exe or BUILD_MANIFEST.txt is missing.' }
 
@@ -255,7 +258,7 @@ jobs:
               "",
               "Published only after Windows build, packaged HyperFrames render, Kokoro AF Heart WAV, Piper fallback WAV, Whisper word timing, silent install, GUI startup, and uninstall all pass.",
               "",
-              "Installer: YouTubeAIStudio_Setup_v$version.exe",
+              "Installer: Mahdi_YouTubeAIStudio_Setup_v$version.exe",
               "",
               "SHA-256 and component provenance: BUILD_MANIFEST.txt",
               "",
