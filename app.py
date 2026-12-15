@@ -4034,7 +4034,7 @@ class StudioApp:
             logq(self.events, f"Downloaded {len(sources)} selected distinct clips from: {', '.join(providers)}.")
             music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
             stage = "تولید صدا، زیرنویس و رندر نهایی ویدئو"
-            final = render_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"], music_file, music_meta
+            final = render_project(data, project, cfg["voice"], cfg["sapi"], cfg["voice_name"], music_file, music_meta,
                                    self.events, cfg["quality"], cancel, cfg.get("precise_word_timing", False))
             logq(self.events, "Render complete. Check COPYRIGHT_REPORT.txt/.csv, TIMELINE.csv, YOUTUBE_UPLOAD.txt, and the original source pages before publishing.")
             self.events.put(("done", str(final)))
