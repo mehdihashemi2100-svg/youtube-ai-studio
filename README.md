@@ -8,6 +8,9 @@ Windows x64 desktop application for researching and producing English-language t
 - 3D generation is not included.
 - The UI is organized into three Persian tabs: project/output, sources/API keys, and voice/music.
 
+## Narration
+- **Kokoro AF Heart** is the default English narration engine. When automatic backup is enabled, failed Kokoro synthesis is retried using the pinned Piper LJSpeech voice. A separate Piper test control is available in the voice/music tab.
+
 ## Local AI models
 - Only **Qwen3 1.7B** and **Qwen3 4B** are offered.
 - Each model has its own download button. The app displays which model is being prepared, current-layer and aggregate download progress, transfer speed, stall detection/retries and registry-connectivity diagnostics.
