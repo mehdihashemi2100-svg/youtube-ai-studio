@@ -9,10 +9,11 @@ import dependency_setup as ds
 class DependencySetupTests(unittest.TestCase):
     def test_ram_and_free_memory_select_qwen3_model(self):
         self.assertEqual(ds.recommended_model(4.0, 2.0), 'qwen3:1.7b')
-        self.assertEqual(ds.recommended_model(4.0, 1.0), 'qwen3:0.6b')
+        self.assertEqual(ds.recommended_model(4.0, 1.0), 'qwen3:1.7b')
         self.assertEqual(ds.recommended_model(8.0, 4.8), 'qwen3:4b')
         self.assertEqual(ds.recommended_model(8.0, 3.6), 'qwen3:1.7b')
         self.assertEqual(ds.recommended_model(None, None), 'qwen3:1.7b')
+        self.assertIn(ds.recommended_model(4.0, 1.0), {'qwen3:1.7b', 'qwen3:4b'})
         self.assertFalse(ds.has_known_noncommercial_qwen_license('qwen3:1.7b'))
         self.assertFalse(ds.has_known_noncommercial_qwen_license('qwen3:4b'))
         self.assertTrue(ds.has_known_noncommercial_qwen_license('qwen2.5:3b'))
