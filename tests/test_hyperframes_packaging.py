@@ -116,9 +116,9 @@ class HyperFramesPackagingTests(unittest.TestCase):
         build = (ROOT / "BUILD_WINDOWS_APP.ps1").read_text(encoding="utf-8")
         version = (ROOT / "VERSION.txt").read_text(encoding="utf-8").strip()
         self.assertIn("#ifndef MyAppVersion", iss)
-        self.assertIn("OutputBaseFilename=Mehdi_YouTubeAIStudio_Setup_v{#MyAppVersion}", iss)
+        self.assertIn("OutputBaseFilename=Mehdi_Smart_Studio_Setup_v{#MyAppVersion}", iss)
         self.assertIn('"/DMyAppVersion=$Version"', build)
-        self.assertIn(f"Mehdi_YouTubeAIStudio_Setup_v$Version.exe", build)
+        self.assertIn(f"Mehdi_Smart_Studio_Setup_v$Version.exe", build)
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
 
 
