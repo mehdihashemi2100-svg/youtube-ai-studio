@@ -41,9 +41,44 @@ class StartupPerformanceTests(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom) and node.module:
                 top_level_imports.append(node.module)
         self.assertNotIn("app", top_level_imports)
-        self.assertIn("root.after(180, load_main_app)", source)
+        self.assertIn("root.after(180, begin_import)", source)
         self.assertIn('importlib.import_module("app")', source)
+        self.assertIn("threading.Thread(target=import_main_app", source)
+        self.assertIn("root.after(80, poll_import_result)", source)
         self.assertIn("progress.start", source)
+
+    def test_ffmpeg_threads_are_capped_by_available_memory(self):
+        import app
+        from unittest import mock
+        with mock.patch.object(app, "memory_status_gb", return_value=(4.0, 0.9)):
+            self.assertEqual(app.recommended_ffmpeg_threads(), 2)
+        with mock.patch.object(app, "memory_status_gb", return_value=(8.0, 2.0)):
+            self.assertLessEqual(app.recommended_ffmpeg_threads(), 3)
+
+    def test_ffmpeg_subprocess_is_given_bounded_thread_options(self):
+        import app
+        from unittest import mock
+        with mock.patch.object(app, "recommended_ffmpeg_threads", return_value=2), \\
+                mock.patch.object(app.subprocess, "run") as process:
+            app.run_cmd(["ffmpeg", "-y", "-i", "input.mp4", "output.mp4"], timeout=4)
+        args = process.call_args.args[0]
+        self.assertIn("-filter_threads", args)
+        self.assertIn("-filter_complex_threads", args)
+        self.assertEqual(args[args.index("-threads") + 1], "2")
+        self.assertLess(args.index("-threads"), len(args) - 1)
+
+    def test_pipeline_event_loop_processes_a_bounded_batch(self):
+        import app
+        studio = object.__new__(app.StudioApp)
+        studio.events = __import__("queue").Queue()
+        for index in range(120):
+            studio.events.put(("log", f"log {index}"))
+        studio._write_log = mock.MagicMock()
+        studio.root = mock.MagicMock()
+        studio._poll()
+        self.assertEqual(studio._write_log.call_count, 80)
+        self.assertEqual(studio.events.qsize(), 40)
+        self.assertEqual(studio.root.after.call_args.args[0], 25)
 
 
 if __name__ == "__main__":
