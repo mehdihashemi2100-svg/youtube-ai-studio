@@ -7,6 +7,8 @@ widgets are created and updated only by the main thread.
 from __future__ import annotations
 
 import importlib
+import sys
+from pathlib import Path
 import ctypes
 import queue
 import threading
@@ -15,7 +17,7 @@ from tkinter import ttk, messagebox
 import traceback
 
 APP_NAME = "Mehdi Smart Studio"
-APP_VERSION = "1.4.4"
+APP_VERSION = "1.4.5"
 
 
 def main() -> None:
