@@ -57,6 +57,8 @@ The Windows build prepares a private Python runtime, Node.js, HyperFrames, GSAP,
 The product name shown by the app window, header, installer, Start Menu and desktop shortcut is **Mehdi Smart Studio**. The original user-data folder/install path remains compatible to preserve existing settings and projects.
 
 ## Release status
+The product's Persian name is «استودیوی هوشمند مهدی». The approved icon artwork says YOUTUBE AI STUDIO; the Windows build generates a multi-size ICO from the source image.
+
 Version 1.4.5 is under Windows CI validation on the active feature branch. It is not a final installer until the new startup/GUI/duration tests, documentary render tests, packaged HyperFrames render, Kokoro and Piper WAV checks, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall all pass.
 
 ## Diagnostics
