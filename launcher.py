@@ -77,8 +77,12 @@ def main() -> None:
     def import_main_app() -> None:
         try:
             loaded.put((importlib.import_module("app"), None))
-        except Exception as exc:
-            loaded.put((None, (str(exc), traceback.format_exc())))
+        except BaseException as exc:
+            # Import-time SystemExit and other fatal initialization errors
+            # must be reported on the Tk thread instead of silently killing
+            # the background loader thread.
+            message = f"{type(exc).__name__}: {exc}"
+            loaded.put((None, (message, traceback.format_exc())))
 
     def poll_import_result() -> None:
         try:
