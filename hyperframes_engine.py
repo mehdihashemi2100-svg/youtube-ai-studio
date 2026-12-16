@@ -445,6 +445,9 @@ def render_hyperframes_video(ffmpeg: str, scenes: list[dict[str, Any]], duration
         partial.unlink(missing_ok=True)
         raise HyperFramesRenderError(f"HyperFrames exited with code {process.returncode}: {str(output_text)[-3500:]}")
     if not partial.is_file() or partial.stat().st_size < 10000:
+        # A renderer can exit with code 0 but still leave an empty/truncated
+        # output. Never keep that invalid partial beside the final project.
+        partial.unlink(missing_ok=True)
         raise HyperFramesRenderError(f"HyperFrames reported success but produced no valid MP4. {str(output_text)[-2000:]}")
     partial.replace(target)
     return {
