@@ -2832,6 +2832,7 @@ class StudioApp:
         self.pending_voice_test_id: str | None = None
         self._voice_preview_stop_job = None
         self._guide_window = None
+        self._animation_style_guide_window = None
         self.local_ai_setup_busy = False
         self._active_help_popup = None
         self._help_close_job = None
@@ -2957,7 +2958,10 @@ class StudioApp:
         if self._active_help_popup is not None:
             try: self._active_help_popup.destroy()
             except Exception: pass
-        popup = tk.Toplevel(self.root)
+        # Parent the preview to the window it describes. Closing that window
+        # then automatically closes the preview instead of leaving it orphaned.
+        parent = widget.winfo_toplevel()
+        popup = tk.Toplevel(parent)
         popup.wm_overrideredirect(True)
         popup.configure(background="#0f172a")
         self._active_help_popup = popup
@@ -3030,28 +3034,65 @@ class StudioApp:
                               details["best_for"], details["example"], preview, idx)
 
     def open_animation_style_guide(self) -> None:
-        # Close any hover preview before showing the full guide. The main info
-        # button is click-only so a floating preview cannot remain behind it.
+        # Keep a single guide window. Repeated clicks bring the existing one
+        # forward instead of stacking multiple copies.
+        existing = self._animation_style_guide_window
+        if existing is not None:
+            try:
+                if existing.winfo_exists():
+                    existing.deiconify()
+                    existing.lift()
+                    existing.focus_force()
+                    return
+            except Exception:
+                pass
+            self._animation_style_guide_window = None
+
+        # No previous hover/detail preview may remain behind the guide.
         self._cancel_help_popup_close()
         self._close_help_popup()
-        win = tk.Toplevel(self.root); win.title("راهنمای تصویری سبک‌های انیمیشن دوبعدی")
-        win.geometry("880x620"); win.transient(self.root)
+
+        win = tk.Toplevel(self.root)
+        self._animation_style_guide_window = win
+        win.title("راهنمای تصویری سبک‌های انیمیشن دوبعدی")
+        win.geometry("880x620")
+        win.transient(self.root)
+
+        def close_guide() -> None:
+            # Detail previews are children of this guide, but explicitly
+            # destroy and clear the tracked reference as well.
+            self._cancel_help_popup_close()
+            self._close_help_popup()
+            self._animation_style_guide_window = None
+            try:
+                win.destroy()
+            except Exception:
+                pass
+
+        win.protocol("WM_DELETE_WINDOW", close_guide)
         ttk.Label(win, text="برای هر سبک، کاربرد و نمونه تصویری را ببین. Auto انتخاب را پس از تحقیق به Qwen می‌سپارد.",
                   wraplength=830, justify="right").pack(anchor="e", padx=14, pady=10)
         for item in self._style_help_items():
-            row=ttk.Frame(win,padding=(12,9),style="Card.TFrame");row.pack(fill="x",padx=12,pady=5)
-            preview=tk.Canvas(row,width=140,height=76,bg="#111c33",highlightthickness=0)
-            preview.pack(side="right",padx=(0,12));self._draw_help_preview(preview,item["preview"])
-            info=ttk.Frame(row);info.pack(side="right",fill="x",expand=True)
-            ttk.Label(info,text=item["title"],style="CardTitle.TLabel").pack(anchor="e")
-            ttk.Label(info,text="کاربرد: "+item["purpose"],wraplength=500,justify="right").pack(anchor="e")
-            ttk.Label(info,text="مناسب برای: "+item["best_for"],wraplength=500,justify="right").pack(anchor="e")
-            btn=ttk.Button(row,text="ⓘ",width=3,command=lambda x=item:self._show_help_popup(win,x["title"],x["purpose"],x["best_for"],x["example"],x["preview"]))
-            # Show the detailed preview only on click; hover previews caused
-            # duplicate floating image windows while the guide was open.
-            btn.pack(side="left",padx=6)
-        ttk.Label(win,text="Anime Story از طراحی انیمه‌ای و قاب‌بندی داستانی استفاده می‌کند؛ موتور فعلی حرکت‌های سبک و موشن‌کمیک دارد و هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق نیست.",
-                  wraplength=830,justify="right").pack(anchor="e",padx=14,pady=8)
+            row = ttk.Frame(win, padding=(12, 9), style="Card.TFrame")
+            row.pack(fill="x", padx=12, pady=5)
+            preview = tk.Canvas(row, width=140, height=76, bg="#111c33", highlightthickness=0)
+            preview.pack(side="right", padx=(0, 12))
+            self._draw_help_preview(preview, item["preview"])
+            info = ttk.Frame(row)
+            info.pack(side="right", fill="x", expand=True)
+            ttk.Label(info, text=item["title"], style="CardTitle.TLabel").pack(anchor="e")
+            ttk.Label(info, text="کاربرد: " + item["purpose"], wraplength=500, justify="right").pack(anchor="e")
+            ttk.Label(info, text="مناسب برای: " + item["best_for"], wraplength=500, justify="right").pack(anchor="e")
+            btn = ttk.Button(
+                row, text="ⓘ", width=3,
+                command=lambda x=item: self._show_help_popup(
+                    win, x["title"], x["purpose"], x["best_for"], x["example"], x["preview"]
+                ),
+            )
+            # Detailed previews are click-only; no hover popup is created.
+            btn.pack(side="left", padx=6)
+        ttk.Label(win, text="Anime Story از طراحی انیمه‌ای و قاب‌بندی داستانی استفاده می‌کند؛ موتور فعلی حرکت‌های سبک و موشن‌کمیک دارد و هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق نیست.",
+                  wraplength=830, justify="right").pack(anchor="e", padx=14, pady=8)
 
     # ---- layout -------------------------------------------------------------------------
 
