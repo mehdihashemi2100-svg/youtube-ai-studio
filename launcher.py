@@ -1,4 +1,4 @@
-"""Responsive first-paint launcher for Mehdi's YouTube AI Studio.
+"""Responsive first-paint launcher for Mehdi Smart Studio.
 
 A small Tk-only splash screen is shown immediately. Importing the larger GUI
 module happens in a worker thread so the splash remains responsive; all Tk
@@ -14,7 +14,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import traceback
 
-APP_NAME = "Mehdi's YouTube AI Studio"
+APP_NAME = "Mehdi Smart Studio"
 APP_VERSION = "1.4.4"
 
 
@@ -25,6 +25,19 @@ def main() -> None:
         pass
     root = tk.Tk()
     root.title(APP_NAME)
+    # Match the splash icon to the packaged application icon.
+    icon_candidates = []
+    if getattr(sys, "_MEIPASS", None):
+        icon_candidates.append(Path(sys._MEIPASS) / "assets" / "app_icon.ico")
+    icon_candidates.append(Path(sys.executable).resolve().parent / "assets" / "app_icon.ico")
+    icon_candidates.append(Path(__file__).resolve().parent / "assets" / "app_icon.ico")
+    for icon_path in icon_candidates:
+        if icon_path.is_file():
+            try:
+                root.iconbitmap(str(icon_path))
+                break
+            except Exception:
+                pass
     root.geometry("500x205")
     root.resizable(False, False)
     root.configure(background="#0F172A")
