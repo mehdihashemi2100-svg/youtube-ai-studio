@@ -9,7 +9,7 @@ $PythonInfo = & $Python -c 'import struct,sys; print(f"{sys.version_info.major}.
 if ($LASTEXITCODE -ne 0 -or $PythonInfo -notmatch '^3\.12;64$') {
   throw "Build environment must be Python 3.12 x64; detected: $PythonInfo"
 }
-Write-Host "Building Mehdi's YouTube AI Studio $Version for Windows x64" -ForegroundColor Cyan
+Write-Host "Building Mehdi Smart Studio $Version for Windows x64" -ForegroundColor Cyan
 
 Write-Host '[0/8] Generating the approved Mehdi Studio app icon...' -ForegroundColor Cyan
 & $Python (Join-Path $Root 'prepare_app_icon.py') --output-dir (Join-Path $Root 'assets')
