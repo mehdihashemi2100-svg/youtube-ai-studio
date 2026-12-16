@@ -1,4 +1,4 @@
-# Main Windows-only PyInstaller one-folder build. Piper runs as a separate worker executable.
+# Main Windows-only PyInstaller one-folder build. A small launcher paints first, then imports the full GUI.
 from PyInstaller.utils.hooks import collect_all
 from pathlib import Path
 root = Path(SPECPATH)
@@ -85,8 +85,13 @@ for package in ['PIL', 'cv2', 'numpy', 'keyring', 'trafilatura', 'pypdf', 'pytts
     except Exception:
         pass
 
-a = Analysis(['app.py'], pathex=[str(root)], binaries=binaries, datas=datas,
-             hiddenimports=hidden + ['animation_2d', 'animation_skill', 'gis_map', 'whisper_alignment', 'hyperframes_engine'], hookspath=[], hooksconfig={}, runtime_hooks=[],
+a = Analysis(['launcher.py'], pathex=[str(root)], binaries=binaries, datas=datas,
+             hiddenimports=hidden + [
+                 'app', 'research_engine', 'archive_video_sources', 'footage_rights',
+                 'footage_optimizer', 'soundtrack', 'hardware', 'motion_graphics',
+                 'dependency_setup', 'animation_skill', 'pronunciation',
+                 'animation_2d', 'gis_map', 'whisper_alignment', 'hyperframes_engine',
+             ], hookspath=[], hooksconfig={}, runtime_hooks=[],
              excludes=['matplotlib', 'torch', 'tensorflow', 'piper', 'onnxruntime'], noarchive=False)
 pyz = PYZ(a.pure)
 app_icon = root / 'assets' / 'app_icon.ico'
