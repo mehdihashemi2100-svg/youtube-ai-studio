@@ -1,4 +1,4 @@
-"""Mehdi Smart Studio v1.4.4 - local-first video production desktop application with Kokoro narration and Piper failover.
+"""Mehdi Smart Studio v1.4.5 - local-first video production desktop application with Kokoro narration and Piper failover.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
 It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with automatic Piper backup, and FFmpeg for assembly.
@@ -172,7 +172,7 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.4.4"
+APP_VERSION = "1.4.5"
 APP_DISPLAY_NAME = "Mehdi Smart Studio"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
@@ -189,7 +189,7 @@ KOKORO_VOICES_SIZE = 28214398
 
 APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
-USER_DATA_DIR = (Path(os.environ.get("LOCALAPPDATA") or Path.home()/"AppData"/"Local")/"Mehdi Smart Studio") if getattr(sys,"frozen",False) else APP_DIR
+USER_DATA_DIR = (Path(os.environ.get("LOCALAPPDATA") or Path.home()/"AppData"/"Local")/"YouTube AI Studio") if getattr(sys,"frozen",False) else APP_DIR
 USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
 APP_TEMP_DIR=USER_DATA_DIR/"temp";APP_TEMP_DIR.mkdir(parents=True,exist_ok=True)
 VOICE_DIR=USER_DATA_DIR/"voices";VOICE_DIR.mkdir(parents=True,exist_ok=True)
