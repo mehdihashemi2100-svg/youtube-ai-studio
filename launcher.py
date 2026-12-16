@@ -1,12 +1,15 @@
-"""Fast first-paint launcher for Mehdi's YouTube AI Studio.
+"""Responsive first-paint launcher for Mehdi's YouTube AI Studio.
 
-The splash screen is created using Tk only. The main application module and its
-research/media dependencies are imported after the window is already visible.
+A small Tk-only splash screen is shown immediately. Importing the larger GUI
+module happens in a worker thread so the splash remains responsive; all Tk
+widgets are created and updated only by the main thread.
 """
 from __future__ import annotations
 
 import importlib
 import ctypes
+import queue
+import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
 import traceback
@@ -54,9 +57,31 @@ def main() -> None:
         font=("Segoe UI", 8), anchor="center",
     ).pack(fill="x")
 
-    def load_main_app() -> None:
+    loaded: queue.Queue = queue.Queue(maxsize=1)
+
+    def import_main_app() -> None:
         try:
-            app_module = importlib.import_module("app")
+            loaded.put((importlib.import_module("app"), None))
+        except Exception as exc:
+            loaded.put((None, (str(exc), traceback.format_exc())))
+
+    def poll_import_result() -> None:
+        try:
+            app_module, error = loaded.get_nowait()
+        except queue.Empty:
+            root.after(80, poll_import_result)
+            return
+        if error:
+            message, detail = error
+            progress.stop()
+            messagebox.showerror(
+                "Application startup failed",
+                f"The application could not finish starting.\n\n{message}\n\n{detail[-4500:]}",
+                parent=root,
+            )
+            root.destroy()
+            return
+        try:
             progress.stop()
             for child in root.winfo_children():
                 child.destroy()
@@ -70,8 +95,12 @@ def main() -> None:
             )
             root.destroy()
 
-    # Give Tk time to paint the splash window before loading the main application.
-    root.after(180, load_main_app)
+    def begin_import() -> None:
+        threading.Thread(target=import_main_app, name="StudioModuleLoader", daemon=True).start()
+        root.after(80, poll_import_result)
+
+    # Paint the splash before starting module loading, and keep the window event loop alive.
+    root.after(180, begin_import)
     root.mainloop()
 
 
