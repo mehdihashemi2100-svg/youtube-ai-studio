@@ -16,6 +16,38 @@ class FootageRightsTests(unittest.TestCase):
     def test_nasa_warning_is_manual_review_not_rejection(self):
         item=self.item(provider="NASA",page="https://images.nasa.gov/details/abc",creator="NASA Johnson Space Center",license="NASA Media Usage Guidelines",license_url="https://www.nasa.gov/nasa-brand-center/images-and-media/",license_status="ALLOWLISTED_NASA_MEDIA_GUIDELINES",rights_status="No explicit third-party copyright marker found in API metadata. Check item page.")
         result=assess_source_rights(item,ALLOW);self.assertTrue(result["accepted"]);self.assertTrue(result["review_required"])
+    def test_pexels_and_pixabay_always_require_item_page_review(self):
+        pexels = self.item(
+            provider="Pexels", page="https://www.pexels.com/video/example/",
+            creator="Jane Example", license="Pexels License",
+            license_url="https://www.pexels.com/license/",
+            license_status="ALLOWLISTED_PEXELS_LICENSE",
+        )
+        pixabay = self.item(
+            provider="Pixabay", page="https://pixabay.com/videos/example/",
+            creator="Jane Example", license="Pixabay Content License",
+            license_url="https://pixabay.com/service/license-summary/",
+            license_status="ALLOWLISTED_PIXABAY_CONTENT_LICENSE",
+        )
+        for item in (pexels, pixabay):
+            with self.subTest(provider=item["provider"]):
+                result = assess_source_rights(item, ALLOW)
+                self.assertTrue(result["accepted"])
+                self.assertTrue(result["review_required"])
+                self.assertEqual(result["status"], "MANUAL_ITEM_PAGE_REVIEW_REQUIRED")
+
+    def test_cc0_or_public_domain_still_requires_item_page_review(self):
+        item = self.item(
+            license="CC0 1.0",
+            license_url="https://creativecommons.org/publicdomain/zero/1.0/",
+            creator="Jane Example",
+            license_status="ALLOWLISTED_PD_CC0_CC_BY",
+        )
+        result = assess_source_rights(item, ALLOW)
+        self.assertTrue(result["accepted"])
+        self.assertTrue(result["review_required"])
+        self.assertEqual(result["status"], "MANUAL_ITEM_PAGE_REVIEW_REQUIRED")
+
     def test_explicit_copyright_marker_is_rejected(self):
         item=self.item(provider="NASA",page="https://images.nasa.gov/details/abc",creator="NASA",license="NASA Media Usage Guidelines",license_url="https://www.nasa.gov/nasa-brand-center/images-and-media/",license_status="ALLOWLISTED_NASA_MEDIA_GUIDELINES",rights_status="Contains copyrighted material supplied by a third party.")
         self.assertFalse(assess_source_rights(item,ALLOW)["accepted"])
