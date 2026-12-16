@@ -13,6 +13,7 @@ import csv
 import ctypes
 import io
 import hashlib
+import importlib
 import math
 import webbrowser
 from datetime import datetime, timezone
@@ -30,8 +31,118 @@ import wave
 from pathlib import Path
 from typing import Any
 
-import requests
-from pronunciation import prepare_tts_text, write_pronunciation_review
+class _LazyModuleProxy:
+    """Load optional dependencies on first use rather than during GUI startup."""
+    def __init__(self, module_name: str):
+        self._module_name = module_name
+        self._module = None
+
+    def __getattr__(self, name: str):
+        if self._module is None:
+            self._module = importlib.import_module(self._module_name)
+        return getattr(self._module, name)
+
+
+requests = _LazyModuleProxy("requests")
+
+
+def _lazy_call(module_name: str, function_name: str, *args, **kwargs):
+    function = getattr(importlib.import_module(module_name), function_name)
+    return function(*args, **kwargs)
+
+
+def prepare_tts_text(*args, **kwargs):
+    return _lazy_call("pronunciation", "prepare_tts_text", *args, **kwargs)
+
+
+def write_pronunciation_review(*args, **kwargs):
+    return _lazy_call("pronunciation", "write_pronunciation_review", *args, **kwargs)
+
+
+def collect_research(*args, **kwargs):
+    return _lazy_call("research_engine", "collect_research", *args, **kwargs)
+
+
+def nasa_video_search(*args, **kwargs):
+    return _lazy_call("archive_video_sources", "nasa_video_search", *args, **kwargs)
+
+
+def loc_video_search(*args, **kwargs):
+    return _lazy_call("archive_video_sources", "loc_video_search", *args, **kwargs)
+
+
+def internet_archive_video_search(*args, **kwargs):
+    return _lazy_call("archive_video_sources", "internet_archive_video_search", *args, **kwargs)
+
+
+def assess_source_rights(*args, **kwargs):
+    return _lazy_call("footage_rights", "assess_source_rights", *args, **kwargs)
+
+
+def scene_priority_score(*args, **kwargs):
+    return _lazy_call("footage_optimizer", "scene_priority_score", *args, **kwargs)
+
+
+def score_clip_for_scene(*args, **kwargs):
+    return _lazy_call("footage_optimizer", "score_clip_for_scene", *args, **kwargs)
+
+
+def desired_source_count(*args, **kwargs):
+    return _lazy_call("footage_optimizer", "desired_source_count", *args, **kwargs)
+
+
+def allocate_scene_budgets(*args, **kwargs):
+    return _lazy_call("footage_optimizer", "allocate_scene_budgets", *args, **kwargs)
+
+
+def desired_shot_count(*args, **kwargs):
+    return _lazy_call("footage_optimizer", "desired_shot_count", *args, **kwargs)
+
+
+def can_reuse_source(*args, **kwargs):
+    return _lazy_call("footage_optimizer", "can_reuse_source", *args, **kwargs)
+
+
+def validate_independent_sources(*args, **kwargs):
+    return _lazy_call("footage_optimizer", "validate_independent_sources", *args, **kwargs)
+
+
+def generate_ambient_bed(*args, **kwargs):
+    return _lazy_call("soundtrack", "generate_ambient_bed", *args, **kwargs)
+
+
+def generate_transition_fx(*args, **kwargs):
+    return _lazy_call("soundtrack", "generate_transition_fx", *args, **kwargs)
+
+
+def hardware_report(*args, **kwargs):
+    return _lazy_call("hardware", "hardware_report", *args, **kwargs)
+
+
+def ram_status_gb(*args, **kwargs):
+    return _lazy_call("hardware", "ram_status_gb", *args, **kwargs)
+
+
+def build_scene_graphics(*args, **kwargs):
+    return _lazy_call("motion_graphics", "build_scene_graphics", *args, **kwargs)
+
+
+def prepare_local_ai(*args, **kwargs):
+    return _lazy_call("dependency_setup", "prepare_local_ai", *args, **kwargs)
+
+
+def recommended_model(*args, **kwargs):
+    return _lazy_call("dependency_setup", "recommended_model", *args, **kwargs)
+
+
+def has_known_noncommercial_qwen_license(*args, **kwargs):
+    return _lazy_call("dependency_setup", "has_known_noncommercial_qwen_license", *args, **kwargs)
+
+
+def load_faceless_explainer_prompt(*args, **kwargs):
+    return _lazy_call("animation_skill", "load_faceless_explainer_prompt", *args, **kwargs)
+
+
 def generate_thumbnail_set(*args, **kwargs):
     """Load Pillow-backed thumbnail tooling only when a project is rendered."""
     from thumbnail_studio import generate_thumbnail_set as _generate_thumbnail_set
@@ -44,25 +155,14 @@ def render_2d_video(*args, **kwargs):
     return _render_2d_video(*args, **kwargs)
 
 
-from research_engine import collect_research
-from archive_video_sources import nasa_video_search, loc_video_search, internet_archive_video_search
-from footage_rights import assess_source_rights
 from error_guidance import format_error_message, write_error_log
-from footage_optimizer import (scene_priority_score, score_clip_for_scene, desired_source_count,
-                               allocate_scene_budgets, desired_shot_count, can_reuse_source,
-                               validate_independent_sources)
-from soundtrack import generate_ambient_bed, generate_transition_fx
-from hardware import hardware_report, ram_status_gb
-from motion_graphics import build_scene_graphics
 from studio_exceptions import AnimationCancelledError
 from hyperframes_engine import (render_hyperframes_video, write_hyperframes_project, resolve_hyperframes_runtime,
-                                 should_use_hyperframes, HyperFramesUnavailable, HyperFramesRenderError, HyperFramesCancelled)
+                                  should_use_hyperframes, HyperFramesUnavailable, HyperFramesRenderError, HyperFramesCancelled)
 from project_modes import (DOCUMENTARY_FOOTAGE, FULL_2D_ANIMATION, DEFAULT_PROJECT_MODE,
-                            PROJECT_MODE_LABELS, normalize_project_mode, validate_project_duration)
+                             PROJECT_MODE_LABELS, normalize_project_mode, validate_project_duration,
+                             validate_project_duration_seconds)
 from internal_handoff import ensure_internal_handoff
-from dependency_setup import prepare_local_ai, recommended_model, has_known_noncommercial_qwen_license
-from animation_skill import load_faceless_explainer_prompt
-
 # Tkinter is optional at import time so that the core logic can be imported and unit-tested
 # on a machine without a GUI toolkit. The GUI itself (main) needs it.
 try:  # pragma: no cover - depends on the Python build
@@ -72,7 +172,7 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.4.3"
+APP_VERSION = "1.4.4"
 APP_DISPLAY_NAME = "Mehdi's YouTube AI Studio"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
@@ -329,7 +429,7 @@ def disk_free_gb(path: Path) -> float | None:
         return None
 
 
-def estimate_project_disk_gb(duration_minutes: int) -> float:
+def estimate_project_disk_gb(duration_minutes: float) -> float:
     """Rough worst-case disk need: downloaded clips + intermediate segments + final MP4."""
     return 1.5 + duration_minutes * 0.35
 
@@ -584,7 +684,7 @@ def expand_scene_narrations(data: dict[str, Any], topic: str, research: str, mod
         previous_tail = " ".join(scene["narration"].split()[-25:])
 
 
-def ollama_generate(topic: str, duration: int, model: str, research: str, q: queue.Queue,
+def ollama_generate(topic: str, duration: float, model: str, research: str, q: queue.Queue,
                     hook_choice: str = "Auto — choose best fit", cancel: threading.Event | None = None,
                     project_mode: str = DOCUMENTARY_FOOTAGE,
                     animation_style: str = "auto") -> dict[str, Any]:
@@ -650,7 +750,7 @@ def ollama_generate(topic: str, duration: int, model: str, research: str, q: que
             "not generated animation, abstract shapes or motion graphics. The final timeline must contain only real approved footage.")
     prompt = f"""Create a production package for a monetized educational YouTube channel. For a full 2D project, the deliverable is an entirely illustrated animated explainer; for documentary mode, it is a real-footage documentary.
 TOPIC: {topic}
-TARGET LENGTH: {duration} minutes, about {target_words} spoken words at {WORDS_PER_MINUTE} words per minute.
+TARGET LENGTH: {duration:.2f} minutes ({duration * 60:.0f} seconds), about {target_words} spoken words at {WORDS_PER_MINUTE} words per minute.
 PROJECT TYPE: {"FULL 2D ANIMATED SHORT" if mode == FULL_2D_ANIMATION else "REAL-FOOTAGE DOCUMENTARY"}
 SCENES: exactly {scenes} scenes, in chronological/logical order.
 EDITORIAL DEPTH: do NOT distribute scene space equally across every named entity. If one subtopic (for example, a specific film, product, public investigation or technology project) has unusually rich reliable information, significant expert/opinion coverage, strong documented ratings/reception, or important consequences, it may receive up to SIX dedicated scenes within the fixed total scene count. Allocate those scenes only when the research genuinely supports depth; otherwise keep it concise. For a film, separate factual production context, creative/technical choices, documented critical reception and differing review opinions, awards/box office only when sourced, and lasting impact. Never invent ratings or synthesize fake review consensus.
@@ -2699,7 +2799,10 @@ class StudioApp:
         self.busy = False
         self.pending_voice_pipeline = False
         self.pending_ai_pipeline = False
-        self.pending_piper_test = False
+        self.pending_voice_test = False
+        self.pending_voice_test_id: str | None = None
+        self._voice_preview_stop_job = None
+        self._guide_window = None
         self.local_ai_setup_busy = False
         self._active_help_popup = None
         self._help_close_job = None
@@ -2998,7 +3101,7 @@ class StudioApp:
         }
         self.project_mode = tk.StringVar(value=self.project_mode_labels[DEFAULT_PROJECT_MODE])
         self.topic = tk.StringVar(value="The Hidden Technology Behind Everyday Life")
-        self.duration = tk.StringVar(value="2")
+        self.duration = tk.StringVar(value="120")
         self.model = tk.StringVar(value=DEFAULT_MODEL)
         self.vision_model = tk.StringVar(value=DEFAULT_VISION_MODEL)
         self.hook_choice = tk.StringVar(value="Auto — choose best fit")
@@ -3071,7 +3174,7 @@ class StudioApp:
         self.project_mode_combo.grid(row=1, column=1, sticky="ew", pady=3)
         self.project_mode_combo.bind("<<ComboboxSelected>>", self._on_project_mode_changed)
         field(basic, "موضوع و ایده ویدئو (متن خروجی انگلیسی ساخته می‌شود)", self.topic, 2)
-        field(basic, "مدت مستند (دقیقه)", self.duration, 3, width=12)
+        field(basic, "مدت مستند (ثانیه)", self.duration, 3, width=12)
         ttk.Label(basic, text="فرمول شروع جذاب", style="App.TLabel").grid(row=4, column=2, sticky="e", padx=(8, 0), pady=3)
         hook_names = ["Auto — choose best fit"] + [h["name"] for h in self.hook_formulas]
         self.hook_names = hook_names
@@ -3087,7 +3190,7 @@ class StudioApp:
         ttk.Combobox(basic, textvariable=self.quality, values=["auto", "720p", "1080p"],
                      state="readonly", width=12).grid(row=5, column=1, sticky="ew", pady=3)
         field(basic, "پوشه ذخیره ویدئو", self.output, 6, browse="dir")
-        ttk.Label(basic, text="قانون تصویر: تا ۳ دقیقه عمودی 9:16؛ بیشتر از آن افقی 16:9.",
+        ttk.Label(basic, text="مدت مجاز: مستند ۶۰ تا ۱۸۰۰ ثانیه؛ انیمیشن دوبعدی ۶۰ تا ۱۸۰ ثانیه.",
                   style="Muted.TLabel", wraplength=430, justify="right").grid(
             row=7, column=0, columnspan=3, sticky="e", pady=(7, 0))
 
@@ -3212,21 +3315,19 @@ class StudioApp:
             style="Accent.TButton", command=self.download_voice)
         self.voice_download_btn.pack(side="right", padx=3)
         self.voice_sample_btn = ttk.Button(
-            voice_tools, text="شنیدن نمونه صدای اصلی",
+            voice_tools, text="پخش نمونه صدای انتخاب‌شده",
             style="Soft.TButton", command=self.preview_voice_sample)
         self.voice_sample_btn.pack(side="right", padx=3)
+        self.voice_sample_stop_btn = ttk.Button(
+            voice_tools, text="توقف پخش", style="Soft.TButton",
+            command=self.stop_voice_sample, state="disabled")
+        self.voice_sample_stop_btn.pack(side="right", padx=3)
         ttk.Button(voice_tools, text="پوشه صداها",
                    command=lambda: open_path(VOICE_DIR)).pack(side="right", padx=3)
         ttk.Button(voice_tools, text="واژه‌نامه تلفظ",
                    command=self.open_pronunciation_dictionary).pack(side="right", padx=3)
         ttk.Button(voice_tools, text="کتابخانه موسیقی",
                    command=lambda: webbrowser.open(YOUTUBE_AUDIO_LIBRARY_URL)).pack(side="right", padx=3)
-        piper_tools = ttk.Frame(voice_card, style="Card.TFrame")
-        piper_tools.grid(row=7, column=1, sticky="e", pady=(2, 6))
-        self.piper_fallback_test_btn = ttk.Button(
-            piper_tools, text="تست صدای پشتیبان Piper", style="Soft.TButton",
-            command=self.preview_piper_fallback)
-        self.piper_fallback_test_btn.pack(side="right", padx=3)
         ttk.Checkbutton(
             voice_card, text="زیرنویس دقیق کلمه‌به‌کلمه با Whisper (مصرف CPU/RAM بیشتر)",
             variable=self.precise_word_timing).grid(row=8, column=1, sticky="e", pady=(5, 2))
@@ -3490,54 +3591,73 @@ class StudioApp:
         return model_path.is_file() and Path(str(model_path) + ".json").is_file()
 
     def preview_voice_sample(self):
-        if self.busy or self.pending_voice_pipeline or self.pending_piper_test:
+        if self.busy or self.pending_voice_pipeline or self.pending_voice_test:
             messagebox.showwarning("لطفاً صبر کنید", "صدا یا پروژه در حال آماده‌سازی/تولید است.")
             return
-        cfg = self.snapshot()
-        if not self._voice_pack_is_ready(cfg["voice"]):
-            messagebox.showwarning("بسته صدا نصب نشده", "ابتدا روی «دانلود / نصب صدای انتخاب‌شده» بزنید.")
+        voice_id = self.snapshot()["voice"]
+        if not self._voice_pack_is_ready(voice_id):
+            if not messagebox.askyesno(
+                "نصب صدای انتخاب‌شده",
+                f"بستهٔ {voice_id} نصب نیست. اکنون آن را نصب کنم و پس از پایان، نمونهٔ همین صدا را پخش کنم؟",
+            ):
+                return
+            self.pending_voice_test = True
+            self.pending_voice_test_id = voice_id
+            self.voice_sample_btn.configure(state="disabled")
+            self.voice_combo.configure(state="disabled")
+            self.download_voice()
             return
-        self.voice_sample_btn.configure(state="disabled")
-        threading.Thread(target=self._voice_sample_worker, args=(cfg,), daemon=True).start()
+        self._start_voice_sample(voice_id)
 
-    def _voice_sample_worker(self, cfg: dict[str, Any]):
+    def _start_voice_sample(self, voice_id: str):
+        self.voice_sample_btn.configure(state="disabled")
+        self.voice_sample_stop_btn.configure(state="disabled")
+        self._write_log(f"در حال ساخت نمونهٔ صدای {voice_id}...")
+        threading.Thread(target=self._voice_sample_worker, args=(voice_id,), daemon=True).start()
+
+    def _voice_sample_worker(self, voice_id: str):
         try:
-            preview_path = APP_TEMP_DIR / "youtube_ai_studio_voice_preview.wav"
-            synthesize_voice(VOICE_SAMPLE_TEXT, preview_path, cfg["voice"], resolve_voice_dir(cfg["voice"]))
-            self.events.put(("voice_sample_done", (str(preview_path), wav_duration(preview_path))))
+            preview_path = APP_TEMP_DIR / f"youtube_ai_studio_voice_preview_{safe_name(voice_id)}.wav"
+            synthesize_voice(VOICE_SAMPLE_TEXT, preview_path, voice_id, resolve_voice_dir(voice_id))
+            self.events.put(("voice_sample_done", (str(preview_path), wav_duration(preview_path), voice_id)))
         except Exception as exc:
             self.events.put(("voice_sample_error", redact(exc)))
 
-    def preview_piper_fallback(self):
-        if self.busy or self.pending_voice_pipeline or self.pending_piper_test:
-            messagebox.showwarning("Voice busy", "صدا در حال آماده‌سازی یا استفاده است.")
-            return
-        if not self._voice_pack_is_ready(PIPER_PINNED_VOICE):
-            if not messagebox.askyesno(
-                "Install Piper backup",
-                "صدای پشتیبان Piper هنوز نصب نیست. اکنون آن را دانلود و نصب کنم و بعد نمونه را پخش کنم؟",
-            ):
+    def _play_voice_preview(self, path: str, seconds: float, voice_id: str) -> None:
+        self.stop_voice_sample()
+        self._write_log(f"در حال پخش نمونهٔ {voice_id} ({seconds:.1f} ثانیه).")
+        if os.name == "nt":
+            try:
+                import winsound
+                winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
+                self.voice_sample_stop_btn.configure(state="normal")
+                self._voice_preview_stop_job = self.root.after(
+                    max(500, int((seconds + 0.4) * 1000)), self.stop_voice_sample)
                 return
-            self.pending_piper_test = True
-            self.voice_download_btn.configure(state="disabled")
-            self.piper_fallback_test_btn.configure(state="disabled")
-            self._write_log("Downloading and validating the Piper backup voice before its test sample...")
-            threading.Thread(target=self._voice_download_worker, args=(PIPER_PINNED_VOICE,), daemon=True).start()
-            return
-        self._start_piper_fallback_test()
-
-    def _start_piper_fallback_test(self):
-        self.piper_fallback_test_btn.configure(state="disabled")
-        threading.Thread(target=self._piper_fallback_sample_worker, daemon=True).start()
-
-    def _piper_fallback_sample_worker(self):
+            except Exception as exc:
+                self._write_log(f"پخش داخلی در دسترس نبود؛ پخش‌کنندهٔ سیستم باز می‌شود: {redact(exc)}")
         try:
-            preview_path = APP_TEMP_DIR / "youtube_ai_studio_piper_backup_preview.wav"
-            synthesize_piper(VOICE_SAMPLE_TEXT, preview_path, PIPER_PINNED_VOICE,
-                             resolve_voice_dir(PIPER_PINNED_VOICE))
-            self.events.put(("piper_fallback_sample_done", (str(preview_path), wav_duration(preview_path))))
+            open_path(path)
         except Exception as exc:
-            self.events.put(("piper_fallback_sample_error", redact(exc)))
+            messagebox.showerror("پخش نمونه صدا", f"فایل نمونه ساخته شد اما پخش آن شروع نشد:\n{path}\n{exc}")
+
+    def stop_voice_sample(self):
+        if self._voice_preview_stop_job is not None:
+            try:
+                self.root.after_cancel(self._voice_preview_stop_job)
+            except Exception:
+                pass
+            self._voice_preview_stop_job = None
+        if os.name == "nt":
+            try:
+                import winsound
+                winsound.PlaySound(None, winsound.SND_PURGE)
+            except Exception:
+                pass
+        try:
+            self.voice_sample_stop_btn.configure(state="disabled")
+        except Exception:
+            pass
 
     def _browse(self, var: "tk.StringVar", kind: str):
         value = filedialog.askdirectory() if kind == "dir" else filedialog.askopenfilename()
@@ -3777,10 +3897,13 @@ class StudioApp:
                     messagebox.showerror("Local AI setup failed", value)
                 elif kind == "voice_download_done":
                     self.voice_download_btn.configure(state="normal")
-                    self._write_log("Kokoro AF Heart installed and verified." if value == KOKORO_DEFAULT_VOICE_ID else f"Piper voice {value} installed and verified.")
-                    if self.pending_piper_test:
-                        self.pending_piper_test = False
-                        self.root.after(150, self._start_piper_fallback_test)
+                    self._write_log("Kokoro AF Heart نصب و بررسی شد." if value == KOKORO_DEFAULT_VOICE_ID else f"صدای Piper نصب و بررسی شد: {value}")
+                    if self.pending_voice_test:
+                        selected_voice = self.pending_voice_test_id or value
+                        self.pending_voice_test = False
+                        self.pending_voice_test_id = None
+                        self.voice_combo.configure(state="readonly")
+                        self.root.after(150, lambda voice=selected_voice: self._start_voice_sample(voice))
                     elif self.pending_voice_pipeline:
                         self.pending_voice_pipeline = False
                         self.root.after(150, self.start_pipeline)
@@ -3791,32 +3914,20 @@ class StudioApp:
                 elif kind == "voice_download_error":
                     self.voice_download_btn.configure(state="normal")
                     self.pending_voice_pipeline = False
-                    if self.pending_piper_test:
-                        self.pending_piper_test = False
-                        self.piper_fallback_test_btn.configure(state="normal")
+                    if self.pending_voice_test:
+                        self.pending_voice_test = False
+                        self.pending_voice_test_id = None
+                        self.voice_combo.configure(state="readonly")
+                        self.voice_sample_btn.configure(state="normal")
                     messagebox.showerror("Voice download failed", value)
                 elif kind == "voice_sample_done":
                     self.voice_sample_btn.configure(state="normal")
-                    path, seconds = value
-                    messagebox.showinfo("Voice sample ready", f"Sample duration: {seconds:.1f} seconds\nOpening the audio player now.")
-                    try:
-                        open_path(path)
-                    except Exception as exc:
-                        messagebox.showerror("Playback failed", f"Audio created at {path}\n{exc}")
+                    path, seconds, voice_id = value
+                    self._play_voice_preview(path, seconds, voice_id)
                 elif kind == "voice_sample_error":
                     self.voice_sample_btn.configure(state="normal")
+                    self.stop_voice_sample()
                     messagebox.showerror("Voice preview failed", value)
-                elif kind == "piper_fallback_sample_done":
-                    self.piper_fallback_test_btn.configure(state="normal")
-                    path, seconds = value
-                    self._write_log(f"Piper backup sample ready ({seconds:.1f} seconds).")
-                    try:
-                        open_path(path)
-                    except Exception as exc:
-                        messagebox.showerror("Playback failed", f"Audio created at {path}\\n{exc}")
-                elif kind == "piper_fallback_sample_error":
-                    self.piper_fallback_test_btn.configure(state="normal")
-                    messagebox.showerror("Piper backup test failed", value)
         except queue.Empty:
             pass
         self.root.after(150, self._poll)
@@ -3880,17 +3991,20 @@ class StudioApp:
             self.events.put(("local_ai_setup_error", redact(exc)))
 
     def start_pipeline(self):
-        if self.busy or self.pending_voice_pipeline or self.pending_piper_test:
+        if self.busy or self.pending_voice_pipeline or self.pending_voice_test:
             return
         cfg = self.snapshot()
         if not cfg["topic"]:
             messagebox.showwarning("Missing topic", "Enter a project topic first.")
             return
         try:
-            duration = int(cfg["duration"])
-            validate_project_duration(cfg.get("project_mode"), duration)
+            duration_seconds = int(cfg["duration"])
+            validate_project_duration_seconds(cfg.get("project_mode"), duration_seconds)
+            duration = duration_seconds / 60.0
+            cfg["duration_seconds"] = duration_seconds
+            cfg["duration_minutes"] = duration
         except (ValueError, TypeError) as exc:
-            messagebox.showwarning("Duration", str(exc) or "Choose a whole number between 1 and 30 minutes.")
+            messagebox.showwarning("مدت پروژه", str(exc) or "مدت مستند را بین ۶۰ تا ۱۸۰۰ ثانیه وارد کن.")
             return
         if cfg["model"].lower().startswith("qwen3:4b"):
             total, available = memory_status_gb()
@@ -3967,7 +4081,9 @@ class StudioApp:
         stage = "آماده‌سازی پروژه"
         try:
             cancel = self.cancel_event
-            topic, duration = cfg["topic"], int(cfg["duration"])
+            topic = cfg["topic"]
+            duration_seconds = int(cfg.get("duration_seconds") or cfg["duration"])
+            duration = float(cfg.get("duration_minutes") or (duration_seconds / 60.0))
             mode = normalize_project_mode(cfg.get("project_mode"))
             model, vision_model = cfg["model"], cfg["vision_model"]
             output_root = Path(cfg["output"]).expanduser()
@@ -3975,6 +4091,8 @@ class StudioApp:
             project = mode_root / (safe_name(topic) + "_" + time.strftime("%Y%m%d_%H%M%S"))
             project.mkdir(parents=True, exist_ok=True)
             logq(self.events, f"Project folder: {project}")
+            (project / "PROJECT_DURATION.txt").write_text(
+                f"Requested duration: {duration_seconds} seconds ({duration:.2f} minutes)\n", encoding="utf-8")
             (project / "PROJECT_MODE.txt").write_text(
                 "Full 2D animation — standalone project; no real-footage downloads and no mixing with documentary timelines.\n"
                 if mode == FULL_2D_ANIMATION else
@@ -3987,7 +4105,8 @@ class StudioApp:
             total_ram, available_ram = memory_status_gb()
             hw=hardware_report(OLLAMA_URL);profile=compute_profile(model)
             (project / "SYSTEM_PROFILE.txt").write_text(
-                f"App version: {APP_VERSION}\nDetected RAM: {total_ram if total_ram is not None else 'unknown'} GB\n"
+                f"App version: {APP_VERSION}\nRequested duration: {duration_seconds} seconds ({duration:.2f} minutes)\n"
+                f"Detected RAM: {total_ram if total_ram is not None else 'unknown'} GB\n"
                 f"Available RAM at start: {available_ram if available_ram is not None else 'unknown'} GB\n"
                 f"CPU: {hw['cpu']['name']} ({hw['cpu']['logical_threads']} logical threads)\n"
                 f"NVIDIA GPU: {hw['nvidia'].get('name','not detected')}\nOllama: {json.dumps(hw['ollama'],ensure_ascii=False)}\n"
@@ -4118,17 +4237,109 @@ class StudioApp:
         open_path(folder)
 
     def show_guide(self):
-        guide = RESOURCE_DIR / "START_HERE_FA.txt"
-        if guide.exists():
-            if os.name == "nt":
-                os.startfile(str(guide))  # type: ignore[attr-defined]
-            else:
-                messagebox.showinfo("Setup guide", guide.read_text(encoding="utf-8"))
-        else:
-            messagebox.showinfo("Setup guide", "Read START_HERE_FA.txt in the application folder.")
+        if self._guide_window is not None:
+            try:
+                if self._guide_window.winfo_exists():
+                    self._guide_window.deiconify()
+                    self._guide_window.lift()
+                    self._guide_window.focus_force()
+                    return
+            except Exception:
+                self._guide_window = None
+
+        win = tk.Toplevel(self.root)
+        self._guide_window = win
+        win.title("راهنمای Mehdi's YouTube AI Studio")
+        win.geometry("1040x760")
+        win.minsize(860, 620)
+        win.configure(background="#F1F5F9")
+        win.transient(self.root)
+
+        header = tk.Frame(win, bg="#0F172A", padx=22, pady=18)
+        header.pack(fill="x")
+        tk.Label(header, text="راهنمای برنامه", bg="#0F172A", fg="#F8FAFC",
+                 font=("Segoe UI", 19, "bold"), anchor="e").pack(fill="x", anchor="e")
+        tk.Label(header, text="راهنمای گام‌به‌گام تحقیق، ساخت مستند، گویندگی، مجوزها و خروجی",
+                 bg="#0F172A", fg="#CBD5E1", font=("Segoe UI", 10), anchor="e").pack(fill="x", pady=(5, 0))
+
+        style = ttk.Style(win)
+        style.configure("Guide.TNotebook", background="#F1F5F9", borderwidth=0)
+        style.configure("Guide.TNotebook.Tab", font=("Segoe UI", 10, "bold"), padding=(15, 10))
+        notebook = ttk.Notebook(win, style="Guide.TNotebook")
+        notebook.pack(fill="both", expand=True, padx=14, pady=14)
+
+        pages = [
+            ("شروع سریع", [
+                ("۱. نوع پروژه", "برای مستند معمولی، «مستند با ویدئوهای واقعی» را انتخاب کن. «انیمیشن کامل دوبعدی» یک پروژهٔ مستقل است و فوتیج مستند را با انیمیشن ترکیب نمی‌کند."),
+                ("۲. موضوع و مدت", "موضوع را روشن وارد کن. مدت مستند برحسب ثانیه است: از ۶۰ تا ۱۸۰۰ ثانیه. برای انیمیشن دوبعدی مستقل، مدت ۶۰ تا ۱۸۰ ثانیه مجاز است."),
+                ("۳. مدل و صدا", "Qwen3 متن را تولید می‌کند. گوینده را انتخاب کن و با «پخش نمونه صدای انتخاب‌شده» همان صدا را بشنو. اگر بسته نصب نباشد، همین دکمه آن را نصب می‌کند و سپس نمونه را پخش می‌کند."),
+                ("۴. ساخت و بازبینی", "روی «ساخت مستند» بزن. سناریو و فوتیج پیش از رندر برای بازبینی نمایش داده می‌شوند. متن، ارتباط کلیپ‌ها و وضعیت حقوق استفاده را بررسی و سپس ادامه را تأیید کن."),
+            ]),
+            ("مدت و قاب تصویر", [
+                ("مستند", "مدت قابل انتخاب ۶۰ تا ۱۸۰۰ ثانیه است. تا ۱۸۰ ثانیه خروجی عمودی ۹:۱۶ و بیش از ۱۸۰ ثانیه خروجی افقی ۱۶:۹ انتخاب می‌شود."),
+                ("انیمیشن دوبعدی", "این حالت برای ویدئوی کوتاه مستقل است و مدت آن باید بین ۶۰ تا ۱۸۰ ثانیه باشد. سبک Auto پس از تحقیق، یک سبک مناسب را انتخاب می‌کند؛ می‌توانی Sketchbook، Cinematic یا Anime Story را دستی انتخاب کنی."),
+                ("مدت واقعی", "مدت نهایی بر اساس زمان واقعی صدای تولیدشده تعیین می‌شود؛ مدت درخواستی هدف سناریو است و ممکن است پس از بازبینی متن کمی تفاوت داشته باشد."),
+            ]),
+            ("مدل هوش مصنوعی", [
+                ("Qwen3 1.7B", "گزینهٔ سبک‌تر و انتخاب مناسب برای سیستم‌های ۴ گیگابایتی. زمان پاسخ به سرعت CPU، حافظهٔ آزاد و وضعیت Ollama بستگی دارد."),
+                ("Qwen3 4B", "برای سیستم‌های قوی‌تر و حافظهٔ آزاد بیشتر مناسب است. روی دستگاه‌های کم‌حافظه ممکن است کند شود یا از حافظهٔ مجازی استفاده کند."),
+                ("نصب و دانلود", "هر مدل دکمهٔ دانلود مستقل دارد. درصد، حجم و سرعت دریافت را در همان بخش دنبال کن. مدل نصب‌شدهٔ Ollama دوباره دانلود نمی‌شود؛ فایل‌های کامل‌شدهٔ دانلود ناقص نیز تا حد امکان استفاده می‌شوند."),
+            ]),
+            ("گویندگی و موسیقی", [
+                ("Kokoro AF Heart", "گویندهٔ اصلی انگلیسی برنامه است. برای شنیدن آن، Kokoro را انتخاب و دکمهٔ پخش نمونه را بزن."),
+                ("Piper LJSpeech", "گویندهٔ جایگزین است. اگر گزینهٔ پشتیبان فعال باشد و تولید روایت با Kokoro شکست بخورد، همان متن با Piper دوباره ساخته می‌شود. برای تست مستقل، Piper را در فهرست گوینده انتخاب کن و همان دکمهٔ نمونه را بزن."),
+                ("موسیقی", "می‌توانی پوشهٔ موسیقی YouTube Audio Library را انتخاب کنی. فایل‌های انتخابی باید مجوز مناسب انتشار داشته باشند. در نبود موسیقی، برنامه یک موسیقی زمینهٔ ساده و تولیدشدهٔ محلی می‌سازد."),
+                ("زیرنویس دقیق", "گزینهٔ Whisper زمان‌بندی کلمه‌به‌کلمه را فعال می‌کند، اما RAM و CPU بیشتری مصرف می‌کند. در سیستم ۴ گیگابایتی فقط در صورت نیاز آن را روشن کن."),
+            ]),
+            ("فوتیج و مجوزها", [
+                ("جست‌وجوی خودکار", "برنامه از منابع ویدئویی و آرشیویِ پشتیبانی‌شده جست‌وجو می‌کند. کلیدهای Pexels، Pixabay و DVIDS می‌توانند دامنهٔ نتایج را بیشتر کنند؛ هر کلید را از حساب همان سرویس دریافت کن."),
+                ("بازبینی ضروری", "عبور از فیلتر اولیه به معنی تضمین حقوق انتشار نیست. صفحهٔ همان فایل، مجوز، نشان تجاری، اشخاص، موسیقی و محتوای شخص ثالث را خودت بررسی کن."),
+                ("اعتباردهی", "اطلاعات سازنده و منبع در گزارش‌های پروژه ثبت می‌شود. پیش از انتشار، گزارش حق‌نشر و متن توضیحات یوتیوب را بررسی و اعتباردهی لازم را حفظ کن."),
+            ]),
+            ("فایل‌های خروجی", [
+                ("پوشهٔ اصلی", "از دکمهٔ «بازکردن پوشه خروجی» برای دسترسی به پروژه‌ها استفاده کن. هر پروژه پوشهٔ مستقل با سناریو، منابع، گزارش‌ها و فایل ویدئوی نهایی دارد."),
+                ("گزارش‌های مهم", "COPYRIGHT_REPORT و PROVENANCE منابع و وضعیت بررسی را نگه می‌دارند؛ TIMELINE جزئیات برش‌ها را ثبت می‌کند؛ YOUTUBE_UPLOAD متن پیشنهادی عنوان، توضیحات و فصل‌ها را نگه می‌دارد."),
+                ("قبل از انتشار", "ویدئوی نهایی را کامل ببین، تلفظ نام‌های فنی، زیرنویس، صدا، نسبت تصویر، اعتباردهی و مجوز تک‌تک منابع را بازبینی کن."),
+            ]),
+        ]
+
+        for page_title, sections in pages:
+            page = tk.Frame(notebook, bg="#F1F5F9")
+            notebook.add(page, text=page_title)
+            canvas = tk.Canvas(page, bg="#F1F5F9", highlightthickness=0, bd=0)
+            scroll = ttk.Scrollbar(page, orient="vertical", command=canvas.yview)
+            canvas.configure(yscrollcommand=scroll.set)
+            scroll.pack(side="right", fill="y")
+            canvas.pack(side="left", fill="both", expand=True)
+            content = tk.Frame(canvas, bg="#F1F5F9")
+            window_id = canvas.create_window((0, 0), window=content, anchor="nw")
+            content.bind("<Configure>", lambda _event, c=canvas: c.configure(scrollregion=c.bbox("all")))
+            canvas.bind("<Configure>", lambda event, c=canvas, item=window_id: c.itemconfigure(item, width=event.width))
+            canvas.bind("<MouseWheel>", lambda event, c=canvas: c.yview_scroll(int(-event.delta / 120), "units"))
+            for section_title, description in sections:
+                card = tk.Frame(content, bg="#FFFFFF", bd=1, relief="solid", highlightthickness=0)
+                card.pack(fill="x", padx=18, pady=8)
+                tk.Label(card, text=section_title, bg="#FFFFFF", fg="#1D4ED8",
+                         font=("Segoe UI", 11, "bold"), anchor="e", justify="right").pack(
+                    fill="x", padx=16, pady=(12, 4))
+                tk.Label(card, text=description, bg="#FFFFFF", fg="#334155",
+                         font=("Segoe UI", 10), anchor="e", justify="right",
+                         wraplength=900).pack(fill="x", padx=16, pady=(0, 14))
+
+        footer = tk.Frame(win, bg="#E2E8F0", padx=14, pady=10)
+        footer.pack(fill="x", side="bottom")
+        ttk.Button(footer, text="بازکردن پوشه خروجی", command=self.open_output).pack(side="right", padx=4)
+        ttk.Button(footer, text="بستن راهنما", command=win.destroy).pack(side="left", padx=4)
+
+        def close_guide():
+            self._guide_window = None
+            win.destroy()
+        win.protocol("WM_DELETE_WINDOW", close_guide)
+        win.bind("<Escape>", lambda _event: close_guide())
+        win.lift()
 
 
-def main():
+def main(root=None, run_loop: bool = True):
     if tk is None:
         print("Tkinter is not available in this Python installation. Re-install Python from python.org and keep 'tcl/tk' ticked.")
         raise SystemExit(1)
@@ -4136,7 +4347,7 @@ def main():
         ctypes.windll.shcore.SetProcessDpiAwareness(1)  # type: ignore[attr-defined]  # crisp text on Windows
     except Exception:
         pass
-    root = tk.Tk()
+    root = root or tk.Tk()
     try:
         style = ttk.Style()
         try:
@@ -4150,7 +4361,9 @@ def main():
     except Exception:
         pass
     StudioApp(root)
-    root.mainloop()
+    if run_loop:
+        root.mainloop()
+    return root
 
 
 if __name__ == "__main__":
