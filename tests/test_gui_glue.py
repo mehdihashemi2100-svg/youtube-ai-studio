@@ -71,6 +71,18 @@ class GuiGlueTests(unittest.TestCase):
         self.assertNotIn("os.startfile", source)
         self.assertNotIn("START_HERE_FA.txt", source)
 
+    def test_animation_style_info_does_not_leave_a_floating_hover_preview(self):
+        build_source = inspect.getsource(app.StudioApp._build)
+        style_button_block = build_source.split("self.animation_style_info_btn =", 1)[1].split(
+            "# Source credentials", 1
+        )[0]
+        self.assertNotIn(".bind(", style_button_block)
+
+        guide_source = inspect.getsource(app.StudioApp.open_animation_style_guide)
+        self.assertIn("self._cancel_help_popup_close()", guide_source)
+        self.assertIn("self._close_help_popup()", guide_source)
+        self.assertNotIn("_bind_hover_help", guide_source)
+
     def test_selected_voice_preview_routes_to_the_chosen_engine(self):
         studio, _ = self.make_app()
         for voice_id in (app.KOKORO_DEFAULT_VOICE_ID, app.PIPER_PINNED_VOICE):
