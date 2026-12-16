@@ -88,6 +88,72 @@ class GuiGlueTests(unittest.TestCase):
         self.assertIn("widget.winfo_toplevel()", popup_source)
         self.assertIn("tk.Toplevel(parent)", popup_source)
 
+    def test_animation_style_guide_closes_its_detail_popup_with_the_guide(self):
+        studio = object.__new__(app.StudioApp)
+        studio.root = mock.MagicMock()
+        studio._animation_style_guide_window = None
+        studio._active_help_popup = None
+        studio._help_close_job = None
+        studio._style_help_items = mock.MagicMock(return_value=[{
+            "title": "Auto — انتخاب هوشمند",
+            "purpose": "انتخاب سبک پس از تحقیق",
+            "best_for": "موضوعات متنوع",
+            "example": "یک نمونه",
+            "preview": "style_auto",
+        }])
+        studio._draw_help_preview = mock.MagicMock()
+        studio._cancel_help_popup_close = app.StudioApp._cancel_help_popup_close.__get__(studio)
+        studio._close_help_popup = app.StudioApp._close_help_popup.__get__(studio)
+        win = mock.MagicMock()
+        with mock.patch.object(app.tk, "Toplevel", return_value=win), \
+             mock.patch.object(app.tk, "Canvas"), \
+             mock.patch.object(app.ttk, "Frame"), \
+             mock.patch.object(app.ttk, "Label"):
+            studio.open_animation_style_guide()
+
+        popup = mock.MagicMock()
+        studio._active_help_popup = popup
+        close_callback = win.protocol.call_args.args[1]
+        close_callback()
+
+        popup.destroy.assert_called_once()
+        win.destroy.assert_called_once()
+        self.assertIsNone(studio._active_help_popup)
+        self.assertIsNone(studio._animation_style_guide_window)
+
+    def test_animation_style_guide_is_single_instance(self):
+        studio = object.__new__(app.StudioApp)
+        existing = mock.MagicMock()
+        existing.winfo_exists.return_value = True
+        studio._animation_style_guide_window = existing
+        with mock.patch.object(app.tk, "Toplevel") as toplevel:
+            studio.open_animation_style_guide()
+        existing.deiconify.assert_called_once()
+        existing.lift.assert_called_once()
+        existing.focus_force.assert_called_once()
+        toplevel.assert_not_called()
+
+    def test_detail_popup_is_parented_to_the_guide_not_the_main_window(self):
+        studio = object.__new__(app.StudioApp)
+        studio.root = mock.MagicMock()
+        studio._active_help_popup = None
+        studio._help_close_job = None
+        studio._cancel_help_popup_close = app.StudioApp._cancel_help_popup_close.__get__(studio)
+        studio._draw_help_preview = mock.MagicMock()
+        guide = mock.MagicMock()
+        anchor = mock.MagicMock()
+        anchor.winfo_toplevel.return_value = guide
+        anchor.winfo_rootx.return_value = 40
+        anchor.winfo_rooty.return_value = 50
+        anchor.winfo_width.return_value = 20
+        popup = mock.MagicMock()
+        with mock.patch.object(app.tk, "Toplevel", return_value=popup) as toplevel, \
+             mock.patch.object(app.tk, "Frame"), \
+             mock.patch.object(app.tk, "Canvas"), \
+             mock.patch.object(app.tk, "Label"):
+            studio._show_help_popup(anchor, "title", "purpose", "best for", "example", "style_auto")
+        toplevel.assert_called_once_with(guide)
+
     def test_selected_voice_preview_routes_to_the_chosen_engine(self):
         studio, _ = self.make_app()
         for voice_id in (app.KOKORO_DEFAULT_VOICE_ID, app.PIPER_PINNED_VOICE):
