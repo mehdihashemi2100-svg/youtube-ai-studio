@@ -1,4 +1,4 @@
-"""Mehdi's YouTube AI Studio v1.4.4 - local-first video production desktop application with Kokoro narration and Piper failover.
+"""Mehdi Smart Studio v1.4.4 - local-first video production desktop application with Kokoro narration and Piper failover.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
 It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with automatic Piper backup, and FFmpeg for assembly.
@@ -173,7 +173,7 @@ except Exception:  # pragma: no cover
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
 APP_VERSION = "1.4.4"
-APP_DISPLAY_NAME = "Mehdi's YouTube AI Studio"
+APP_DISPLAY_NAME = "Mehdi Smart Studio"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
 KOKORO_DEFAULT_VOICE_ID = "kokoro_af_heart"
@@ -189,7 +189,7 @@ KOKORO_VOICES_SIZE = 28214398
 
 APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
-USER_DATA_DIR = (Path(os.environ.get("LOCALAPPDATA") or Path.home()/"AppData"/"Local")/"YouTube AI Studio") if getattr(sys,"frozen",False) else APP_DIR
+USER_DATA_DIR = (Path(os.environ.get("LOCALAPPDATA") or Path.home()/"AppData"/"Local")/"Mehdi Smart Studio") if getattr(sys,"frozen",False) else APP_DIR
 USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
 APP_TEMP_DIR=USER_DATA_DIR/"temp";APP_TEMP_DIR.mkdir(parents=True,exist_ok=True)
 VOICE_DIR=USER_DATA_DIR/"voices";VOICE_DIR.mkdir(parents=True,exist_ok=True)
@@ -618,7 +618,7 @@ def ollama_post(payload: dict[str, Any], timeout: int, model: str) -> str:
                 return str(retry.json().get("response", ""))
             except requests.RequestException as retry_exc:
                 raise RuntimeError(f"Ollama service started but the request failed: {retry_exc}") from retry_exc
-        raise RuntimeError(f"Could not reach Ollama at {OLLAMA_URL} or start it automatically. Install the Ollama desktop app and reopen YouTube AI Studio.") from exc
+        raise RuntimeError(f"Could not reach Ollama at {OLLAMA_URL} or start it automatically. Install the Ollama desktop app and reopen Mehdi Smart Studio.") from exc
     except requests.Timeout as exc:
         raise RuntimeError("Ollama did not answer in time. The PC may be too slow or low on RAM for this model; "
                            "close other programs, shorten the video or use a smaller model.") from exc
@@ -1389,7 +1389,7 @@ def discover_background_music(folder: str, project: Path, q: queue.Queue, target
     generated=project/"audio"/"ORIGINAL_AMBIENT_BACKGROUND.wav"
     logq(q,"No user soundtrack found; generating original procedural ambient music locally.")
     generate_ambient_bed(generated,seconds=target_seconds)
-    meta={"title":"Original procedural ambient documentary bed","creator":"Generated locally by YouTube AI Studio","license":"Original procedural audio; no third-party samples","source_url":"","license_url":"","attribution":"No external attribution; retain MUSIC_SOURCE.txt","file":generated.name,"file_sha256":sha256_file(generated),"generation":"Numpy procedural oscillator synthesis; no external samples","note":"Basic ambient fallback, not a professionally composed soundtrack."}
+    meta={"title":"Original procedural ambient documentary bed","creator":"Generated locally by Mehdi Smart Studio","license":"Original procedural audio; no third-party samples","source_url":"","license_url":"","attribution":"No external attribution; retain MUSIC_SOURCE.txt","file":generated.name,"file_sha256":sha256_file(generated),"generation":"Numpy procedural oscillator synthesis; no external samples","note":"Basic ambient fallback, not a professionally composed soundtrack."}
     (project/"MUSIC_SOURCE.txt").write_text(
         f"Generated locally; no external samples.\nFile: {generated.name}\nSHA-256: {meta['file_sha256']}\n"
         "This is a basic synthetic ambient bed, not a professional composition.\n", encoding="utf-8")
@@ -4297,7 +4297,7 @@ class StudioApp:
 
         win = tk.Toplevel(self.root)
         self._guide_window = win
-        win.title("راهنمای Mehdi's YouTube AI Studio")
+        win.title("راهنمای Mehdi Smart Studio")
         win.geometry("1040x760")
         win.minsize(860, 620)
         win.configure(background="#F1F5F9")
