@@ -1,4 +1,4 @@
-# Mehdi's YouTube AI Studio 1.4.4
+# Mehdi Smart Studio 1.4.5
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
@@ -54,7 +54,7 @@ Windows x64 desktop application for researching and producing English-language t
 The Windows build prepares a private Python runtime, Node.js, HyperFrames, GSAP, Chromium, and FFmpeg/FFprobe. The user should install the app with one Setup.exe and should not need to install Python, Node, or HyperFrames manually.
 
 ## Branding
-The product name shown by the app window, header, installer, Start Menu and desktop shortcut is **Mehdi's YouTube AI Studio**. The original user-data folder/install path remains compatible to preserve existing settings and projects.
+The product name shown by the app window, header, installer, Start Menu and desktop shortcut is **Mehdi Smart Studio**. The original user-data folder/install path remains compatible to preserve existing settings and projects.
 
 ## Release status
 Version 1.4.4 is under Windows CI validation on the active feature branch. It is not a final installer until the new startup/GUI/duration tests, documentary render tests, packaged HyperFrames render, Kokoro and Piper WAV checks, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall all pass.
