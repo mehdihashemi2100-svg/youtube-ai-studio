@@ -57,7 +57,7 @@ The Windows build prepares a private Python runtime, Node.js, HyperFrames, GSAP,
 The product name shown by the app window, header, installer, Start Menu and desktop shortcut is **Mehdi's YouTube AI Studio**. The original user-data folder/install path remains compatible to preserve existing settings and projects.
 
 ## Release status
-Version 1.4.0 is a release candidate on branch `mahdi-studio-updates-v1.4.0`. It must not be treated as a final installer until Windows CI completes the unit/2D tests, documentary render tests, packaged HyperFrames render, real Kokoro AF Heart WAV smoke test, Piper fallback WAV, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall.
+Version 1.4.4 is under Windows CI validation on the active feature branch. It is not a final installer until the new startup/GUI/duration tests, documentary render tests, packaged HyperFrames render, Kokoro and Piper WAV checks, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall all pass.
 
 ## Diagnostics
 - Pipeline failures include the failed stage, likely cause and Persian recovery steps. The redacted technical traceback is retained in `ERROR_LOG.txt` inside the project folder.
