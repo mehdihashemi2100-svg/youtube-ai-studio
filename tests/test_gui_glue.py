@@ -46,7 +46,7 @@ class GuiGlueTests(unittest.TestCase):
         self.assertEqual(cfg["pixabay"], "SAVEDKEY12345")
         self.assertEqual(cfg["voice"], app.KOKORO_DEFAULT_VOICE_ID)
         self.assertEqual(cfg["duration"], "120")
-        self.assertIn("Mehdi's YouTube AI Studio", studio.root.title.call_args[0][0])
+        self.assertIn("Mehdi Smart Studio", studio.root.title.call_args[0][0])
         self.assertTrue(cfg["piper_fallback"])
         self.assertEqual(cfg["clips_per_scene"], 6)
         studio.clips_per_scene.set("abc")
@@ -82,6 +82,11 @@ class GuiGlueTests(unittest.TestCase):
         self.assertIn("self._cancel_help_popup_close()", guide_source)
         self.assertIn("self._close_help_popup()", guide_source)
         self.assertNotIn("_bind_hover_help", guide_source)
+        self.assertIn("WM_DELETE_WINDOW", guide_source)
+        self.assertIn("self._animation_style_guide_window", guide_source)
+        popup_source = inspect.getsource(app.StudioApp._show_help_popup)
+        self.assertIn("widget.winfo_toplevel()", popup_source)
+        self.assertIn("tk.Toplevel(parent)", popup_source)
 
     def test_selected_voice_preview_routes_to_the_chosen_engine(self):
         studio, _ = self.make_app()
@@ -129,7 +134,7 @@ class GuiGlueTests(unittest.TestCase):
             with mock.patch.object(app, "collect_research", return_value=("notes", [])), mock.patch.object(studio, "_pause_for_review", return_value=None), \
                     mock.patch.object(app, "ollama_generate", return_value=fake_data) as generation, \
                     mock.patch.object(app, "discover_footage", return_value=[{"provider": "Pixabay"}]), \
-                    mock.patch.object(app, "discover_background_music", return_value=("", None)), \
+                    mock.patch.object(app, "discover_background_music", return_value=("", None)) as music_search, \
                     mock.patch.object(app, "render_project", return_value=final):
                 studio._worker(cfg)
             kinds = []
@@ -137,6 +142,9 @@ class GuiGlueTests(unittest.TestCase):
                 kinds.append(studio.events.get()[0])
             self.assertIn("done", kinds)
             self.assertAlmostEqual(generation.call_args.args[1], 2.0, places=4)
+            # UI input is 120 seconds; worker converts it to 2 minutes for
+            # planning, then correctly sends 120 + 30 seconds to music search.
+            self.assertEqual(music_search.call_args.kwargs["target_seconds"], 150)
             duration_report = next(Path(tmp).rglob("PROJECT_DURATION.txt"))
             self.assertIn("120 seconds", duration_report.read_text(encoding="utf-8"))
 
