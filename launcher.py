@@ -6,6 +6,7 @@ research/media dependencies are imported after the window is already visible.
 from __future__ import annotations
 
 import importlib
+import ctypes
 import tkinter as tk
 from tkinter import ttk, messagebox
 import traceback
@@ -15,6 +16,10 @@ APP_VERSION = "1.4.4"
 
 
 def main() -> None:
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        pass
     root = tk.Tk()
     root.title(APP_NAME)
     root.geometry("500x205")
@@ -50,13 +55,12 @@ def main() -> None:
     ).pack(fill="x")
 
     def load_main_app() -> None:
-        progress.stop()
         try:
             app_module = importlib.import_module("app")
+            progress.stop()
             for child in root.winfo_children():
                 child.destroy()
-            root.title(f"{APP_NAME} {APP_VERSION}")
-            app_module.StudioApp(root)
+            app_module.main(root=root, run_loop=False)
         except Exception as exc:
             detail = traceback.format_exc()
             messagebox.showerror(
