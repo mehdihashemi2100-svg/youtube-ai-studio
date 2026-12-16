@@ -48,6 +48,11 @@ class StartupPerformanceTests(unittest.TestCase):
         self.assertIn("root.after(80, poll_import_result)", source)
         self.assertIn("progress.start", source)
 
+    def test_launcher_reports_baseexception_from_background_import(self):
+        source = (ROOT / "launcher.py").read_text(encoding="utf-8")
+        self.assertIn("except BaseException as exc:", source)
+        self.assertIn('loaded.put((None, (message, traceback.format_exc())))', source)
+
     def test_ffmpeg_threads_are_capped_by_available_memory(self):
         import app
         from unittest import mock
