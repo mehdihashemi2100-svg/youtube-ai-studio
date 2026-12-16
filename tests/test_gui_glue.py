@@ -1,6 +1,7 @@
 """Exercises the GUI code paths with a fake Tk (no display needed): layout code, config snapshot and worker glue."""
 from __future__ import annotations
 
+import inspect
 import queue
 import tempfile
 import threading
@@ -44,10 +45,56 @@ class GuiGlueTests(unittest.TestCase):
         cfg = studio.snapshot()
         self.assertEqual(cfg["pixabay"], "SAVEDKEY12345")
         self.assertEqual(cfg["voice"], app.KOKORO_DEFAULT_VOICE_ID)
-        self.assertIn("استودیوی هوشمند مهدی", studio.root.title.call_args[0][0])
+        self.assertEqual(cfg["duration"], "120")
+        self.assertIn("Mehdi's YouTube AI Studio", studio.root.title.call_args[0][0])
+        self.assertTrue(cfg["piper_fallback"])
         self.assertEqual(cfg["clips_per_scene"], 6)
         studio.clips_per_scene.set("abc")
         self.assertEqual(studio.snapshot()["clips_per_scene"], 6)
+
+    def test_voice_ui_uses_piper_backup_not_windows_sapi(self):
+        studio, _ = self.make_app()
+        cfg = studio.snapshot()
+        self.assertTrue(cfg["piper_fallback"])
+        self.assertTrue(hasattr(studio, "voice_sample_btn"))
+        self.assertTrue(hasattr(studio, "voice_sample_stop_btn"))
+        self.assertFalse(hasattr(studio, "piper_fallback_test_btn"))
+        self.assertTrue(hasattr(studio, "open_output_btn"))
+        self.assertTrue(hasattr(studio, "help_btn"))
+        self.assertFalse(hasattr(studio, "sapi"))
+        self.assertFalse(hasattr(studio, "voice_name"))
+
+    def test_guide_opens_as_an_in_app_tabbed_window_not_a_text_editor(self):
+        source = inspect.getsource(app.StudioApp.show_guide)
+        self.assertIn("tk.Toplevel", source)
+        self.assertIn("Guide.TNotebook", source)
+        self.assertNotIn("os.startfile", source)
+        self.assertNotIn("START_HERE_FA.txt", source)
+
+    def test_animation_style_info_does_not_leave_a_floating_hover_preview(self):
+        build_source = inspect.getsource(app.StudioApp._build)
+        style_button_block = build_source.split("self.animation_style_info_btn =", 1)[1].split(
+            "# Source credentials", 1
+        )[0]
+        self.assertNotIn(".bind(", style_button_block)
+
+        guide_source = inspect.getsource(app.StudioApp.open_animation_style_guide)
+        self.assertIn("self._cancel_help_popup_close()", guide_source)
+        self.assertIn("self._close_help_popup()", guide_source)
+        self.assertNotIn("_bind_hover_help", guide_source)
+
+    def test_selected_voice_preview_routes_to_the_chosen_engine(self):
+        studio, _ = self.make_app()
+        for voice_id in (app.KOKORO_DEFAULT_VOICE_ID, app.PIPER_PINNED_VOICE):
+            with mock.patch.object(app, "synthesize_voice") as synth, \
+                    mock.patch.object(app, "resolve_voice_dir", return_value=Path("test-voices")), \
+                    mock.patch.object(app, "wav_duration", return_value=1.25):
+                studio._voice_sample_worker(voice_id)
+                synth.assert_called_once()
+                self.assertEqual(synth.call_args.args[2], voice_id)
+                kind, payload = studio.events.get_nowait()
+                self.assertEqual(kind, "voice_sample_done")
+                self.assertEqual(payload[2], voice_id)
 
     def test_hook_selector_contains_all_21_options_and_explains_manual_choice(self):
         studio, _ = self.make_app()
@@ -60,17 +107,27 @@ class GuiGlueTests(unittest.TestCase):
         self.assertIn("کاربرد:", studio.hook_description_var.get())
         self.assertIn("عدد واقعی", studio.hook_description_var.get())
 
+    def test_model_download_retry_resets_progress_bar(self):
+        studio, _ = self.make_app()
+        studio.model.set("qwen3:4b")
+        studio.events.put(("local_ai_setup_progress", {
+            "model": "qwen3:4b",
+            "message": "دانلود مدل متوقف شده است؛ تلاش مجدد 2 از 3.",
+        }))
+        studio._poll()
+        self.assertEqual(studio.model_download_progress.configure.call_args.kwargs["value"], 0)
+
     def test_worker_pipeline_glue_and_no_tk_access(self):
         studio, _ = self.make_app()
         studio.output.set("unused")
         with tempfile.TemporaryDirectory() as tmp:
-            cfg = dict(studio.snapshot(), output=tmp, topic="Test topic", duration="2")
+            cfg = dict(studio.snapshot(), output=tmp, topic="Test topic", duration="120")
             studio.topic = mock.MagicMock(side_effect=AssertionError("worker must not touch Tk variables"))
             fake_data = {"scenes": [{"heading": "h", "narration": "n", "visual_queries": ["q"]}], "title": "T", "thumbnail_text": "X",
                          "hook_options": [], "selected_hook": "", "word_count": 3, "estimated_minutes": 0.1}
             final = Path(tmp) / "FINAL_DOCUMENTARY.mp4"
             with mock.patch.object(app, "collect_research", return_value=("notes", [])), mock.patch.object(studio, "_pause_for_review", return_value=None), \
-                    mock.patch.object(app, "ollama_generate", return_value=fake_data), \
+                    mock.patch.object(app, "ollama_generate", return_value=fake_data) as generation, \
                     mock.patch.object(app, "discover_footage", return_value=[{"provider": "Pixabay"}]), \
                     mock.patch.object(app, "discover_background_music", return_value=("", None)), \
                     mock.patch.object(app, "render_project", return_value=final):
@@ -79,12 +136,15 @@ class GuiGlueTests(unittest.TestCase):
             while not studio.events.empty():
                 kinds.append(studio.events.get()[0])
             self.assertIn("done", kinds)
+            self.assertAlmostEqual(generation.call_args.args[1], 2.0, places=4)
+            duration_report = next(Path(tmp).rglob("PROJECT_DURATION.txt"))
+            self.assertIn("120 seconds", duration_report.read_text(encoding="utf-8"))
 
     def test_worker_error_is_redacted_and_logged_to_file(self):
         studio, _ = self.make_app()
         app._SECRET_VALUES.clear(); app.register_secrets("TOPSECRETKEY1")
         with tempfile.TemporaryDirectory() as tmp:
-            cfg = dict(studio.snapshot(), output=tmp, topic="Err topic", duration="2")
+            cfg = dict(studio.snapshot(), output=tmp, topic="Err topic", duration="120")
             with mock.patch.object(app, "collect_research", return_value=("", [])), \
                     mock.patch.object(app, "ollama_generate", side_effect=RuntimeError("boom https://x/?key=TOPSECRETKEY1")):
                 studio._worker(cfg)
@@ -98,7 +158,7 @@ class GuiGlueTests(unittest.TestCase):
     def test_cancel_event_produces_cancelled_event(self):
         studio, _ = self.make_app()
         with tempfile.TemporaryDirectory() as tmp:
-            cfg = dict(studio.snapshot(), output=tmp, topic="Cancel", duration="2")
+            cfg = dict(studio.snapshot(), output=tmp, topic="Cancel", duration="120")
             studio.cancel_event.set()
             with mock.patch.object(app, "collect_research", return_value=("", [])):
                 studio._worker(cfg)
