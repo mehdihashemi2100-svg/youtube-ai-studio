@@ -59,8 +59,11 @@ class StartupPerformanceTests(unittest.TestCase):
     def test_ffmpeg_subprocess_is_given_bounded_thread_options(self):
         import app
         from unittest import mock
-        with mock.patch.object(app, "recommended_ffmpeg_threads", return_value=2), \\
-                mock.patch.object(app.subprocess, "run") as process:
+        with (
+            mock.patch.object(app, "recommended_ffmpeg_threads", return_value=2),
+            mock.patch.object(app.subprocess, "run") as process,
+        ):
+            process.return_value.returncode = 0
             app.run_cmd(["ffmpeg", "-y", "-i", "input.mp4", "output.mp4"], timeout=4)
         args = process.call_args.args[0]
         self.assertIn("-filter_threads", args)
