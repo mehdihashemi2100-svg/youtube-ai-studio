@@ -18,6 +18,43 @@ class SecretRedactionTests(unittest.TestCase):
     def setUp(self):
         app._SECRET_VALUES.clear()
 
+    def test_api_keys_round_trip_through_os_keyring_backend(self):
+        storage = {}
+        fake_keyring = mock.Mock()
+        fake_keyring.set_password.side_effect = (
+            lambda service, name, value: storage.__setitem__((service, name), value)
+        )
+        fake_keyring.get_password.side_effect = (
+            lambda service, name: storage.get((service, name))
+        )
+        fake_keyring.delete_password.side_effect = (
+            lambda service, name: storage.pop((service, name), None)
+        )
+        values = {
+            "pixabay": "PIXABAY-SECRET-123",
+            "dvids": "DVIDS-SECRET-456",
+            "pexels": "",
+            "youtube": "YOUTUBE-SECRET-789",
+        }
+        with mock.patch.dict("sys.modules", {"keyring": fake_keyring}):
+            saved, note = app.save_api_keys_securely(values)
+            loaded = app.load_saved_api_keys()
+        self.assertTrue(saved, note)
+        self.assertIn("Credential Manager", note)
+        self.assertEqual(loaded, values)
+        self.assertNotIn(("pexels"), [name for _service, name in storage])
+
+    def test_keyring_failure_is_reported_without_claiming_keys_were_saved(self):
+        secret = "CREDENTIAL-SECRET-987"
+        app.register_secrets(secret)
+        fake_keyring = mock.Mock()
+        fake_keyring.set_password.side_effect = RuntimeError(f"failure for {secret}")
+        with mock.patch.dict("sys.modules", {"keyring": fake_keyring}):
+            saved, note = app.save_api_keys_securely({"pixabay": secret})
+        self.assertFalse(saved)
+        self.assertNotIn(secret, note)
+        self.assertIn("were not saved", note)
+
     def test_requests_style_error_messages_lose_the_key(self):
         app.register_secrets("PIXABAYSECRET123")
         msg = "429 Client Error: Too Many Requests for url: https://pixabay.com/api/videos/?key=PIXABAYSECRET123&q=ai"

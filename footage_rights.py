@@ -34,17 +34,21 @@ def assess_source_rights(item: dict[str,Any], allowlist: set[str] | None=None) -
     review=True
     if status=="ALLOWLISTED_PEXELS_LICENSE":
         if provider.lower()!="pexels" or "pexels.com" not in host: return reject("وضعیت Pexels با دامنهٔ مجوز Pexels تطابق ندارد.")
-        review=not known; reason="فیلتر مجوز Pexels عبور کرده؛ نشان تجاری، اشخاص، ملک یا موسیقی شخص ثالث را در صفحهٔ فایل بررسی کن."
+        review=True; reason="فیلتر مجوز Pexels عبور کرده؛ پیش از رندر، صفحهٔ همان فایل را برای نشان تجاری، اشخاص، ملک و موسیقی شخص ثالث بررسی کن."
     elif status=="ALLOWLISTED_PIXABAY_CONTENT_LICENSE":
         if provider.lower()!="pixabay" or "pixabay.com" not in host: return reject("وضعیت Pixabay با دامنهٔ مجوز Pixabay تطابق ندارد.")
-        review=not known; reason="فیلتر مجوز Pixabay عبور کرده؛ نشان تجاری، اشخاص، ملک و موسیقی شخص ثالث را بررسی کن."
+        review=True; reason="فیلتر مجوز Pixabay عبور کرده؛ پیش از رندر، صفحهٔ همان فایل را برای نشان تجاری، اشخاص، ملک و موسیقی شخص ثالث بررسی کن."
     elif status=="ALLOWLISTED_PD_CC0_CC_BY":
         is_by=bool(re.search(r"creativecommons\.org/licenses/by/[0-9.]+/?",license_url.lower())) or bool(re.search(r"\bcc\s*by\b|creative commons attribution",license_name,re.I))
         if is_by and not known: return reject("برای CC BY نام سازنده لازم است تا اعتباردهی صحیح انجام شود.")
         if not any(t in low for t in ("public domain","pdm","cc0","creative commons attribution","cc by","no known restrictions")):
             return reject("برچسب مجاز ثبت شده اما نام مجوز واقعی در فراداده روشن نیست.")
-        review=is_by or not known or any(x in low for x in ("review","verify","check","advisory"))
-        reason=("CC BY نیازمند بررسی نام سازنده، متن اعتباردهی و صفحهٔ اصلی فایل است." if is_by else "نشانهٔ Public Domain/CC0 یا نبود محدودیت شناخته‌شده ثبت شده؛ پروندهٔ اصلی و محتوای شخص ثالث را بررسی کن.")
+        # A permissive metadata label is only a first-pass screen. Every
+        # individual asset still requires a human check for embedded music,
+        # people, trademarks, property and third-party contributions.
+        review=True
+        reason=("CC BY نیازمند بررسی نام سازنده، متن اعتباردهی و صفحهٔ اصلی فایل است؛ حقوق اشخاص و محتوای شخص ثالث را نیز بررسی کن."
+                if is_by else "برچسب Public Domain/CC0 یا نبود محدودیت شناخته‌شده در فیلتر اولیه ثبت شده؛ صفحهٔ اصلی فایل و حقوق اشخاص/موسیقی/علائم شخص ثالث را بررسی کن.")
     elif status=="ALLOWLISTED_DVIDS_API_TERMS":
         if provider.lower()!="dvids" or not known or "dvidshub.net" not in host: return reject("DVIDS فاقد صفحهٔ شرایط رسمی یا credit قابل استفاده است.")
         if urlparse(page).path in ("","/"): return reject("پیوند عمومی DVIDS جای صفحهٔ اختصاصی همان رسانه را نمی‌گیرد.")

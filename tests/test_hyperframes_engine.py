@@ -48,6 +48,14 @@ class _FakeProcess:
         self.returncode = -9
 
 
+class _SmallOutputProcess(_FakeProcess):
+    def communicate(self, timeout=None):
+        output_path = Path(self.command[self.command.index("--output") + 1])
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(b"truncated")
+        return ("render complete", None)
+
+
 class HyperFramesEngineTests(unittest.TestCase):
     def setUp(self):
         self.scenes = [
@@ -181,6 +189,21 @@ class HyperFramesEngineTests(unittest.TestCase):
                     render_hyperframes_video("/usr/bin/ffmpeg", self.scenes, self.durations, output, 720, 1280)
             self.assertFalse(output.exists())
             self.assertFalse((root / "broken.hyperframes.partial.mp4").exists())
+
+    def test_renderer_removes_too_small_partial_when_cli_exits_successfully(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            gsap = root / "gsap.min.js"
+            gsap.write_bytes(b"G" * 60000)
+            runtime = HyperFramesRuntime(root / "node.exe", root / "hyperframes.mjs", gsap=gsap)
+            output = root / "small-output.mp4"
+            with mock.patch("hyperframes_engine.resolve_hyperframes_runtime", return_value=runtime), \
+                 mock.patch("hyperframes_engine.subprocess.Popen",
+                            side_effect=lambda command, **kwargs: _SmallOutputProcess(command, **kwargs)):
+                with self.assertRaises(HyperFramesRenderError):
+                    render_hyperframes_video("/usr/bin/ffmpeg", self.scenes, self.durations, output, 720, 1280)
+            self.assertFalse(output.exists())
+            self.assertFalse((root / "small-output.hyperframes.partial.mp4").exists())
 
     def test_user_cancellation_stops_hyperframes_without_fallback_output(self):
         with tempfile.TemporaryDirectory() as tmp:

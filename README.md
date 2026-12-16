@@ -1,21 +1,29 @@
-# استودیوی هوشمند مهدی — Mehdi's YouTube AI Studio 1.4.2
+# Mehdi Smart Studio 1.4.5
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
+
+## Startup and built-in help
+- A lightweight launcher paints the application window first; research, media, model setup and rendering modules load only when needed.
+- The Help button opens a multi-section guide inside the application. It does not launch Notepad or an external text editor.
+- The built-in voice sample is played directly on Windows and has a stop control.
 
 ## Main workflow
 - **Documentary:** researches a topic and finds real video footage. At least two distinct source video files must actually be used in the final timeline. Vertical 9:16 through 3:00; 16:9 above 3:00.
 - **Full 2D Animation:** separate opt-in mode; no real documentary footage is mixed into it.
 - 3D generation is not included.
-- The UI is organized into three Persian steps: project/output, sources/API keys, and voice/music.
+- The UI is organized into three Persian tabs: project/output, sources/API keys, and voice/music. Documentary duration is entered in seconds (60–1800); standalone 2D duration is 60–180 seconds.
+
+## Narration
+- **Kokoro AF Heart** is the default English narration engine. When automatic backup is enabled, failed Kokoro synthesis is retried using the pinned Piper LJSpeech voice. One sample-and-play control follows the selected voice: choose Kokoro to hear Kokoro, or Piper to hear Piper.
 
 ## Local AI models
 - Only **Qwen3 1.7B** and **Qwen3 4B** are offered.
-- Each model has its own download button. The app displays which model is being prepared, download progress when provided by Ollama, and a final installed/failed status.
+- Each model has its own download button. The app displays which model is being prepared, current-layer and aggregate download progress, transfer speed, stall detection/retries and registry-connectivity diagnostics.
 - Existing Ollama and model installs are reused. The app does not silently substitute a different Qwen model.
 - Qwen3 model weights are downloaded on first use and are not embedded in the offline Setup.
 
 ## Hooks and research
-- 21 hook formulas are available, with Persian guidance and examples in the in-app visual guide.
+- 21 hook formulas are available, with Persian guidance and examples in the hook dropdown explanations.
 - In Auto mode, Qwen reads the research notes and returns **one** evidence-led hook from the 21 formulas. It does not show a list of alternative hooks.
 - A manually selected hook formula remains available.
 - Research material is treated as untrusted input; unsupported statistics, dates, quotes or claims must not be invented.
@@ -32,7 +40,7 @@ Windows x64 desktop application for researching and producing English-language t
 - **Default voice:** Kokoro AF Heart (af_heart), using the compact int8 ONNX model.
 - Kokoro's ONNX/eSpeak stack runs in a separate worker process to keep the main GUI memory footprint smaller.
 - The app downloads the official model and voice pack on first use and verifies both with pinned SHA-256 hashes.
-- **Fallback:** Piper LJSpeech remains selectable; Windows SAPI is also optional.
+- **Backup:** Piper LJSpeech is the only backup engine. When enabled, Kokoro failures retry narration through Piper; the same sample-and-play button tests whichever voice is currently selected.
 - Whisper tiny.en is bundled for real word-level caption alignment.
 
 ## API sources
@@ -46,10 +54,12 @@ Windows x64 desktop application for researching and producing English-language t
 The Windows build prepares a private Python runtime, Node.js, HyperFrames, GSAP, Chromium, and FFmpeg/FFprobe. The user should install the app with one Setup.exe and should not need to install Python, Node, or HyperFrames manually.
 
 ## Branding
-The Persian product name is **استودیوی هوشمند مهدی**. The English product name is **Mehdi's YouTube AI Studio**. The app window, header, installer and shortcuts use the new brand. The original user-data folder/install path remains compatible to preserve existing settings and projects.
+The product name shown by the app window, header, installer, Start Menu and desktop shortcut is **Mehdi Smart Studio**. The original user-data folder/install path remains compatible to preserve existing settings and projects.
 
 ## Release status
-Version 1.4.0 is a release candidate on branch `mahdi-studio-updates-v1.4.0`. It must not be treated as a final installer until Windows CI completes the unit/2D tests, documentary render tests, packaged HyperFrames render, real Kokoro AF Heart WAV smoke test, Piper fallback WAV, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall.
+The product's Persian name is «استودیوی هوشمند مهدی». The approved icon artwork says YOUTUBE AI STUDIO; the Windows build generates a multi-size ICO from the source image.
+
+Version 1.4.5 is under Windows CI validation on the active feature branch. It is not a final installer until the new startup/GUI/duration tests, documentary render tests, packaged HyperFrames render, Kokoro and Piper WAV checks, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall all pass.
 
 ## Diagnostics
 - Pipeline failures include the failed stage, likely cause and Persian recovery steps. The redacted technical traceback is retained in `ERROR_LOG.txt` inside the project folder.
