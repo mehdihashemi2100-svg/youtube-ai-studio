@@ -302,6 +302,30 @@ def logq(q: queue.Queue, message: str) -> None:
     q.put(("log", redact(message)))
 
 
+def set_background_thread_priority() -> None:
+    """Yield CPU time to the desktop UI while background work is running on Windows."""
+    if os.name != "nt":
+        return
+    try:
+        kernel32 = ctypes.windll.kernel32
+        current_thread = kernel32.GetCurrentThread
+        current_thread.restype = ctypes.c_void_p
+        kernel32.SetThreadPriority(current_thread(), -1)  # THREAD_PRIORITY_BELOW_NORMAL
+    except Exception:
+        pass
+
+
+def recommended_ffmpeg_threads() -> int:
+    """Cap CPU encoders/filters according to free RAM and available logical CPUs."""
+    logical = max(1, os.cpu_count() or 2)
+    total, available = memory_status_gb()
+    if (total is not None and total <= 5.0) or (available is not None and available < 1.5):
+        return max(1, min(2, logical))
+    if (total is not None and total <= 8.0) or (available is not None and available < 2.8):
+        return max(1, min(3, logical // 2 or 1))
+    return max(1, min(6, logical // 2 or 1))
+
+
 def get_ffmpeg() -> str:
     # The Windows release carries one private ffmpeg.exe used by both the
     # documentary pipeline and HyperFrames, avoiding duplicate binaries.
@@ -327,10 +351,15 @@ def run_cmd(args: list[str], *, input_text: str | None = None, timeout: float | 
     """Run a subprocess without a shell. FFmpeg is made quiet so its progress spam is not buffered."""
     args = [str(a) for a in args]
     if "ffmpeg" in Path(args[0]).name.lower():
-        args = [args[0], "-hide_banner", "-loglevel", "error", "-nostats", *args[1:]]
+        thread_limit = recommended_ffmpeg_threads()
+        args = [args[0], "-hide_banner", "-loglevel", "error", "-nostats",
+                "-filter_threads", str(thread_limit), "-filter_complex_threads", str(thread_limit), *args[1:]]
+        if len(args) > 1:
+            args[-1:-1] = ["-threads", str(thread_limit)]
     extra: dict[str, Any] = {}
     if os.name == "nt":
-        extra["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        extra["creationflags"] = (getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                                  | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x00004000))
     try:
         p = subprocess.run(args, input=input_text, text=True, capture_output=True, encoding="utf-8",
                            errors="replace", timeout=timeout, **extra)
@@ -3493,6 +3522,7 @@ class StudioApp:
             self.events.put(("voice_download_error", redact(exc)))
 
     def _voice_download_worker(self, voice: str):
+        set_background_thread_priority()
         try:
             voice_dir = VOICE_DIR
             voice_dir.mkdir(parents=True, exist_ok=True)
@@ -3616,6 +3646,7 @@ class StudioApp:
         threading.Thread(target=self._voice_sample_worker, args=(voice_id,), daemon=True).start()
 
     def _voice_sample_worker(self, voice_id: str):
+        set_background_thread_priority()
         try:
             preview_path = APP_TEMP_DIR / f"youtube_ai_studio_voice_preview_{safe_name(voice_id)}.wav"
             synthesize_voice(VOICE_SAMPLE_TEXT, preview_path, voice_id, resolve_voice_dir(voice_id))
@@ -3665,8 +3696,15 @@ class StudioApp:
             var.set(value)
 
     def _write_log(self, msg: str):
+        """Keep the live log bounded so long sessions do not slow Tk text rendering."""
         self.log.configure(state="normal")
         self.log.insert("end", f"[{time.strftime('%H:%M:%S')}] {msg}\n")
+        try:
+            line_count = int(self.log.index("end-1c").split(".")[0])
+            if line_count > 1000:
+                self.log.delete("1.0", "301.0")
+        except Exception:
+            pass
         self.log.see("end")
         self.log.configure(state="disabled")
 
@@ -3819,9 +3857,11 @@ class StudioApp:
         win.transient(self.root);win.grab_set()
 
     def _poll(self):
+        processed_events = 0
         try:
-            while True:
+            while processed_events < 80:
                 kind, value = self.events.get_nowait()
+                processed_events += 1
                 if kind == "log":
                     self._write_log(value)
                 elif kind == "saved_api_keys_loaded":
@@ -3930,7 +3970,8 @@ class StudioApp:
                     messagebox.showerror("Voice preview failed", value)
         except queue.Empty:
             pass
-        self.root.after(150, self._poll)
+        # Drain backlogs in short batches instead of monopolising the Tk event loop.
+        self.root.after(25 if not self.events.empty() else 140, self._poll)
 
     # ---- run ----------------------------------------------------------------------------
     def stop_pipeline(self):
@@ -3981,6 +4022,7 @@ class StudioApp:
         threading.Thread(target=self._local_ai_setup_worker, args=(model,), daemon=True).start()
 
     def _local_ai_setup_worker(self, model: str):
+        set_background_thread_priority()
         try:
             result = prepare_local_ai(
                 model, USER_DATA_DIR / "setup_cache",
@@ -4077,6 +4119,7 @@ class StudioApp:
         threading.Thread(target=self._worker, args=(cfg,), daemon=True).start()
 
     def _worker(self, cfg: dict[str, Any]):
+        set_background_thread_priority()
         project: Path | None = None
         stage = "آماده‌سازی پروژه"
         try:
