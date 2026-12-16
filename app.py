@@ -3030,6 +3030,10 @@ class StudioApp:
                               details["best_for"], details["example"], preview, idx)
 
     def open_animation_style_guide(self) -> None:
+        # Close any hover preview before showing the full guide. The main info
+        # button is click-only so a floating preview cannot remain behind it.
+        self._cancel_help_popup_close()
+        self._close_help_popup()
         win = tk.Toplevel(self.root); win.title("راهنمای تصویری سبک‌های انیمیشن دوبعدی")
         win.geometry("880x620"); win.transient(self.root)
         ttk.Label(win, text="برای هر سبک، کاربرد و نمونه تصویری را ببین. Auto انتخاب را پس از تحقیق به Qwen می‌سپارد.",
@@ -3043,7 +3047,9 @@ class StudioApp:
             ttk.Label(info,text="کاربرد: "+item["purpose"],wraplength=500,justify="right").pack(anchor="e")
             ttk.Label(info,text="مناسب برای: "+item["best_for"],wraplength=500,justify="right").pack(anchor="e")
             btn=ttk.Button(row,text="ⓘ",width=3,command=lambda x=item:self._show_help_popup(win,x["title"],x["purpose"],x["best_for"],x["example"],x["preview"]))
-            btn.pack(side="left",padx=6);self._bind_hover_help(btn,{"title":item["title"],"purpose":item["purpose"],"best_for":item["best_for"],"example":item["example"]},item["preview"])
+            # Show the detailed preview only on click; hover previews caused
+            # duplicate floating image windows while the guide was open.
+            btn.pack(side="left",padx=6)
         ttk.Label(win,text="Anime Story از طراحی انیمه‌ای و قاب‌بندی داستانی استفاده می‌کند؛ موتور فعلی حرکت‌های سبک و موشن‌کمیک دارد و هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق نیست.",
                   wraplength=830,justify="right").pack(anchor="e",padx=14,pady=8)
 
@@ -3287,8 +3293,7 @@ class StudioApp:
         self.animation_style_info_btn = ttk.Button(
             advanced, text="ⓘ", width=3, command=self.open_animation_style_guide)
         self.animation_style_info_btn.grid(row=11, column=0, sticky="w", padx=(0,6), pady=3)
-        self.animation_style_info_btn.bind("<Enter>", lambda _e: self._show_selected_style_popup(), add="+")
-        self.animation_style_info_btn.bind("<Leave>", self._schedule_help_popup_close, add="+")
+        # This control opens the full guide on click; no hover image popup.
 
         # Source credentials and open-license archives
         sources = card(tab_sources, "اتصال منابع و آرشیوهای ویدئویی")
