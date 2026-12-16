@@ -1,15 +1,20 @@
-# Mehdi's YouTube AI Studio 1.4.3
+# Mehdi's YouTube AI Studio 1.4.4
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
+
+## Startup and built-in help
+- A lightweight launcher paints the application window first; research, media, model setup and rendering modules load only when needed.
+- The Help button opens a multi-section guide inside the application. It does not launch Notepad or an external text editor.
+- The built-in voice sample is played directly on Windows and has a stop control.
 
 ## Main workflow
 - **Documentary:** researches a topic and finds real video footage. At least two distinct source video files must actually be used in the final timeline. Vertical 9:16 through 3:00; 16:9 above 3:00.
 - **Full 2D Animation:** separate opt-in mode; no real documentary footage is mixed into it.
 - 3D generation is not included.
-- The UI is organized into three Persian tabs: project/output, sources/API keys, and voice/music.
+- The UI is organized into three Persian tabs: project/output, sources/API keys, and voice/music. Documentary duration is entered in seconds (60–1800); standalone 2D duration is 60–180 seconds.
 
 ## Narration
-- **Kokoro AF Heart** is the default English narration engine. When automatic backup is enabled, failed Kokoro synthesis is retried using the pinned Piper LJSpeech voice. A separate Piper test control is available in the voice/music tab.
+- **Kokoro AF Heart** is the default English narration engine. When automatic backup is enabled, failed Kokoro synthesis is retried using the pinned Piper LJSpeech voice. One sample-and-play control follows the selected voice: choose Kokoro to hear Kokoro, or Piper to hear Piper.
 
 ## Local AI models
 - Only **Qwen3 1.7B** and **Qwen3 4B** are offered.
@@ -35,7 +40,7 @@ Windows x64 desktop application for researching and producing English-language t
 - **Default voice:** Kokoro AF Heart (af_heart), using the compact int8 ONNX model.
 - Kokoro's ONNX/eSpeak stack runs in a separate worker process to keep the main GUI memory footprint smaller.
 - The app downloads the official model and voice pack on first use and verifies both with pinned SHA-256 hashes.
-- **Backup:** Piper LJSpeech is the only backup engine. When enabled, Kokoro failures retry narration through Piper; the voice/music tab also has a dedicated Piper sample test.
+- **Backup:** Piper LJSpeech is the only backup engine. When enabled, Kokoro failures retry narration through Piper; the same sample-and-play button tests whichever voice is currently selected.
 - Whisper tiny.en is bundled for real word-level caption alignment.
 
 ## API sources
