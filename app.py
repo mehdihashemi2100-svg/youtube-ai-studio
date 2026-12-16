@@ -1,4 +1,4 @@
-"""Mehdi's YouTube AI Studio v1.4.3 - local-first video production desktop application with Kokoro narration and Piper failover.
+"""Mehdi's YouTube AI Studio v1.4.4 - local-first video production desktop application with Kokoro narration and Piper failover.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
 It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with automatic Piper backup, and FFmpeg for assembly.
