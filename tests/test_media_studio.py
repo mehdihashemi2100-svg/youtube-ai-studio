@@ -102,7 +102,7 @@ class MediaStudioDataTests(unittest.TestCase):
                 "scenes": [{"narration": sentence, "footage": [one, two]}],
                 "all_footage": [one, two],
             }
-            self.assertIn("Research & Fact Check", " ".join(review_blockers(data)))
+            self.assertIn("تأیید انسانی", " ".join(review_blockers(data)))
             key = claim_review_key(1, sentence)
             data["claim_reviews"] = {key: {"confirmed": True}}
             self.assertEqual(review_blockers(data), [])
