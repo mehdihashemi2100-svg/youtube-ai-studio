@@ -10,6 +10,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+import tkinter as tk
 from unittest import mock
 
 import helpers  # noqa: F401
@@ -267,6 +268,58 @@ class GuiGlueTests(unittest.TestCase):
             self.assertEqual(music_search.call_args.kwargs["target_seconds"], 120)
             duration_report = next(Path(tmp).rglob("PROJECT_DURATION.txt"))
             self.assertIn("120 seconds", duration_report.read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(sys.platform == "win32", "real Tk Media Studio smoke test runs on Windows CI")
+    def test_media_studio_opens_four_tabs_and_applies_scene_and_clip_order(self):
+        from media_studio import MediaStudioReview
+
+        root = tk.Tk()
+        window = None
+        try:
+            root.withdraw()
+            with tempfile.TemporaryDirectory() as tmp:
+                one_path = Path(tmp) / "one.mp4"
+                two_path = Path(tmp) / "two.mp4"
+                one_path.write_bytes(b"test media one")
+                two_path.write_bytes(b"test media two")
+                one = {
+                    "provider": "Pexels", "id": "one", "title": "First source",
+                    "local_path": str(one_path), "file_sha256": "a" * 64,
+                    "rights_review_required": False,
+                }
+                two = {
+                    "provider": "Pixabay", "id": "two", "title": "Second source",
+                    "local_path": str(two_path), "file_sha256": "b" * 64,
+                    "rights_review_required": False,
+                }
+                data = {
+                    "all_footage": [one, two],
+                    "research_sources": [],
+                    "scenes": [
+                        {"heading": "Scene A", "narration": "This section explains the system.", "footage": [one, two]},
+                        {"heading": "Scene B", "narration": "This section describes its operation.", "footage": [one, two]},
+                    ],
+                }
+                window = MediaStudioReview(
+                    root, data, on_continue=lambda: None, on_cancel=lambda: None,
+                    open_media=lambda _path: None, open_url=lambda _url: None,
+                )
+                root.update_idletasks()
+                self.assertEqual(len(window.notebook.tabs()), 4)
+                window.move_scene(1)
+                self.assertEqual(data["scenes"][0]["heading"], "Scene B")
+                window.current_scene = 0
+                window._refresh_scenes()
+                window.clip_tree.selection_set("clip0")
+                window.move_clip(1)
+                self.assertEqual([x["id"] for x in data["scenes"][0]["footage"]], ["two", "one"])
+        finally:
+            if window is not None:
+                try:
+                    window.window.destroy()
+                except Exception:
+                    pass
+            root.destroy()
 
     def test_manual_claim_review_is_saved_to_fact_check_queue(self):
         from media_studio import claim_review_key
