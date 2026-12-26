@@ -7,6 +7,8 @@ from pathlib import Path
 from media_studio import (
     active_assets,
     asset_key,
+    claim_review_key,
+    research_claims,
     move_clip_data,
     move_scene_data,
     review_blockers,
@@ -75,6 +77,36 @@ class MediaStudioDataTests(unittest.TestCase):
     def test_review_blockers_reject_missing_scene_coverage(self):
         data = {"scenes": [{"footage": []}], "all_footage": []}
         self.assertTrue(review_blockers(data))
+
+    def test_research_claims_flag_high_risk_sentences_and_use_manual_reviews(self):
+        sentence = "The company launched its first chip in 2024."
+        data = {"scenes": [{"narration": sentence}]}
+        claims = research_claims(data)
+        self.assertEqual(len(claims), 1)
+        self.assertEqual(claims[0]["priority"], "High")
+        data["claim_reviews"] = {
+            claim_review_key(1, sentence): {"confirmed": True, "reviewed_at_utc": "2026-12-26T00:00:00Z"}
+        }
+        claims = research_claims(data)
+        self.assertTrue(claims[0]["confirmed"])
+
+    def test_review_blockers_require_manual_claim_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            one = self._asset(root / "one.mp4", "a")
+            two = self._asset(root / "two.mp4", "b")
+            one["rights_user_confirmed"] = True
+            two["rights_user_confirmed"] = True
+            sentence = "The platform launched 120 products in 2024."
+            data = {
+                "scenes": [{"narration": sentence, "footage": [one, two]}],
+                "all_footage": [one, two],
+            }
+            self.assertIn("Research & Fact Check", " ".join(review_blockers(data)))
+            key = claim_review_key(1, sentence)
+            data["claim_reviews"] = {key: {"confirmed": True}}
+            self.assertEqual(review_blockers(data), [])
+
 
 
 if __name__ == "__main__":
