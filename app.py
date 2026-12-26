@@ -2747,61 +2747,96 @@ def _evidence_passage_for_claim(sentence: str, source: dict[str, Any]) -> tuple[
 
 
 def write_fact_check_queue(data: dict[str, Any], sources: list[dict[str, str]], project: Path) -> None:
-    """Create an evidence-navigation queue; never label lexical/LLM suggestions verified."""
-    rows=[]
-    patterns=re.compile(r"\b(\d{2,}|\d+(?:\.\d+)?%|first|largest|smallest|only|invented|founded|launched|announced|billion|million|trillion|record|world's first|acquired|released|approved|banned|because|caused|resulted in)\b",re.I)
-    urls=" | ".join(s.get("url","") for s in sources[:12])
-    for scene_no, scene in enumerate(data.get("scenes",[]),1):
-        text=str(scene.get("narration",""))
-        for sentence in re.split(r"(?<=[.!?])\s+",text):
-            sentence=sentence.strip()
-            if sentence and patterns.search(sentence):
-                claim_type, priority = _claim_category(sentence)
-                rows.append({"scene":scene_no,"claim_or_sentence":sentence,"claim_type":claim_type,
-                             "review_priority":priority,"status":"HUMAN_VERIFICATION_REQUIRED",
-                             "research_source_directory_not_claim_mapped":urls,
-                             "editor_notes":"Open the passage and check the exact claim, date, number, unit, context and source authority. This queue does not verify truth."})
-    with (project/"FACT_CHECK_QUEUE.csv").open("w",newline="",encoding="utf-8-sig") as f:
-        w=csv.DictWriter(f,fieldnames=["scene","claim_or_sentence","claim_type","review_priority","status","research_source_directory_not_claim_mapped","editor_notes"])
-        w.writeheader(); w.writerows(rows)
+    """Create claim review and source-navigation files; user marks are self-attestations, not verification."""
+    from media_studio import research_claims
 
-    source_rows=[]
-    for scene_no, scene in enumerate(data.get("scenes",[]),1):
-        for sentence in re.split(r"(?<=[.!?])\s+",str(scene.get("narration",""))):
-            sentence=sentence.strip(); claim_terms=_claim_terms(sentence)
-            if not sentence or not claim_terms: continue
-            ranked=[]
+    reviews = data.get("claim_reviews", {}) or {}
+    rows = []
+    claims = research_claims(data)
+    for claim in claims:
+        review = reviews.get(claim["key"], {}) or {}
+        confirmed = bool(review.get("confirmed", False))
+        rows.append({
+            "scene": claim["scene"],
+            "claim_or_sentence": claim["text"],
+            "review_priority": claim["priority"],
+            "status": "USER_MARKED_REVIEWED" if confirmed else "HUMAN_VERIFICATION_REQUIRED",
+            "user_review_confirmed": confirmed,
+            "user_reviewed_at_utc": review.get("reviewed_at_utc", ""),
+            "user_reviewed_source_url": review.get("source_url", ""),
+            "editor_notes": (
+                "User marked this claim as manually reviewed. This is a self-attestation, not an independent fact-check verdict."
+                if confirmed else
+                "Open an authoritative source and check exact wording, date, number, unit, context and publication authority. This queue does not verify truth."
+            ),
+        })
+    with (project / "FACT_CHECK_QUEUE.csv").open("w", newline="", encoding="utf-8-sig") as handle:
+        fields = ["scene", "claim_or_sentence", "review_priority", "status",
+                  "user_review_confirmed", "user_reviewed_at_utc", "user_reviewed_source_url", "editor_notes"]
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    source_rows = []
+    for scene_no, scene in enumerate(data.get("scenes", []), 1):
+        for sentence in re.split(r"(?<=[.!?])\s+", str(scene.get("narration", ""))):
+            sentence = sentence.strip()
+            claim_terms = _claim_terms(sentence)
+            if not sentence or not claim_terms:
+                continue
+            ranked = []
             for source in sources:
                 passage, passage_kind, passage_score = _evidence_passage_for_claim(sentence, source)
-                evidence_terms=(_claim_terms(source.get("title","")) | _claim_terms(source.get("excerpt",""))
-                                | _claim_terms(source.get("full_text_excerpt","")) | _claim_terms(passage))
-                overlap=claim_terms & evidence_terms
+                evidence_terms = (_claim_terms(source.get("title", "")) | _claim_terms(source.get("excerpt", ""))
+                                  | _claim_terms(source.get("full_text_excerpt", "")) | _claim_terms(passage))
+                overlap = claim_terms & evidence_terms
                 if overlap:
-                    lexical_score=len(overlap)/max(1,len(claim_terms))
-                    # Full-text passage match can surface a source even when its abstract/title is broad.
-                    score=max(lexical_score, passage_score)
-                    ranked.append((score,passage_score,len(overlap),source,", ".join(sorted(overlap)),passage,passage_kind))
-            for score,passage_score,n,source,matched,passage,passage_kind in sorted(ranked,key=lambda x:(x[0],x[1],x[2]),reverse=True)[:3]:
-                source_rows.append({"scene":scene_no,"claim_or_sentence":sentence,"candidate_score":round(score,3),
-                    "matched_terms":matched,"source_type":source.get("source_type",""),"source_quality":source.get("source_quality",""),
-                    "source_title":source.get("title",""),"source_date":source.get("date",""),"source_url":source.get("url",""),
-                    "full_text_status":source.get("full_text_status","not_available"),
-                    "evidence_passage_candidate":passage,"passage_type":passage_kind,"passage_lexical_overlap":passage_score,
-                    "status":"CANDIDATE_RELEVANCE_ONLY_HUMAN_CHECK_REQUIRED"})
-    with (project/"CLAIM_SOURCE_CANDIDATES.csv").open("w",newline="",encoding="utf-8-sig") as f:
-        fields=["scene","claim_or_sentence","candidate_score","matched_terms","source_type","source_quality","source_title","source_date","source_url","full_text_status","evidence_passage_candidate","passage_type","passage_lexical_overlap","status"]
-        w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(source_rows)
-    (project/"EDITORIAL_REVIEW_GUIDE.txt").write_text(
+                    lexical_score = len(overlap) / max(1, len(claim_terms))
+                    score = max(lexical_score, passage_score)
+                    ranked.append((score, passage_score, len(overlap), source, ", ".join(sorted(overlap)),
+                                   passage, passage_kind))
+            review_key = None
+            try:
+                from media_studio import claim_review_key
+                review_key = claim_review_key(scene_no, sentence)
+            except Exception:
+                pass
+            manual_review = reviews.get(review_key, {}) if review_key else {}
+            for score, passage_score, _count, source, matched, passage, passage_kind in sorted(
+                ranked, key=lambda x: (x[0], x[1], x[2]), reverse=True
+            )[:3]:
+                source_rows.append({
+                    "scene": scene_no, "claim_or_sentence": sentence,
+                    "candidate_score": round(score, 3), "matched_terms": matched,
+                    "source_type": source.get("source_type", ""), "source_quality": source.get("source_quality", ""),
+                    "source_title": source.get("title", ""), "source_date": source.get("date", ""),
+                    "source_url": source.get("url", ""), "full_text_status": source.get("full_text_status", "not_available"),
+                    "evidence_passage_candidate": passage, "passage_type": passage_kind,
+                    "passage_lexical_overlap": passage_score,
+                    "user_review_confirmed": bool(manual_review.get("confirmed", False)),
+                    "status": "CANDIDATE_RELEVANCE_ONLY_HUMAN_CHECK_REQUIRED",
+                })
+    with (project / "CLAIM_SOURCE_CANDIDATES.csv").open("w", newline="", encoding="utf-8-sig") as handle:
+        fields = ["scene", "claim_or_sentence", "candidate_score", "matched_terms", "source_type", "source_quality",
+                  "source_title", "source_date", "source_url", "full_text_status", "evidence_passage_candidate",
+                  "passage_type", "passage_lexical_overlap", "user_review_confirmed", "status"]
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(source_rows)
+    pending = sum(1 for row in rows if not row["user_review_confirmed"])
+    (project / "EDITORIAL_REVIEW_GUIDE.txt").write_text(
         "EDITORIAL REVIEW WORKFLOW\n\n"
         "1. Read SCRIPT_AND_STORYBOARD.txt and compare factual statements with RESEARCH_SOURCES.csv.\n"
-        "2. FACT_CHECK_QUEUE.csv prioritizes numerical, milestone, superlative and causal claims. It is a review queue, NOT a fact-check verdict.\n"
-        "3. CLAIM_SOURCE_CANDIDATES.csv includes a lexical source candidate and the closest extracted passage when available. The passage may be topically related but does not prove that the source supports the claim.\n"
-        "4. Open the original URL and confirm the exact passage, publication date, units, context and authority. Prefer primary sources for important claims.\n"
-        "5. Review footage: open each source page and each local clip; reject shots that do not illustrate the narration.\n"
-        "6. Confirm the license and attribution in COPYRIGHT_REPORT.csv before upload. Metadata is not a legal guarantee.\n"
-        "7. Listen to the voiceover, inspect subtitles and watch the final MP4 from start to finish.\n"
-        "8. Approve the title/thumbnail pair only if both accurately represent the documentary.\n\n"
-        "No lexical match, model self-rating or metadata-only rights check is a substitute for editorial/legal review.\n",encoding="utf-8")
+        "2. FACT_CHECK_QUEUE.csv prioritizes numerical, milestone, superlative and causal claims. It is a review queue, NOT an automatic fact-check verdict.\n"
+        "3. CLAIM_SOURCE_CANDIDATES.csv contains lexical source candidates. A high score does not prove that the linked source supports the claim.\n"
+        "4. In Media Studio > Research & Fact Check, open the original source and manually inspect the exact wording, publication date, units, context and authority. Prefer primary sources.\n"
+        "5. The USER_MARKED_REVIEWED status is the user's own declaration only; it is not independent verification or a legal opinion.\n"
+        "6. Review footage, the original source pages, item-level rights and required credits before publishing.\n"
+        "7. Listen to the voiceover, inspect subtitles and watch the final MP4 from start to finish.\n\n"
+        f"Claims still requiring a manual review when this report was written: {pending}.\n"
+        "No lexical match, model self-rating or metadata-only rights check is a substitute for editorial/legal review.\n",
+        encoding="utf-8",
+    )
 
 
 # ----------------------------------------------------------------------------------------------
@@ -3830,7 +3865,13 @@ class StudioApp:
         event = payload["event"]
 
         def approved() -> None:
-            self._write_log("Media timeline and per-asset rights review approved; continuing to rendering.")
+            project = Path(payload["project"])
+            # Persist scene order, asset exclusions, item-level rights self-attestations and claim reviews.
+            (project / "storyboard.json").write_text(
+                json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            write_fact_check_queue(data, data.get("research_sources", []) or [], project)
+            self._write_log("Media timeline, rights review and claim-review status saved; continuing to rendering.")
             event.set()
 
         def cancelled() -> None:
