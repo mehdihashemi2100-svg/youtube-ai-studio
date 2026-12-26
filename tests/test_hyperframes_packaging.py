@@ -50,7 +50,7 @@ class HyperFramesPackagingTests(unittest.TestCase):
         self.assertIn("contents: write", workflow)
         self.assertIn("gh release create", workflow)
         self.assertIn("gh release upload", workflow)
-        self.assertIn("Mehdi_YouTubeAIStudio_Setup_v$version.exe", workflow)
+        self.assertIn("Mehdi_Smart_Studio_Setup_v$version.exe", workflow)
         self.assertIn("BUILD_MANIFEST.txt", workflow)
         self.assertIn("continue-on-error: true", workflow)
         self.assertIn("paths-ignore:", workflow)
