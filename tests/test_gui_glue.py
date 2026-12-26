@@ -324,12 +324,15 @@ class GuiGlueTests(unittest.TestCase):
             root.destroy()
 
     def test_manual_claim_review_is_saved_to_fact_check_queue(self):
-        from media_studio import claim_review_key
+        from media_studio import research_claims
         sentence = "The company launched its first chip in 2024."
         data = {
             "scenes": [{"narration": sentence}],
-            "claim_reviews": {
-                claim_review_key(1, sentence): {
+            "claim_reviews": {},
+        }
+        claim = research_claims(data)[0]
+        data["claim_reviews"] = {
+                claim["key"]: {
                     "confirmed": True,
                     "reviewed_at_utc": "2026-12-26T00:00:00Z",
                     "source_url": "https://example.com/primary-source",
