@@ -90,7 +90,7 @@ a = Analysis(['launcher.py'], pathex=[str(root)], binaries=binaries, datas=datas
                  'app', 'research_engine', 'archive_video_sources', 'footage_rights',
                  'footage_optimizer', 'soundtrack', 'hardware', 'motion_graphics',
                  'dependency_setup', 'animation_skill', 'pronunciation',
-                 'animation_2d', 'gis_map', 'whisper_alignment', 'hyperframes_engine',
+                 'animation_2d', 'gis_map', 'whisper_alignment', 'hyperframes_engine', 'media_studio',
              ], hookspath=[], hooksconfig={}, runtime_hooks=[],
              excludes=['matplotlib', 'torch', 'tensorflow', 'piper', 'onnxruntime'], noarchive=False)
 pyz = PYZ(a.pure)
