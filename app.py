@@ -2988,16 +2988,6 @@ class StudioApp:
         except Exception:
             popup.geometry("+40+40")
 
-    def _bind_hover_help(self, widget, details: dict[str, str], preview_kind: str,
-                         index: int = 0) -> None:
-        def show(_event=None):
-            self._show_help_popup(widget, details.get("title", "راهنما"),
-                                  details.get("purpose", ""), details.get("best_for", ""),
-                                  details.get("example", ""), preview_kind, index)
-        widget.bind("<Enter>", show, add="+")
-        widget.bind("<Leave>", self._schedule_help_popup_close, add="+")
-        widget.bind("<Button-1>", show, add="+")
-
     def _style_help_items(self) -> list[dict[str, str]]:
         return [
             {"key":"auto","title":"Auto — انتخاب هوشمند",
@@ -3017,22 +3007,6 @@ class StudioApp:
              "best_for":"داستان‌های علمی‌تخیلی، آینده رباتیک، هوش مصنوعی و روایت‌های ماجراجویانه.",
              "example":"شخصیت انیمه‌ای در یک آزمایشگاه آینده‌نگر با یک ربات هوشمند روبه‌رو می‌شود و داستان در چند صحنه پیش می‌رود. این نسخه هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق ندارد.","preview":"style_anime"}
         ]
-    def _selected_style_help(self) -> dict[str, str]:
-        label = self.animation_style.get()
-        item = next((x for x in self._style_help_items() if x["title"].startswith(label)), None)
-        if item is None: item = self._style_help_items()[0]
-        return {"title":item["title"],"purpose":item["purpose"],
-                "best_for":item["best_for"],"example":item["example"]}
-
-    def _show_selected_style_popup(self) -> None:
-        details = self._selected_style_help()
-        selected = self.animation_style.get()
-        idx = {"Auto":0,"Sketchbook":1,"Cinematic":2,"Anime Story":3}.get(selected,0)
-        preview = {"Auto":"style_auto","Sketchbook":"style_sketchbook",
-                   "Cinematic":"style_cinematic","Anime Story":"style_anime"}.get(selected,"style_auto")
-        self._show_help_popup(self.animation_style_info_btn, details["title"], details["purpose"],
-                              details["best_for"], details["example"], preview, idx)
-
     def open_animation_style_guide(self) -> None:
         # Keep a single guide window. Repeated clicks bring the existing one
         # forward instead of stacking multiple copies.
