@@ -262,8 +262,8 @@ class GuiGlueTests(unittest.TestCase):
             self.assertIn("done", kinds)
             self.assertAlmostEqual(generation.call_args.args[1], 2.0, places=4)
             # UI input is 120 seconds; worker converts it to 2 minutes for
-            # planning, then correctly sends 120 + 30 seconds to music search.
-            self.assertEqual(music_search.call_args.kwargs["target_seconds"], 150)
+            # planning and asks for exactly 120 seconds of music, with no needless padding.
+            self.assertEqual(music_search.call_args.kwargs["target_seconds"], 120)
             duration_report = next(Path(tmp).rglob("PROJECT_DURATION.txt"))
             self.assertIn("120 seconds", duration_report.read_text(encoding="utf-8"))
 
