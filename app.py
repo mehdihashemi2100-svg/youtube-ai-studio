@@ -2800,7 +2800,7 @@ def write_fact_check_queue(data: dict[str, Any], sources: list[dict[str, str]], 
             review_key = None
             try:
                 from media_studio import claim_review_key
-                review_key = claim_review_key(scene_no, sentence)
+                review_key = claim_review_key(scene_no, sentence, str(scene.get('scene_id') or ''))
             except Exception:
                 pass
             manual_review = reviews.get(review_key, {}) if review_key else {}
