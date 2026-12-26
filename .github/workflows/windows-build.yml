@@ -220,7 +220,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content VERSION.txt -Raw).Trim()
-          $setup = Join-Path $PWD "installer_output\Mehdi_YouTubeAIStudio_Setup_v$version.exe"
+          $setup = Join-Path $PWD "installer_output\Mehdi_Smart_Studio_Setup_v$version.exe"
           if (!(Test-Path $setup)) { throw "Setup.exe was not created: $setup" }
           $installDir = Join-Path $env:RUNNER_TEMP "YouTube AI Studio CI"
           $installLog = Join-Path $env:RUNNER_TEMP 'ytai-install.log'
@@ -251,7 +251,7 @@ jobs:
         with:
           name: YouTube-AI-Studio-Windows-x64
           path: |
-            installer_output/Mehdi_YouTubeAIStudio_Setup_v*.exe
+            installer_output/Mehdi_Smart_Studio_Setup_v*.exe
             installer_output/BUILD_MANIFEST.txt
           if-no-files-found: error
           retention-days: 14
@@ -265,7 +265,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content VERSION.txt -Raw).Trim()
           $tag = "v$version"
-          $setup = Join-Path $PWD "installer_output\Mehdi_YouTubeAIStudio_Setup_v$version.exe"
+          $setup = Join-Path $PWD "installer_output\Mehdi_Smart_Studio_Setup_v$version.exe"
           $manifest = Join-Path $PWD 'installer_output\BUILD_MANIFEST.txt'
           if (!(Test-Path $setup) -or !(Test-Path $manifest)) { throw 'Validated Setup.exe or BUILD_MANIFEST.txt is missing.' }
 
@@ -284,11 +284,11 @@ jobs:
           } else {
             $notesPath = Join-Path $env:RUNNER_TEMP 'youtube-ai-studio-release-notes.md'
             $notes = @(
-              "## Mehdi's YouTube AI Studio $version - Windows x64",
+              "## Mehdi Smart Studio $version - Windows x64",
               "",
               "Published only after Windows build, packaged HyperFrames render, Kokoro AF Heart WAV, Piper fallback WAV, Whisper word timing, silent install, GUI startup, and uninstall all pass.",
               "",
-              "Installer: Mehdi_YouTubeAIStudio_Setup_v$version.exe",
+              "Installer: Mehdi_Smart_Studio_Setup_v$version.exe",
               "",
               "SHA-256 and component provenance: BUILD_MANIFEST.txt",
               "",
