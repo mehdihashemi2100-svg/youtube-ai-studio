@@ -2756,10 +2756,12 @@ def write_fact_check_queue(data: dict[str, Any], sources: list[dict[str, str]], 
     for claim in claims:
         review = reviews.get(claim["key"], {}) or {}
         confirmed = bool(review.get("confirmed", False))
+        claim_type, review_priority = _claim_category(claim["text"])
         rows.append({
             "scene": claim["scene"],
             "claim_or_sentence": claim["text"],
-            "review_priority": claim["priority"],
+            "claim_type": claim_type,
+            "review_priority": review_priority,
             "status": "USER_MARKED_REVIEWED" if confirmed else "HUMAN_VERIFICATION_REQUIRED",
             "user_review_confirmed": confirmed,
             "user_reviewed_at_utc": review.get("reviewed_at_utc", ""),
@@ -2771,7 +2773,7 @@ def write_fact_check_queue(data: dict[str, Any], sources: list[dict[str, str]], 
             ),
         })
     with (project / "FACT_CHECK_QUEUE.csv").open("w", newline="", encoding="utf-8-sig") as handle:
-        fields = ["scene", "claim_or_sentence", "review_priority", "status",
+        fields = ["scene", "claim_or_sentence", "claim_type", "review_priority", "status",
                   "user_review_confirmed", "user_reviewed_at_utc", "user_reviewed_source_url", "editor_notes"]
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
