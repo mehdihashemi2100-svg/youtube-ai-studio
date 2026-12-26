@@ -3,6 +3,8 @@ from __future__ import annotations
 import http.server
 import json
 import queue
+import sys
+import uuid
 import tempfile
 import threading
 import unittest
@@ -43,6 +45,35 @@ class SecretRedactionTests(unittest.TestCase):
         self.assertIn("Credential Manager", note)
         self.assertEqual(loaded, values)
         self.assertNotIn(("pexels"), [name for _service, name in storage])
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows Credential Manager integration runs on Windows CI")
+    def test_real_windows_credential_manager_round_trip(self):
+        import keyring
+        try:
+            from keyring.backends.Windows import WinVaultKeyring
+        except Exception as exc:
+            self.skipTest(f"Windows Credential Manager backend is unavailable: {exc}")
+        backend = keyring.get_keyring()
+        if not isinstance(backend, WinVaultKeyring):
+            self.skipTest(f"Active keyring backend is not WinVaultKeyring: {type(backend).__name__}")
+
+        service = f"MehdiSmartStudio.CI.{uuid.uuid4()}"
+        account = "temporary-credential-manager-probe"
+        secret = f"temporary-{uuid.uuid4()}-never-a-real-provider-key"
+        try:
+            with mock.patch.object(app, "KEYRING_SERVICE", service), \\
+                 mock.patch.object(app, "API_KEY_NAMES", (account,)):
+                saved, note = app.save_api_keys_securely({account: secret})
+                self.assertTrue(saved, note)
+                self.assertEqual(app.load_saved_api_keys(), {account: secret})
+            # Read the record straight back from Windows Credential Manager,
+            # outside the app wrapper, to verify the OS backend actually stored it.
+            self.assertEqual(backend.get_password(service, account), secret)
+        finally:
+            try:
+                backend.delete_password(service, account)
+            except Exception:
+                pass
 
     def test_keyring_failure_is_reported_without_claiming_keys_were_saved(self):
         secret = "CREDENTIAL-SECRET-987"
