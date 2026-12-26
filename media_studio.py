@@ -282,7 +282,7 @@ class MediaStudioReview:
             style="Media.Sub.TLabel",
         ).pack(side="left")
         ttk.Button(footer, text="لغو پروژه", style="Media.TButton", command=self.cancel).pack(side="right", padx=(8, 0))
-        ttk.Button(footer, text="تأیید فوتیج و ادامهٔ رندر", style="Media.Accent.TButton",
+        ttk.Button(footer, text="تأیید بازبینی و ادامهٔ رندر", style="Media.Accent.TButton",
                    command=self.continue_review).pack(side="right")
 
     def _build_timeline_tab(self) -> None:
@@ -578,6 +578,7 @@ class MediaStudioReview:
             self._select_tree_item_by_key(self.asset_tree, self._asset_index_by_iid, self.current_asset_key)
 
     def _refresh_research(self) -> None:
+        prior_key = getattr(getattr(self, "current_claim", None), "get", lambda _k: None)("key")
         self.claim_tree.delete(*self.claim_tree.get_children())
         self._claim_by_iid: dict[str, dict[str, Any]] = {}
         claims = research_claims(self.data)
@@ -590,8 +591,10 @@ class MediaStudioReview:
             ))
             self._claim_by_iid[iid] = claim
         if claims:
-            self.claim_tree.selection_set("claim0")
-            self._show_claim_sources(claims[0])
+            selected_iid = next((iid for iid, claim in self._claim_by_iid.items()
+                                 if claim["key"] == prior_key), "claim0")
+            self.claim_tree.selection_set(selected_iid)
+            self._show_claim_sources(self._claim_by_iid[selected_iid])
         else:
             self.current_claim = None
             self.claim_source_tree.delete(*self.claim_source_tree.get_children())
