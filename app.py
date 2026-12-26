@@ -1780,7 +1780,7 @@ def write_provenance_files(sources: list[dict[str, Any]], timeline: list[dict[st
 
 def write_copyright_reports(items: list[dict[str, Any]], project: Path) -> None:
     """Write an auditable provenance ledger; this records declared licenses, not a legal guarantee."""
-    fields = ["provider", "asset_title", "creator", "source_page", "license", "license_url", "rights_status", "rights_review_required", "rights_review_status", "rights_review_reason", "attribution", "downloaded_at_utc", "local_file", "vision_score", "vision_reason", "file_sha256"]
+    fields = ["provider", "asset_title", "creator", "source_page", "license", "license_url", "rights_status", "rights_review_required", "rights_review_status", "rights_review_reason", "user_manual_review_confirmed", "user_manual_reviewed_at_utc", "attribution", "downloaded_at_utc", "local_file", "vision_score", "vision_reason", "file_sha256"]
     with (project / "COPYRIGHT_REPORT.csv").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
@@ -1793,6 +1793,8 @@ def write_copyright_reports(items: list[dict[str, Any]], project: Path) -> None:
                 "rights_review_required": item.get("rights_review_required", True),
                 "rights_review_status": item.get("rights_review_status", "MANUAL_ITEM_PAGE_REVIEW_REQUIRED"),
                 "rights_review_reason": item.get("rights_review_reason", "Inspect original page before publication."),
+                "user_manual_review_confirmed": bool(item.get("rights_user_confirmed", False)),
+                "user_manual_reviewed_at_utc": item.get("rights_user_reviewed_at_utc", ""),
                 "attribution": item.get("attribution", item.get("creator", "")),
                 "downloaded_at_utc": item.get("downloaded_at_utc", ""),
                 "local_file": item.get("local_path", ""),
@@ -1813,6 +1815,7 @@ def write_copyright_reports(items: list[dict[str, Any]], project: Path) -> None:
                   f"Original page: {item.get('page','')}", f"Declared license: {item.get('license','')}",
                   f"License/terms: {item.get('license_url','')}", f"App status: {item.get('rights_status','Review item page')}",
                   f"Rights review: {item.get('rights_review_status','MANUAL_ITEM_PAGE_REVIEW_REQUIRED')} — {item.get('rights_review_reason','Inspect original item page')}",
+                  f"User manual review confirmed: {bool(item.get('rights_user_confirmed', False))} at {item.get('rights_user_reviewed_at_utc', 'not recorded')} (self-attestation, not legal clearance)",
                   f"Suggested credit: {item.get('attribution', item.get('creator',''))}",
                   f"Downloaded UTC: {item.get('downloaded_at_utc','')}",
                   f"Semantic visual score: {item.get('vision_score','Not scored')}",
@@ -1821,7 +1824,8 @@ def write_copyright_reports(items: list[dict[str, Any]], project: Path) -> None:
               "Accept: Pexels License; Pixabay Content License; DVIDS API terms when no item exception is apparent; Public Domain/PDM; CC0; canonical standard CC BY with a known creator and license URL.",
               "Reject: CC BY-SA, any NC/ND/SA variant, non-canonical or unknown license, missing rights data, non-free Commons files, and CC BY with missing creator/attribution data.",
               "The app never downloads YouTube videos. YouTube Creative Commons results, if searched, are saved as links only.",
-              "Creator/source information is retained so CC BY attributions can be prepared and provenance can be shown if a claim is questioned."]
+              "Creator/source information is retained so CC BY attributions can be prepared and provenance can be shown if a claim is questioned.",
+              "The user_manual_review_confirmed field records the user's own per-asset page review; it is not legal clearance or a guarantee against claims."]
     (project / "COPYRIGHT_REPORT.txt").write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -3819,62 +3823,28 @@ class StudioApp:
         win.protocol("WM_DELETE_WINDOW",cancel_review); win.transient(self.root); win.grab_set()
 
     def _open_footage_review(self, payload: dict[str, Any]):
-        data=payload["data"];event=payload["event"]
-        win=tk.Toplevel(self.root);win.title("Footage review — preview and reject clips");win.geometry("960x580")
-        ttk.Label(win,text="Review each distinct source. A source can support up to six related scenes; excluding it removes it from all assigned scenes.",wraplength=920).pack(anchor="w",padx=10,pady=8)
-        listing=tk.Listbox(win,height=18);listing.pack(fill="both",expand=True,padx=10,pady=5)
-        def refresh():
-            listing.delete(0,"end")
-            for x in data.get("all_footage",[]):
-                scene_names=",".join(str(n) for n in x.get("source_scenes",[x.get("scene","?")]))
-                rights_flag = "⚠ CHECK ITEM PAGE" if x.get("rights_review_required", True) else "provider screen passed"
-                score_parts = x.get("score_components", {}) or {}
-                fit = score_parts.get("scene_fit", x.get("vision_score", "not scored"))
-                listing.insert("end",f"Scenes {scene_names} | {x.get('provider','')} | {x.get('title','')} | {x.get('license','')} | fit {fit} | {rights_flag}")
-        refresh()
-        def selected():
-            sel=listing.curselection();return data.get("all_footage",[])[sel[0]] if sel else None
-        def open_clip():
-            item=selected()
-            if item:
-                path=Path(item.get("local_path",""))
-                if path.is_file():open_path(path)
-                else:messagebox.showwarning("Missing clip","Local video file is missing.",parent=win)
-        def open_source_page():
-            item=selected()
-            if item and item.get("page"):webbrowser.open(str(item["page"]))
-        def exclude_clip():
-            item=selected()
-            if not item:return
-            key=(item.get("provider"),str(item.get("id")))
-            affected=[scene for scene in data.get("scenes",[]) if any((x.get("provider"),str(x.get("id")))==key for x in scene.get("footage",[]))]
-            if any(len(scene.get("footage",[]))<=1 for scene in affected):
-                messagebox.showwarning("Keep scene coverage","This is the last source assigned to at least one scene. Add a replacement first.",parent=win);return
-            data["all_footage"]=[x for x in data.get("all_footage",[]) if (x.get("provider"),str(x.get("id")))!=key]
-            for scene in affected:scene["footage"]=[x for x in scene.get("footage",[]) if (x.get("provider"),str(x.get("id")))!=key]
-            self._write_log(f"Excluded source {key[1]} from all its scene assignments.");refresh()
-        def continue_review():
-            empty=[i for i,x in enumerate(data.get("scenes",[]),1) if not x.get("footage")]
-            if empty:messagebox.showerror("Missing footage",f"Scenes without footage: {empty}",parent=win);return
-            assigned={str(Path(x.get("local_path","" )).resolve()):x for sc in data.get("scenes",[]) for x in sc.get("footage",[]) if x.get("local_path") and Path(x["local_path"]).is_file()}
-            try:validate_independent_sources(list(assigned.values()),minimum=2)
-            except RuntimeError as exc:messagebox.showerror("Need two independent source videos",str(exc),parent=win);return
-            manual_items=[x for x in data.get("all_footage",[]) if x.get("rights_review_required", True)]
-            if manual_items:
-                names="\n".join(f"• {x.get('provider','')} — {x.get('title','')}" for x in manual_items[:12])
-                more=f"\n…and {len(manual_items)-12} more" if len(manual_items)>12 else ""
-                ok=messagebox.askyesno("حقوق استفاده نیاز به بررسی دارد",
-                    "فیلتر خودکار برای این موارد فقط بررسی اولیه انجام داده است. قبل از انتشار باید صفحه اصلی هر مورد را باز و مجوز، نشان/موسیقی/افراد شخص ثالث و شیوه درج اعتبار را کنترل کنی.\n\n"
-                    + names + more + "\n\nآیا صفحه اصلی تمام موارد علامت‌دار را بررسی کرده‌ای و فقط موارد مجاز را نگه داشته‌ای؟",parent=win)
-                if not ok:return
-            event.set();win.destroy();self._write_log("Footage quality/rights review approved; proceeding to timeline and rendering.")
-        buttons=ttk.Frame(win);buttons.pack(fill="x",padx=10,pady=8)
-        ttk.Button(buttons,text="Preview selected clip",command=open_clip).pack(side="left")
-        ttk.Button(buttons,text="Open source / rights page",command=open_source_page).pack(side="left",padx=6)
-        ttk.Button(buttons,text="Exclude source",command=exclude_clip).pack(side="left",padx=6)
-        ttk.Button(buttons,text="Approve footage & continue",command=continue_review).pack(side="right")
-        win.protocol("WM_DELETE_WINDOW",lambda:(self.cancel_event.set(),event.set(),win.destroy()))
-        win.transient(self.root);win.grab_set()
+        """Open the in-app media workspace instead of a plain clip list."""
+        from media_studio import MediaStudioReview
+
+        data = payload["data"]
+        event = payload["event"]
+
+        def approved() -> None:
+            self._write_log("Media timeline and per-asset rights review approved; continuing to rendering.")
+            event.set()
+
+        def cancelled() -> None:
+            self.cancel_event.set()
+            event.set()
+
+        self._media_studio_window = MediaStudioReview(
+            self.root,
+            data,
+            on_continue=approved,
+            on_cancel=cancelled,
+            open_media=open_path,
+            open_url=webbrowser.open,
+        )
 
     def _poll(self):
         processed_events = 0
