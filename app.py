@@ -4267,7 +4267,7 @@ class StudioApp:
                 if cfg.get("use_vision"):
                     ollama_unload(vision_model)
                 gc.collect()
-                music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
+                music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60))
                 stage = "تولید صدای گوینده، زیرنویس و انیمیشن دوبعدی"
                 final = render_full_2d_project(data, project, cfg["voice"], cfg["piper_fallback"], "",
                     music_file, music_meta, self.events, cfg["quality"], cancel,
@@ -4287,7 +4287,7 @@ class StudioApp:
             (project / "storyboard.json").write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             providers = sorted({x.get("provider", "") for x in sources})
             logq(self.events, f"Downloaded {len(sources)} selected distinct clips from: {', '.join(providers)}.")
-            music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60 + 30))
+            music_file, music_meta = discover_background_music(cfg["music_folder"], project, self.events, target_seconds=int(duration * 60))
             stage = "تولید صدا، زیرنویس و رندر نهایی ویدئو"
             final = render_project(data, project, cfg["voice"], cfg["piper_fallback"], "", music_file, music_meta,
                                    self.events, cfg["quality"], cancel, cfg.get("precise_word_timing", False))
