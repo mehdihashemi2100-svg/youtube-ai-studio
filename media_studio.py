@@ -742,7 +742,6 @@ class MediaStudioReview:
             self._update_asset_details(item)
             self._show_rights_status(item)
             self._select_tree_item_by_key(self.rights_tree, getattr(self, "_rights_index_by_iid", {}), key)
-            self._render_preview(item)
 
     def _on_rights_select(self, _event=None) -> None:
         selection = self.rights_tree.selection()
@@ -755,7 +754,6 @@ class MediaStudioReview:
             self._update_asset_details(item)
             self._show_rights_status(item)
             self._select_tree_item_by_key(self.asset_tree, getattr(self, "_asset_index_by_iid", {}), key)
-            self._render_preview(item)
 
     def _update_asset_details(self, item: dict[str, Any]) -> None:
         self.asset_details.configure(state="normal")
@@ -947,7 +945,6 @@ class MediaStudioReview:
         if item:
             self._update_asset_details(item)
             self._show_rights_status(item)
-            self._render_preview(item)
         self._draw_timeline()
 
     def move_scene(self, direction: int) -> None:
