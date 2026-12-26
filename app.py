@@ -4349,13 +4349,9 @@ class StudioApp:
         if not folder:
             return
         project = Path(folder)
-        try:
-            from pipeline_resume import load_resume_project
-            data, settings, _manifest = load_resume_project(project)
-            if normalize_project_mode(data.get("project_mode")) != DOCUMENTARY_FOOTAGE:
-                raise ValueError("ادامهٔ خودکار فعلاً فقط برای مستندهای دارای فوتیج واقعی فعال است.")
-        except Exception as exc:
-            messagebox.showerror("امکان ادامهٔ پروژه نیست", str(exc), parent=self.root)
+        from pipeline_resume import RESUME_MANIFEST
+        if not (project / RESUME_MANIFEST).is_file():
+            messagebox.showerror("امکان ادامهٔ پروژه نیست", "در این پوشه فایل وضعیت ادامهٔ پروژه پیدا نشد.", parent=self.root)
             return
         self.busy = True
         self.cancel_event.clear()
@@ -4364,7 +4360,7 @@ class StudioApp:
         self.resume_btn.configure(state="disabled")
         self.stop_btn.configure(state="normal")
         self.progress.start(12)
-        self._write_log("پروژهٔ تأییدشده بارگذاری شد؛ تحقیق و دانلود فوتیج تکرار نمی‌شود و رندر ادامه پیدا می‌کند.")
+        self._write_log("در حال اعتبارسنجی فایل‌های محلی و SHA-256 پروژه؛ تحقیق و دانلود فوتیج تکرار نخواهد شد.")
         threading.Thread(target=self._resume_worker, args=(project,), daemon=True).start()
 
     def _resume_worker(self, project: Path) -> None:
@@ -4373,6 +4369,8 @@ class StudioApp:
         try:
             from pipeline_resume import load_resume_project, mark_resume_complete
             data, settings, _manifest = load_resume_project(project)
+            if normalize_project_mode(data.get("project_mode")) != DOCUMENTARY_FOOTAGE:
+                raise ValueError("ادامهٔ خودکار فعلاً فقط برای مستندهای دارای فوتیج واقعی فعال است.")
             cancel = self.cancel_event
             duration_seconds = int(settings["duration_seconds"])
             stage = "آماده‌سازی موسیقی برای رندرِ ادامه‌یافته"
