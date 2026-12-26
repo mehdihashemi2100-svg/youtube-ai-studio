@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import inspect
 import queue
+import sys
 import tempfile
 import threading
 import time
@@ -153,6 +154,58 @@ class GuiGlueTests(unittest.TestCase):
              mock.patch.object(app.tk, "Label"):
             studio._show_help_popup(anchor, "title", "purpose", "best for", "example", "style_auto")
         toplevel.assert_called_once_with(guide)
+
+    def test_removed_legacy_animation_hover_helpers(self):
+        source = inspect.getsource(app.StudioApp)
+        for legacy_name in ("_bind_hover_help", "_selected_style_help", "_show_selected_style_popup"):
+            with self.subTest(legacy_name=legacy_name):
+                self.assertNotIn(f"def {legacy_name}", source)
+
+    @unittest.skipUnless(sys.platform == "win32", "real Tk window lifecycle runs on the Windows CI runner")
+    def test_real_tk_guide_close_destroys_its_detail_popup(self):
+        root = app.tk.Tk()
+        try:
+            root.withdraw()
+            studio = object.__new__(app.StudioApp)
+            studio.root = root
+            studio._animation_style_guide_window = None
+            studio._active_help_popup = None
+            studio._help_close_job = None
+            studio._style_help_items = app.StudioApp._style_help_items.__get__(studio)
+            studio._draw_help_preview = mock.MagicMock()
+            studio._cancel_help_popup_close = app.StudioApp._cancel_help_popup_close.__get__(studio)
+            studio._close_help_popup = app.StudioApp._close_help_popup.__get__(studio)
+
+            studio.open_animation_style_guide()
+            guide = studio._animation_style_guide_window
+            self.assertIsNotNone(guide)
+            root.update_idletasks()
+            anchor = app.ttk.Button(guide, text="تفاصيل")
+            anchor.pack()
+            root.update_idletasks()
+
+            studio._show_help_popup(
+                anchor, "Preview", "Purpose", "Best for", "Example", "style_auto"
+            )
+            popup = studio._active_help_popup
+            self.assertTrue(popup.winfo_exists())
+            self.assertIs(popup.master, guide)
+
+            # Invoke the actual WM_DELETE_WINDOW callback registered by Tk.
+            close_command = guide.protocol("WM_DELETE_WINDOW")
+            self.assertTrue(close_command)
+            root.tk.call(close_command)
+            root.update_idletasks()
+
+            self.assertFalse(guide.winfo_exists())
+            self.assertFalse(popup.winfo_exists())
+            self.assertIsNone(studio._active_help_popup)
+            self.assertIsNone(studio._animation_style_guide_window)
+        finally:
+            try:
+                root.destroy()
+            except Exception:
+                pass
 
     def test_selected_voice_preview_routes_to_the_chosen_engine(self):
         studio, _ = self.make_app()
