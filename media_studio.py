@@ -67,6 +67,27 @@ def active_assets(data: dict[str, Any]) -> list[dict[str, Any]]:
     return result
 
 
+def move_scene_data(data: dict[str, Any], index: int, direction: int) -> bool:
+    """Move a complete scene record; narration and footage stay attached to it."""
+    scenes = data.get("scenes", []) or []
+    target = int(index) + int(direction)
+    if not (0 <= int(index) < len(scenes) and 0 <= target < len(scenes)):
+        return False
+    scenes[int(index)], scenes[target] = scenes[target], scenes[int(index)]
+    sync_scene_asset_links(data)
+    return True
+
+
+def move_clip_data(scene: dict[str, Any], index: int, direction: int) -> bool:
+    """Move a clip within its scene; the renderer's footage sequence is the final order."""
+    items = scene.get("footage", []) or []
+    target = int(index) + int(direction)
+    if not (0 <= int(index) < len(items) and 0 <= target < len(items)):
+        return False
+    items[int(index)], items[target] = items[target], items[int(index)]
+    return True
+
+
 def review_blockers(data: dict[str, Any]) -> list[str]:
     """Pure validation used by the UI and unit tests."""
     scenes = data.get("scenes", []) or []
@@ -705,13 +726,11 @@ class MediaStudioReview:
         self._draw_timeline()
 
     def move_scene(self, direction: int) -> None:
-        target = self.current_scene + int(direction)
         scenes = self._scenes()
-        if not (0 <= self.current_scene < len(scenes) and 0 <= target < len(scenes)):
+        target = self.current_scene + int(direction)
+        if not move_scene_data(self.data, self.current_scene, direction):
             return
-        scenes[self.current_scene], scenes[target] = scenes[target], scenes[self.current_scene]
         self.current_scene = target
-        sync_scene_asset_links(self.data)
         self._refresh_all()
 
     def _selected_clip_index(self) -> int | None:
@@ -728,11 +747,10 @@ class MediaStudioReview:
         index = self._selected_clip_index()
         if not scene or index is None:
             return
-        target = index + int(direction)
         items = scene.get("footage", [])
-        if not (0 <= target < len(items)):
+        target = index + int(direction)
+        if not move_clip_data(scene, index, direction):
             return
-        items[index], items[target] = items[target], items[index]
         self.current_asset_key = asset_key(items[target])
         self._refresh_all()
 
