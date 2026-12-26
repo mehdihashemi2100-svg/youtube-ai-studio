@@ -85,7 +85,7 @@ class MediaStudioDataTests(unittest.TestCase):
         self.assertEqual(len(claims), 1)
         self.assertEqual(claims[0]["priority"], "High")
         data["claim_reviews"] = {
-            claim_review_key(1, sentence): {"confirmed": True, "reviewed_at_utc": "2026-12-26T00:00:00Z"}
+            claim_review_key(1, sentence, data["scenes"][0]["scene_id"]): {"confirmed": True, "reviewed_at_utc": "2026-12-26T00:00:00Z"}
         }
         claims = research_claims(data)
         self.assertTrue(claims[0]["confirmed"])
@@ -103,7 +103,8 @@ class MediaStudioDataTests(unittest.TestCase):
                 "all_footage": [one, two],
             }
             self.assertIn("تأیید انسانی", " ".join(review_blockers(data)))
-            key = claim_review_key(1, sentence)
+            claims = research_claims(data)
+            key = claims[0]["key"]
             data["claim_reviews"] = {key: {"confirmed": True}}
             self.assertEqual(review_blockers(data), [])
 
