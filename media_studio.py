@@ -11,6 +11,7 @@ import math
 import os
 import re
 import tkinter as tk
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import messagebox, ttk
@@ -37,14 +38,22 @@ _FACT_CLAIM_PATTERN = re.compile(
 )
 
 
-def claim_review_key(scene_no: int, claim_text: str) -> str:
-    """Stable key for one claim sentence in one scene."""
+def ensure_scene_ids(data: dict[str, Any]) -> None:
+    """Assign persistent scene identities so review records survive timeline reordering."""
+    for scene in data.get("scenes", []) or []:
+        if not str(scene.get("scene_id") or "").strip():
+            scene["scene_id"] = uuid.uuid4().hex
+
+
+def claim_review_key(scene_no: int, claim_text: str, scene_id: str | None = None) -> str:
+    """Stable key for one claim sentence in a persistent scene identity."""
     digest = hashlib.sha256(str(claim_text).strip().encode("utf-8")).hexdigest()[:16]
-    return f"{int(scene_no)}:{digest}"
+    return f"{str(scene_id or scene_no)}:{digest}"
 
 
 def research_claims(data: dict[str, Any]) -> list[dict[str, Any]]:
     """Build a review queue for factual-risk sentences; this is triage, never verification."""
+    ensure_scene_ids(data)
     reviews = data.setdefault("claim_reviews", {})
     results = []
     for scene_no, scene in enumerate(data.get("scenes", []) or [], 1):
@@ -53,7 +62,7 @@ def research_claims(data: dict[str, Any]) -> list[dict[str, Any]]:
             sentence = sentence.strip()
             if not sentence or not _FACT_CLAIM_PATTERN.search(sentence):
                 continue
-            key = claim_review_key(scene_no, sentence)
+            key = claim_review_key(scene_no, sentence, str(scene.get("scene_id") or ""))
             review = reviews.get(key, {})
             numeric = bool(re.search(r"\d", sentence))
             absolute = bool(re.search(r"\b(first|largest|smallest|only|world's first|record)\b", sentence, re.I))
