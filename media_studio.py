@@ -31,8 +31,8 @@ def estimate_scene_seconds(scene: dict[str, Any]) -> float:
 
 
 _FACT_CLAIM_PATTERN = re.compile(
-    r"\b(\d{2,}(?:[.,]\d+)?%?|first|largest|smallest|only|invented|founded|launched|announced|"
-    r"billion|million|trillion|record|world's first|acquired|released|approved|banned|caused|resulted in)\b",
+    r"\b(\d+(?:[.,]\d+)?%?|first|largest|smallest|only|invented|founded|launched|announced|"
+    r"billion|million|trillion|record|world's first|acquired|released|approved|banned|because|caused|resulted in)\b",
     re.IGNORECASE,
 )
 
