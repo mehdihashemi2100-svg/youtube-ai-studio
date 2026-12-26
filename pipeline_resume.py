@@ -6,6 +6,7 @@ The first resume checkpoint is after script, footage and manual editorial review
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import tempfile
 from datetime import datetime, timezone
@@ -89,6 +90,7 @@ def load_resume_project(project: str | Path) -> tuple[dict[str, Any], dict[str, 
     data = json.loads(storyboard_path.read_text(encoding="utf-8"))
     if not isinstance(data.get("scenes"), list) or not data["scenes"]:
         raise ValueError("Reviewed storyboard has no scenes.")
+    verified_hashes: dict[Path, str] = {}
     for scene_no, scene in enumerate(data["scenes"], 1):
         footage = scene.get("footage", []) or []
         if not footage:
@@ -99,6 +101,18 @@ def load_resume_project(project: str | Path) -> tuple[dict[str, Any], dict[str, 
                 raise ValueError(
                     f"Approved source file for scene {scene_no} is missing or outside the project folder: {local.name}"
                 )
+            expected_hash = str(item.get("file_sha256") or "").strip().lower()
+            if expected_hash:
+                actual_hash = verified_hashes.get(local)
+                if actual_hash is None:
+                    digest = hashlib.sha256()
+                    with local.open("rb") as stream:
+                        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                            digest.update(chunk)
+                    actual_hash = digest.hexdigest()
+                    verified_hashes[local] = actual_hash
+                if actual_hash != expected_hash:
+                    raise ValueError(f"Approved source file changed after review: {local.name}. Re-run footage review.")
     blockers = review_blockers(data)
     if blockers:
         raise ValueError("Project review is incomplete:\n" + "\n".join(blockers))
