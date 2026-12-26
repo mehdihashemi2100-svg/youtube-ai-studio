@@ -306,6 +306,8 @@ class GuiGlueTests(unittest.TestCase):
                 )
                 root.update_idletasks()
                 self.assertEqual(len(window.notebook.tabs()), 4)
+                actual_height = int(window.window.geometry().split("x", 1)[1].split("+", 1)[0])
+                self.assertLessEqual(actual_height, root.winfo_screenheight())
                 window.move_scene(1)
                 self.assertEqual(data["scenes"][0]["heading"], "Scene B")
                 window.current_scene = 0
