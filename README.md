@@ -21,6 +21,13 @@ Windows x64 desktop application for researching and producing English-language t
 - Numbered, milestone, superlative and causal claims are placed in a human-review queue. Candidate source matching is navigation help only; the user must open authoritative source material and mark each claim reviewed before rendering.
 - The timeline is not yet a full nonlinear editor: it does not provide freehand trimming, audio wave editing, keyframes or frame-accurate clip dragging.
 
+## Resuming an interrupted documentary
+- After script, footage, item-rights and claim reviews are approved, the app writes a local `PROJECT_RESUME_STATE.json` checkpoint.
+- Use **ادامه پروژه نیمه‌تمام** and select that project's folder to resume the voice/render stage without repeating research or footage downloads.
+- Before resuming, the app checks that the original media files still exist inside the project and that their SHA-256 hashes have not changed.
+- The manifest stores only a small allowlist of rendering preferences; API keys and OAuth tokens are not stored.
+- The initial resume checkpoint is created only after footage and editorial review. Earlier research/download interruptions still require a new run.
+
 ## Media search boundaries
 - Automatic video discovery: Pexels (API key), Pixabay (API key), Wikimedia Commons, DVIDS (API key), NASA, Library of Congress and selected Internet Archive records. API and licence restrictions limit what can be downloaded.
 - Openverse and Unsplash are not automatic documentary video providers in this build. Their useful role is optional image/cover discovery, not substituting still images for real documentary footage.
