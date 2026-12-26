@@ -1,4 +1,4 @@
-# Mehdi Smart Studio 1.4.5
+# Mehdi Smart Studio 1.4.6
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
@@ -12,6 +12,18 @@ Windows x64 desktop application for researching and producing English-language t
 - **Full 2D Animation:** separate opt-in mode; no real documentary footage is mixed into it.
 - 3D generation is not included.
 - The UI is organized into three Persian tabs: project/output, sources/API keys, and voice/music. Documentary duration is entered in seconds (60–1800); standalone 2D duration is 60–180 seconds.
+
+## Media Studio review workspace
+- After footage discovery, an in-app Media Studio opens with Timeline, Assets, License & Credits, and Research & Fact Check tabs.
+- Reorder whole scenes and reorder clips inside a scene; the edited scene/clip order is passed to the renderer. The timeline is an editorial planning view: scene time is estimated from narration until voice synthesis establishes the exact timing.
+- Preview a local video, open its original source and licence pages, inspect creator/licence metadata and copy a credit line.
+- Each asset's manual page-review declaration and UTC timestamp are stored in the project's copyright CSV/text provenance reports. This records the user's review, not legal clearance.
+- Numbered, milestone, superlative and causal claims are placed in a human-review queue. Candidate source matching is navigation help only; the user must open authoritative source material and mark each claim reviewed before rendering.
+- The timeline is not yet a full nonlinear editor: it does not provide freehand trimming, audio wave editing, keyframes or frame-accurate clip dragging.
+
+## Media search boundaries
+- Automatic video discovery: Pexels (API key), Pixabay (API key), Wikimedia Commons, DVIDS (API key), NASA, Library of Congress and selected Internet Archive records. API and licence restrictions limit what can be downloaded.
+- Openverse and Unsplash are not automatic documentary video providers in this build. Their useful role is optional image/cover discovery, not substituting still images for real documentary footage.
 
 ## Narration
 - **Kokoro AF Heart** is the default English narration engine. When automatic backup is enabled, failed Kokoro synthesis is retried using the pinned Piper LJSpeech voice. One sample-and-play control follows the selected voice: choose Kokoro to hear Kokoro, or Piper to hear Piper.
