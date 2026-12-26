@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import inspect
+import csv
 import queue
 import sys
 import tempfile
@@ -266,6 +267,27 @@ class GuiGlueTests(unittest.TestCase):
             self.assertEqual(music_search.call_args.kwargs["target_seconds"], 120)
             duration_report = next(Path(tmp).rglob("PROJECT_DURATION.txt"))
             self.assertIn("120 seconds", duration_report.read_text(encoding="utf-8"))
+
+    def test_manual_claim_review_is_saved_to_fact_check_queue(self):
+        from media_studio import claim_review_key
+        sentence = "The company launched its first chip in 2024."
+        data = {
+            "scenes": [{"narration": sentence}],
+            "claim_reviews": {
+                claim_review_key(1, sentence): {
+                    "confirmed": True,
+                    "reviewed_at_utc": "2026-12-26T00:00:00Z",
+                    "source_url": "https://example.com/primary-source",
+                }
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            app.write_fact_check_queue(data, [], Path(tmp))
+            rows = list(csv.DictReader((Path(tmp) / "FACT_CHECK_QUEUE.csv").open(encoding="utf-8-sig")))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "USER_MARKED_REVIEWED")
+        self.assertEqual(rows[0]["user_reviewed_source_url"], "https://example.com/primary-source")
+        self.assertIn("self-attestation", rows[0]["editor_notes"])
 
     def test_worker_error_is_redacted_and_logged_to_file(self):
         studio, _ = self.make_app()
