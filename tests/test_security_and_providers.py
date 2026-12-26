@@ -61,8 +61,7 @@ class SecretRedactionTests(unittest.TestCase):
         account = "temporary-credential-manager-probe"
         secret = f"temporary-{uuid.uuid4()}-never-a-real-provider-key"
         try:
-            with mock.patch.object(app, "KEYRING_SERVICE", service), \\
-                 mock.patch.object(app, "API_KEY_NAMES", (account,)):
+            with mock.patch.object(app, "KEYRING_SERVICE", service), mock.patch.object(app, "API_KEY_NAMES", (account,)):
                 saved, note = app.save_api_keys_securely({account: secret})
                 self.assertTrue(saved, note)
                 self.assertEqual(app.load_saved_api_keys(), {account: secret})
