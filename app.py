@@ -3441,6 +3441,10 @@ class StudioApp:
             actions, text="راهنمای برنامه", style="Soft.TButton", width=15,
             command=self.show_guide)
         self.help_btn.pack(side="left", padx=4, ipadx=4, ipady=3)
+        self.resume_btn = ttk.Button(
+            actions, text="ادامه پروژه نیمه‌تمام", style="Soft.TButton", width=20,
+            command=self.resume_documentary)
+        self.resume_btn.pack(side="left", padx=4, ipadx=4, ipady=3)
 
         status = ttk.Frame(outer, style="Card.TFrame", padding=(12, 8))
         status.pack(fill="both", expand=True)
@@ -3772,6 +3776,8 @@ class StudioApp:
         self.progress.stop()
         self.run_btn.configure(state="normal")
         self.stop_btn.configure(state="disabled")
+        if hasattr(self, "resume_btn"):
+            self.resume_btn.configure(state="normal")
 
     def _pause_for_review(self, kind: str, payload: dict[str, Any], cancel: threading.Event) -> None:
         event=threading.Event(); self.review_wait_event=event; payload["event"]=event
@@ -3871,6 +3877,12 @@ class StudioApp:
                 json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
             )
             write_fact_check_queue(data, data.get("research_sources", []) or [], project)
+            try:
+                from pipeline_resume import save_resume_state
+                save_resume_state(project, payload.get("resume_settings", {}))
+                self._write_log("یک نقطهٔ ادامهٔ امن پس از تأیید فوتیج ذخیره شد؛ کلیدهای API در آن ذخیره نمی‌شوند.")
+            except Exception as exc:
+                self._write_log(f"Resume checkpoint could not be saved: {redact(exc)}")
             self._write_log("Media timeline, rights review and claim-review status saved; continuing to rendering.")
             event.set()
 
@@ -4146,6 +4158,8 @@ class StudioApp:
         self.review_wait_event = None
         self.run_btn.configure(state="disabled")
         self.stop_btn.configure(state="normal")
+        if hasattr(self, "resume_btn"):
+            self.resume_btn.configure(state="disabled")
         self.progress.start(12)
         threading.Thread(target=self._worker, args=(cfg,), daemon=True).start()
 
@@ -4282,7 +4296,19 @@ class StudioApp:
             data["all_footage"] = sources
             (project / "storyboard.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             stage = "بازبینی کیفیت فوتیج و مجوزهای استفاده"
-            self._pause_for_review("footage_review_required", {"data":data,"project":project}, cancel)
+            resume_settings = {
+                "voice": cfg["voice"],
+                "piper_fallback": bool(cfg.get("piper_fallback", False)),
+                "music_folder": cfg.get("music_folder", ""),
+                "quality": cfg.get("quality", "auto"),
+                "precise_word_timing": bool(cfg.get("precise_word_timing", False)),
+                "duration_seconds": duration_seconds,
+            }
+            self._pause_for_review(
+                "footage_review_required",
+                {"data": data, "project": project, "resume_settings": resume_settings},
+                cancel,
+            )
             sources=data.get("all_footage",[])
             (project / "storyboard.json").write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             providers = sorted({x.get("provider", "") for x in sources})
@@ -4291,7 +4317,81 @@ class StudioApp:
             stage = "تولید صدا، زیرنویس و رندر نهایی ویدئو"
             final = render_project(data, project, cfg["voice"], cfg["piper_fallback"], "", music_file, music_meta,
                                    self.events, cfg["quality"], cancel, cfg.get("precise_word_timing", False))
+            try:
+                from pipeline_resume import mark_resume_complete
+                mark_resume_complete(project)
+            except Exception:
+                pass
             logq(self.events, "Render complete. Check COPYRIGHT_REPORT.txt/.csv, TIMELINE.csv, YOUTUBE_UPLOAD.txt, and the original source pages before publishing.")
+            self.events.put(("done", str(final)))
+        except (CancelledError, AnimationCancelledError):
+            self.events.put(("cancelled", ""))
+        except Exception as exc:
+            import traceback
+            safe_error = redact(exc)
+            detail = redact(traceback.format_exc())
+            try:
+                write_error_log(project, stage, safe_error, detail)
+            except Exception:
+                pass
+            self.events.put(("error", format_error_message(safe_error, stage, project)))
+
+    def resume_documentary(self) -> None:
+        """Resume rendering from a project whose footage and editorial reviews were approved."""
+        if self.busy:
+            return
+        initial = str(Path(self.output.get()).expanduser()) if hasattr(self, "output") else ""
+        folder = filedialog.askdirectory(
+            parent=self.root,
+            title="پوشهٔ پروژهٔ نیمه‌تمام را انتخاب کن",
+            initialdir=initial or None,
+        )
+        if not folder:
+            return
+        project = Path(folder)
+        try:
+            from pipeline_resume import load_resume_project
+            data, settings, _manifest = load_resume_project(project)
+            if normalize_project_mode(data.get("project_mode")) != DOCUMENTARY_FOOTAGE:
+                raise ValueError("ادامهٔ خودکار فعلاً فقط برای مستندهای دارای فوتیج واقعی فعال است.")
+        except Exception as exc:
+            messagebox.showerror("امکان ادامهٔ پروژه نیست", str(exc), parent=self.root)
+            return
+        self.busy = True
+        self.cancel_event.clear()
+        self.review_wait_event = None
+        self.run_btn.configure(state="disabled")
+        self.resume_btn.configure(state="disabled")
+        self.stop_btn.configure(state="normal")
+        self.progress.start(12)
+        self._write_log("پروژهٔ تأییدشده بارگذاری شد؛ تحقیق و دانلود فوتیج تکرار نمی‌شود و رندر ادامه پیدا می‌کند.")
+        threading.Thread(target=self._resume_worker, args=(project,), daemon=True).start()
+
+    def _resume_worker(self, project: Path) -> None:
+        set_background_thread_priority()
+        stage = "بازیابی پروژهٔ تأییدشده"
+        try:
+            from pipeline_resume import load_resume_project, mark_resume_complete
+            data, settings, _manifest = load_resume_project(project)
+            cancel = self.cancel_event
+            duration_seconds = int(settings["duration_seconds"])
+            stage = "آماده‌سازی موسیقی برای رندرِ ادامه‌یافته"
+            logq(self.events, "Resume checkpoint validated: local source paths, SHA-256 hashes, rights review and claim review passed.")
+            music_file, music_meta = discover_background_music(
+                str(settings.get("music_folder") or ""),
+                project,
+                self.events,
+                target_seconds=duration_seconds,
+            )
+            check_cancel(cancel)
+            stage = "ادامهٔ گویندگی، زیرنویس و رندر"
+            final = render_project(
+                data, project, str(settings["voice"]), bool(settings.get("piper_fallback", False)),
+                "", music_file, music_meta, self.events, str(settings.get("quality", "auto")),
+                cancel, bool(settings.get("precise_word_timing", False)),
+            )
+            mark_resume_complete(project)
+            logq(self.events, "Resumed render completed. Research and footage downloads were reused from the approved project.")
             self.events.put(("done", str(final)))
         except (CancelledError, AnimationCancelledError):
             self.events.put(("cancelled", ""))
