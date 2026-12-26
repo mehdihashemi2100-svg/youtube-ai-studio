@@ -503,14 +503,18 @@ class MediaStudioReview:
         self._refresh_scenes()
         self._refresh_assets()
         self._refresh_rights()
+        self._refresh_research()
         self._refresh_summary()
         self._draw_timeline()
 
     def _refresh_summary(self) -> None:
         assets = active_assets(self.data)
         reviewed = sum(1 for x in assets if not x.get("rights_review_required", True) or x.get("rights_user_confirmed"))
+        claims = research_claims(self.data)
+        reviewed_claims = sum(1 for claim in claims if claim["confirmed"])
         self.summary_var.set(
-            f"{len(self._scenes())} scenes  •  {len(assets)} active assets  •  {reviewed}/{len(assets)} rights checks recorded"
+            f"{len(self._scenes())} scenes  •  {len(assets)} active assets  •  "
+            f"{reviewed}/{len(assets)} rights checks  •  {reviewed_claims}/{len(claims)} claim checks"
         )
 
     def _refresh_scenes(self) -> None:
@@ -572,6 +576,108 @@ class MediaStudioReview:
             self._asset_index_by_iid[iid] = key
         if self.current_asset_key:
             self._select_tree_item_by_key(self.asset_tree, self._asset_index_by_iid, self.current_asset_key)
+
+    def _refresh_research(self) -> None:
+        self.claim_tree.delete(*self.claim_tree.get_children())
+        self._claim_by_iid: dict[str, dict[str, Any]] = {}
+        claims = research_claims(self.data)
+        for index, claim in enumerate(claims):
+            iid = f"claim{index}"
+            self.claim_tree.insert("", "end", iid=iid, values=(
+                claim["scene"], claim["priority"],
+                "Reviewed" if claim["confirmed"] else "Needs review",
+                claim["text"][:180],
+            ))
+            self._claim_by_iid[iid] = claim
+        if claims:
+            self.claim_tree.selection_set("claim0")
+            self._show_claim_sources(claims[0])
+        else:
+            self.current_claim = None
+            self.claim_source_tree.delete(*self.claim_source_tree.get_children())
+            self.claim_source_detail.configure(state="normal")
+            self.claim_source_detail.delete("1.0", "end")
+            self.claim_source_detail.insert("end", "No high-risk factual sentences were flagged by the review heuristic.")
+            self.claim_source_detail.configure(state="disabled")
+            self.claim_review_var.set(False)
+
+    def _show_claim_sources(self, claim: dict[str, Any]) -> None:
+        self.current_claim = claim
+        self.claim_review_var.set(bool(claim.get("confirmed")))
+        self.claim_source_tree.delete(*self.claim_source_tree.get_children())
+        self._claim_source_by_iid: dict[str, dict[str, Any]] = {}
+        candidates = _source_candidates_for_claim(
+            str(claim.get("text") or ""), self.data.get("research_sources", []) or []
+        )
+        for index, source in enumerate(candidates):
+            iid = f"source{index}"
+            self.claim_source_tree.insert("", "end", iid=iid, values=(
+                str(source.get("source_type") or ""),
+                str(source.get("date") or "")[:20],
+                str(source.get("title") or source.get("url") or "Research source")[:110],
+            ))
+            self._claim_source_by_iid[iid] = source
+        if self.claim_source_tree.get_children():
+            self.claim_source_tree.selection_set(self.claim_source_tree.get_children()[0])
+            self._on_claim_source_select()
+        else:
+            self.current_claim_source_url = ""
+            self.claim_source_detail.configure(state="normal")
+            self.claim_source_detail.delete("1.0", "end")
+            self.claim_source_detail.insert("end", "No candidate source link was returned. Search for a primary source manually before marking this claim reviewed.")
+            self.claim_source_detail.configure(state="disabled")
+
+    def _on_claim_select(self, _event=None) -> None:
+        selection = self.claim_tree.selection()
+        if not selection:
+            return
+        claim = getattr(self, "_claim_by_iid", {}).get(selection[0])
+        if claim:
+            self._show_claim_sources(claim)
+
+    def _on_claim_source_select(self, _event=None) -> None:
+        selection = self.claim_source_tree.selection()
+        if not selection:
+            return
+        source = getattr(self, "_claim_source_by_iid", {}).get(selection[0])
+        if not source:
+            return
+        self.current_claim_source_url = str(source.get("url") or "")
+        self.claim_source_detail.configure(state="normal")
+        self.claim_source_detail.delete("1.0", "end")
+        self.claim_source_detail.insert(
+            "end",
+            f"{source.get('title', '')}\n{source.get('source_type', '')} | {source.get('date', '')}\n"
+            f"{source.get('url', '')}\n\n{source.get('excerpt', '') or source.get('full_text_excerpt', '')}\n\n"
+            "این فقط نامزد منبع است. متن اصلی را باز کن و ببین دقیقاً همین ادعا را پشتیبانی می‌کند یا نه.",
+        )
+        self.claim_source_detail.configure(state="disabled")
+
+    def open_claim_source(self) -> None:
+        url = str(getattr(self, "current_claim_source_url", "") or "")
+        if url:
+            self.open_url(url)
+        else:
+            messagebox.showwarning("Source link missing", "برای این ادعا لینک منبعی پیدا نشد.", parent=self.window)
+
+    def _apply_claim_confirmation(self) -> None:
+        claim = getattr(self, "current_claim", None)
+        if not claim:
+            return
+        reviews = self.data.setdefault("claim_reviews", {})
+        key = str(claim["key"])
+        if self.claim_review_var.get():
+            reviews[key] = {
+                "confirmed": True,
+                "reviewed_at_utc": datetime.now(timezone.utc).isoformat(),
+                "source_url": str(getattr(self, "current_claim_source_url", "") or ""),
+                "scene": int(claim["scene"]),
+                "claim": str(claim["text"]),
+            }
+        else:
+            reviews.pop(key, None)
+        self._refresh_research()
+        self._refresh_summary()
 
     def _refresh_rights(self) -> None:
         self.rights_tree.delete(*self.rights_tree.get_children())
