@@ -90,6 +90,23 @@ class MediaStudioDataTests(unittest.TestCase):
         claims = research_claims(data)
         self.assertTrue(claims[0]["confirmed"])
 
+    def test_fact_check_review_stays_with_its_scene_after_reordering(self):
+        sentence = "The company launched its first chip in 2024."
+        data = {
+            "scenes": [
+                {"heading": "Launch", "narration": sentence, "footage": []},
+                {"heading": "Background", "narration": "A general background explanation.", "footage": []},
+            ],
+            "all_footage": [],
+            "claim_reviews": {},
+        }
+        original = research_claims(data)[0]
+        data["claim_reviews"][original["key"]] = {"confirmed": True}
+        self.assertTrue(move_scene_data(data, 0, 1))
+        after = next(claim for claim in research_claims(data) if claim["text"] == sentence)
+        self.assertEqual(after["key"], original["key"])
+        self.assertTrue(after["confirmed"])
+
     def test_review_blockers_require_manual_claim_review(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
