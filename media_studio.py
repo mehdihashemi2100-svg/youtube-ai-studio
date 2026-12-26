@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import math
 import os
+import re
 import tkinter as tk
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +28,57 @@ def estimate_scene_seconds(scene: dict[str, Any]) -> float:
     """Approximate pre-TTS scene length from spoken English words; never treated as final timing."""
     words = len(str(scene.get("narration") or "").split())
     return max(2.0, words / 2.5)
+
+
+_FACT_CLAIM_PATTERN = re.compile(
+    r"\b(\d{2,}(?:[.,]\d+)?%?|first|largest|smallest|only|invented|founded|launched|announced|"
+    r"billion|million|trillion|record|world's first|acquired|released|approved|banned|caused|resulted in)\b",
+    re.IGNORECASE,
+)
+
+
+def claim_review_key(scene_no: int, claim_text: str) -> str:
+    """Stable key for one claim sentence in one scene."""
+    digest = hashlib.sha256(str(claim_text).strip().encode("utf-8")).hexdigest()[:16]
+    return f"{int(scene_no)}:{digest}"
+
+
+def research_claims(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Build a review queue for factual-risk sentences; this is triage, never verification."""
+    reviews = data.setdefault("claim_reviews", {})
+    results = []
+    for scene_no, scene in enumerate(data.get("scenes", []) or [], 1):
+        narration = str(scene.get("narration") or "")
+        for sentence in re.split(r"(?<=[.!?])\s+", narration):
+            sentence = sentence.strip()
+            if not sentence or not _FACT_CLAIM_PATTERN.search(sentence):
+                continue
+            key = claim_review_key(scene_no, sentence)
+            review = reviews.get(key, {})
+            numeric = bool(re.search(r"\d", sentence))
+            absolute = bool(re.search(r"\b(first|largest|smallest|only|world's first|record)\b", sentence, re.I))
+            results.append({
+                "key": key, "scene": scene_no, "text": sentence,
+                "priority": "High" if numeric or absolute else "Review",
+                "confirmed": bool(review.get("confirmed", False)),
+                "reviewed_at_utc": review.get("reviewed_at_utc", ""),
+                "source_url": review.get("source_url", ""),
+            })
+    return results
+
+
+def _source_candidates_for_claim(claim: str, sources: list[dict[str, Any]], limit: int = 6) -> list[dict[str, Any]]:
+    """Rank possible reading links lexically; scores indicate relevance only, not evidence support."""
+    tokens = set(re.findall(r"[a-z0-9]{3,}", claim.lower()))
+    ranked = []
+    for source in sources:
+        text = " ".join(str(source.get(k) or "") for k in ("title", "excerpt", "full_text_excerpt")).lower()
+        overlap = tokens.intersection(re.findall(r"[a-z0-9]{3,}", text))
+        score = len(overlap) / max(1, len(tokens))
+        ranked.append((score, source))
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    positive = [item for score, item in ranked if score > 0]
+    return positive[:limit] if positive else [item for _, item in ranked[:limit]]
 
 
 def _estimated_clip_weights(items: list[dict[str, Any]]) -> list[float]:
@@ -110,6 +162,13 @@ def review_blockers(data: dict[str, Any]) -> list[str]:
     if pending:
         return ["بررسی صفحهٔ اصلی و مجوز این موارد هنوز تأیید نشده است: " + "، ".join(pending[:8])
                 + (f" و {len(pending) - 8} مورد دیگر" if len(pending) > 8 else "")]
+    claims = research_claims(data)
+    unreviewed = [claim for claim in claims if not claim["confirmed"]]
+    if unreviewed:
+        high = sum(1 for claim in unreviewed if claim["priority"] == "High")
+        return [f"{len(unreviewed)} جملهٔ دارای ادعای قابل‌بررسی هنوز تأیید انسانی نشده‌اند"
+                + (f"؛ {high} مورد اولویت بالا" if high else "")
+                + ". در زبانهٔ Research & Fact Check منبع اصلی را باز و بررسی را ثبت کن."]
     return []
 
 
