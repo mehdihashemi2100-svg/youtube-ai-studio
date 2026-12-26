@@ -264,12 +264,15 @@ class MediaStudioReview:
         self.timeline_tab = ttk.Frame(self.notebook, style="Media.TFrame", padding=8)
         self.assets_tab = ttk.Frame(self.notebook, style="Media.TFrame", padding=8)
         self.rights_tab = ttk.Frame(self.notebook, style="Media.TFrame", padding=8)
+        self.research_tab = ttk.Frame(self.notebook, style="Media.TFrame", padding=8)
         self.notebook.add(self.timeline_tab, text="Timeline")
         self.notebook.add(self.assets_tab, text="Assets")
         self.notebook.add(self.rights_tab, text="License & Credits")
+        self.notebook.add(self.research_tab, text="Research & Fact Check")
         self._build_timeline_tab()
         self._build_assets_tab()
         self._build_rights_tab()
+        self._build_research_tab()
 
         footer = ttk.Frame(outer, style="Media.TFrame")
         footer.pack(fill="x", pady=(10, 0))
@@ -429,6 +432,56 @@ class MediaStudioReview:
                    command=self.open_license_page).pack(anchor="e", pady=(6, 0))
         self._rights_detail = ttk.Label(right, text="", style="Media.Info.TLabel", wraplength=420, justify="right")
         self._rights_detail.pack(anchor="e", pady=(12, 0))
+
+    def _build_research_tab(self) -> None:
+        pane = ttk.Panedwindow(self.research_tab, orient="horizontal")
+        pane.pack(fill="both", expand=True)
+        left = ttk.Frame(pane, style="Media.Panel.TFrame", padding=8)
+        right = ttk.Frame(pane, style="Media.Panel.TFrame", padding=10)
+        pane.add(left, weight=3)
+        pane.add(right, weight=2)
+        ttk.Label(left, text="Claims requiring editorial verification", style="Media.CardTitle.TLabel").pack(anchor="e", pady=(0, 6))
+        self.claim_tree = ttk.Treeview(left, columns=("scene", "priority", "status", "claim"),
+                                       show="headings", selectmode="browse", style="Media.Treeview")
+        for col, title, width in (
+            ("scene", "Scene", 55), ("priority", "Priority", 75),
+            ("status", "Manual review", 100), ("claim", "Claim / factual sentence", 470),
+        ):
+            self.claim_tree.heading(col, text=title)
+            self.claim_tree.column(col, width=width, anchor="w")
+        self.claim_tree.pack(fill="both", expand=True)
+        self.claim_tree.bind("<<TreeviewSelect>>", self._on_claim_select)
+
+        ttk.Label(right, text="Candidate research links — not a fact-check verdict",
+                  style="Media.CardTitle.TLabel").pack(anchor="e")
+        self.claim_source_tree = ttk.Treeview(
+            right, columns=("kind", "date", "title"), show="headings",
+            selectmode="browse", style="Media.Treeview", height=7,
+        )
+        for col, title, width in (("kind", "Type", 100), ("date", "Date", 90), ("title", "Source", 280)):
+            self.claim_source_tree.heading(col, text=title)
+            self.claim_source_tree.column(col, width=width, anchor="w")
+        self.claim_source_tree.pack(fill="both", expand=True, pady=(6, 6))
+        self.claim_source_tree.bind("<<TreeviewSelect>>", self._on_claim_source_select)
+        self.claim_source_detail = tk.Text(right, height=8, wrap="word", bg="#0B1626", fg="#D9E5F4",
+                                           insertbackground="#FFFFFF", relief="flat", borderwidth=0,
+                                           font=("Segoe UI", 9), padx=8, pady=8)
+        self.claim_source_detail.pack(fill="both", expand=True)
+        self.claim_source_detail.configure(state="disabled")
+        self.claim_review_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            right, text="منبع اصلی، تاریخ، عدد و متن دقیق این ادعا را شخصاً بررسی کردم.",
+            variable=self.claim_review_var, command=self._apply_claim_confirmation,
+        ).pack(anchor="e", pady=(8, 4))
+        row = ttk.Frame(right, style="Media.Panel.TFrame")
+        row.pack(fill="x")
+        ttk.Button(row, text="Open selected source", style="Media.TButton",
+                   command=self.open_claim_source).pack(side="left")
+        ttk.Label(
+            right,
+            text="امتیاز تطابق فقط برای پیدا کردن لینک‌های احتمالی است؛ نه تأیید صحت ادعا. برای ادعاهای مهم، منبع اولیه را بررسی کن.",
+            style="Media.Info.TLabel", wraplength=430, justify="right",
+        ).pack(anchor="e", pady=(8, 0))
 
     def _assets(self) -> list[dict[str, Any]]:
         return self.data.setdefault("all_footage", [])
