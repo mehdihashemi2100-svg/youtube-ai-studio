@@ -13,6 +13,7 @@ from youtube_publishing import (
     load_publish_queue,
     public_credit_lines,
     save_publish_queue,
+    suggested_default_local_schedule,
     validate_publication_metadata,
     write_publication_preview,
 )
@@ -124,6 +125,15 @@ class YouTubePublishingTests(unittest.TestCase):
                 "title": "Valid", "description": "",
                 "tags": [f"keyword{i:02d}" for i in range(55)],
             })
+
+    def test_default_publish_time_is_tomorrow_at_six_pm_in_the_selected_timezone(self):
+        from datetime import datetime, timezone, timedelta
+        zone = timezone(timedelta(hours=3, minutes=30))
+        current = datetime(2026, 12, 27, 21, 15, tzinfo=zone)
+        self.assertEqual(
+            suggested_default_local_schedule(current),
+            "2026-12-28 18:00",
+        )
 
     def test_local_schedule_is_converted_to_utc_and_must_be_future(self):
         future_local = datetime.now().astimezone() + timedelta(days=2)
