@@ -1,4 +1,4 @@
-# Mehdi Smart Studio 1.4.6
+# Mehdi Smart Studio 1.4.7
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
@@ -27,6 +27,16 @@ Windows x64 desktop application for researching and producing English-language t
 - Before resuming, the app checks that the original media files still exist inside the project and that their SHA-256 hashes have not changed.
 - The manifest stores only a small allowlist of rendering preferences; API keys and OAuth tokens are not stored.
 - The initial resume checkpoint is created only after footage and editorial review. Earlier research/download interruptions still require a new run.
+## YouTube Publishing Center
+- After a successful render, choose **Yes** to open the in-app Publishing Center, or **No** to open the project folder.
+- Connect one or more channels with a Google Cloud **OAuth Client ID — Desktop app** JSON file. The existing YouTube API key is for Creative Commons discovery and does not authorize uploads.
+- Select multiple connected channels to upload a separate copy of the same video to each. Uploading requires a final confirmation; nothing is published automatically.
+- The editor shows the exact title, public description/caption, visible hashtags, hidden YouTube tags and scheduled local date/time. All fields can be reviewed and edited before upload.
+- A scheduled upload is sent to YouTube as a private video with `status.publishAt`; YouTube handles the public release at the selected time, so the app does not need to stay open after the upload finishes.
+- CC BY creator/source/licence credits are added to the public description and cannot be removed accidentally in the editor. Provider-recommended credits are added where metadata is available. Internal rights declarations, SHA-256 hashes and review timestamps stay in the local project reports and are never uploaded as the video description.
+- OAuth refresh tokens are stored in the operating-system credential vault, not in the project folder. `YOUTUBE_PUBLISH_QUEUE.json` stores only channel/video IDs, scheduled times and upload status.
+- The schedule field uses the Windows computer's local time in `YYYY-MM-DD HH:MM` format. A future date is mandatory for scheduled publishing; scheduled videos remain private until YouTube releases them.
+- Keep hashtags relevant. YouTube may show up to three hashtags above a video title; more than 60 hashtags causes all hashtags on that video to be ignored.
 
 ## Media search boundaries
 - Automatic video discovery: Pexels (API key), Pixabay (API key), Wikimedia Commons, DVIDS (API key), NASA, Library of Congress and selected Internet Archive records. API and licence restrictions limit what can be downloaded.
@@ -78,7 +88,7 @@ The product name shown by the app window, header, installer, Start Menu and desk
 ## Release status
 The product's Persian name is «استودیوی هوشمند مهدی». The approved icon artwork says YOUTUBE AI STUDIO; the Windows build generates a multi-size ICO from the source image.
 
-Version 1.4.5 is under Windows CI validation on the active feature branch. It is not a final installer until the new startup/GUI/duration tests, documentary render tests, packaged HyperFrames render, Kokoro and Piper WAV checks, Whisper word timestamps, Setup build, silent install, GUI startup, and uninstall all pass.
+Version 1.4.7 is under Windows CI validation on the active feature branch. It is not a final installer until the complete test suite, documentary render tests, packaged HyperFrames render, Kokoro and Piper WAV checks, Whisper word timestamps, YouTube Publishing Center dependency/package checks, Setup build, silent install, GUI startup, and uninstall all pass.
 
 ## Diagnostics
 - Pipeline failures include the failed stage, likely cause and Persian recovery steps. The redacted technical traceback is retained in `ERROR_LOG.txt` inside the project folder.
