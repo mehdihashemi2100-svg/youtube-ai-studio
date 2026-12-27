@@ -36,6 +36,7 @@ Windows x64 desktop application for researching and producing English-language t
 - CC BY creator/source/licence credits are added to the public description and cannot be removed accidentally in the editor. Provider-recommended credits are added where metadata is available. Internal rights declarations, SHA-256 hashes and review timestamps stay in the local project reports and are never uploaded as the video description.
 - OAuth refresh tokens are stored in the operating-system credential vault, not in the project folder. `YOUTUBE_PUBLISH_QUEUE.json` stores only channel/video IDs, scheduled times and upload status.
 - The schedule field uses the Windows computer's local time in `YYYY-MM-DD HH:MM` format. A future date is mandatory for scheduled publishing; scheduled videos remain private until YouTube releases them.
+- The initial suggested time is tomorrow at 18:00 local PC time. This is only a convenient editable default, not a channel-analytics prediction.
 - Keep hashtags relevant. YouTube may show up to three hashtags above a video title; more than 60 hashtags causes all hashtags on that video to be ignored.
 
 ## Media search boundaries
