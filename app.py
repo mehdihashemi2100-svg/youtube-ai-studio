@@ -3933,8 +3933,14 @@ class StudioApp:
                     message = (f"{output_kind}\n{value}\n\n"
                                "Three thumbnail options were also created. Compare THUMBNAIL_OPTIONS.jpg "
                                "and choose A, B, or C (THUMBNAIL.jpg is the default A design).\n\n"
-                               "Open the project folder now?")
-                    if messagebox.askyesno("Finished", message):
+                               "Yes: open YouTube Publishing Center to review the exact title, description, "
+                               "hashtags, tags and schedule before any upload.\n"
+                               "No: open the project folder.\n"
+                               "Cancel: close this message.")
+                    answer = messagebox.askyesnocancel("Finished", message)
+                    if answer is True:
+                        self._open_publishing_center(Path(value))
+                    elif answer is False:
                         open_path(project_folder)
                 elif kind == "cancelled":
                     self._finish_run()
@@ -4409,6 +4415,27 @@ class StudioApp:
         folder = Path(self.output.get()).expanduser()
         folder.mkdir(parents=True, exist_ok=True)
         open_path(folder)
+
+    def _open_publishing_center(self, video_path: Path) -> None:
+        """Open editable YouTube metadata preview and multi-channel scheduling after render."""
+        video = Path(video_path)
+        project = video.parent
+        storyboard = project / "storyboard.json"
+        if not video.is_file() or not storyboard.is_file():
+            messagebox.showerror(
+                "Publishing Center unavailable",
+                "The final video or storyboard.json is missing. Open the project folder and check the render output.",
+                parent=self.root,
+            )
+            return
+        try:
+            data = json.loads(storyboard.read_text(encoding="utf-8"))
+            from youtube_publishing import PublishingCenter
+            PublishingCenter(
+                self.root, project, video, data, USER_DATA_DIR, on_log=self._write_log,
+            )
+        except Exception as exc:
+            messagebox.showerror("Could not open YouTube Publishing Center", redact(exc), parent=self.root)
 
     def show_guide(self):
         if self._guide_window is not None:
