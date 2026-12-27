@@ -332,12 +332,11 @@ class GuiGlueTests(unittest.TestCase):
         }
         claim = research_claims(data)[0]
         data["claim_reviews"] = {
-                claim["key"]: {
-                    "confirmed": True,
-                    "reviewed_at_utc": "2026-12-26T00:00:00Z",
-                    "source_url": "https://example.com/primary-source",
-                }
-            },
+            claim["key"]: {
+                "confirmed": True,
+                "reviewed_at_utc": "2026-12-26T00:00:00Z",
+                "source_url": "https://example.com/primary-source",
+            }
         }
         with tempfile.TemporaryDirectory() as tmp:
             app.write_fact_check_queue(data, [], Path(tmp))
