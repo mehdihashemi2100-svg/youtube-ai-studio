@@ -117,7 +117,7 @@ class YouTubePublishingTests(unittest.TestCase):
             self.assertIn(metadata["title"], content)
             self.assertIn(metadata["description"], content)
             self.assertIn("2027-01-03 18:30", content)
-            self.assertIn("PRIVATE provenance reports", content)
+            self.assertIn("Private provenance reports", content)
 
     def test_publish_queue_round_trip_and_token_fields_are_removed(self):
         with tempfile.TemporaryDirectory() as tmp:
