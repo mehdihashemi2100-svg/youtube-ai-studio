@@ -123,7 +123,8 @@ def disconnect_youtube_channel(channel_id: str, data_dir: Path) -> None:
     account = f"channel:{channel_id}"
     try:
         keyring.delete_password(SERVICE_NAME, account)
-    except keyring.errors.PasswordDeleteError:
+    except Exception:
+        # A missing vault entry is already disconnected; do not make removal fatal.
         pass
     channels = [x for x in load_connected_channels(data_dir) if x["channel_id"] != channel_id]
     _save_connected_channels(data_dir, channels)
@@ -333,7 +334,15 @@ def save_publish_queue(project: Path, rows: list[dict[str, Any]]) -> Path:
     """Persist statuses and video IDs only; never persist OAuth credentials or API tokens."""
     path = _queue_file(project)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"schema": 1, "items": rows}
+    allowed_fields = {
+        "channel_id", "channel_title", "title", "publish_at_utc", "privacy_status",
+        "status", "video_id", "video_url", "error", "warning",
+    }
+    safe_rows = [
+        {key: value for key, value in row.items() if key in allowed_fields}
+        for row in rows if isinstance(row, dict)
+    ]
+    payload = {"schema": 1, "items": safe_rows}
     temp = path.with_suffix(path.suffix + ".tmp")
     temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(path)
@@ -437,7 +446,17 @@ class PublishingCenter:
         self._build()
         self.refresh_channels()
         self._refresh_preview()
-        self.window.protocol("WM_DELETE_WINDOW", self.window.destroy)
+        self.window.protocol("WM_DELETE_WINDOW", self._close_window)
+
+    def _close_window(self) -> None:
+        if self.busy:
+            messagebox.showwarning(
+                "Upload in progress",
+                "The current upload must finish before this window is closed.",
+                parent=self.window,
+            )
+            return
+        self.window.destroy()
 
     def _build(self) -> None:
         root = ttk.Frame(self.window, padding=10)
