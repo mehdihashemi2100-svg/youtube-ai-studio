@@ -647,7 +647,7 @@ class PublishingCenter:
             meta = self._current_metadata()
             validate_publication_metadata(meta)
             local_time = self.schedule_var.get().strip()
-             schedule_line = local_time or "Not scheduled — private by default."
+            schedule_line = local_time or "Not scheduled — private by default."
             hashtags = " ".join(meta.get("hashtags") or [])
             content = (
                 f"TITLE ({len(meta['title'])}/100)\n{meta['title']}\n\n"
