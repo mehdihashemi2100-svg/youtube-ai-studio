@@ -9,7 +9,7 @@ import json
 import re
 import time
 import tkinter as tk
-from datetime import datetime, timezone
+from datetime import datetime, time as datetime_time, timedelta, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Any, Callable
@@ -329,6 +329,16 @@ def local_schedule_to_utc(value: str, now_utc: datetime | None = None) -> str:
     return scheduled_utc.replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def suggested_default_local_schedule(now: datetime | None = None) -> str:
+    """A transparent starter schedule: 18:00 tomorrow in the PC timezone, not analytics-based advice."""
+    current = now or datetime.now().astimezone()
+    if current.tzinfo is None:
+        current = current.astimezone()
+    tomorrow = current.date() + timedelta(days=1)
+    suggested = datetime.combine(tomorrow, datetime_time(hour=18, minute=0))
+    return suggested.strftime("%Y-%m-%d %H:%M")
+
+
 def write_publication_preview(project: Path, metadata: dict[str, Any], publish_local: str = "") -> Path:
     validate_publication_metadata(metadata)
     path = Path(project) / "YOUTUBE_PUBLISH_PREVIEW.txt"
@@ -532,8 +542,8 @@ class PublishingCenter:
 
         timing = ttk.Frame(right)
         timing.pack(fill="x", pady=(2, 6))
-        ttk.Label(timing, text="Scheduled time — local PC time (YYYY-MM-DD HH:MM)").pack(side="left")
-        self.schedule_var = tk.StringVar(value="")
+        ttk.Label(timing, text="Suggested release — tomorrow 18:00 local (edit as needed)").pack(side="left")
+        self.schedule_var = tk.StringVar(value=suggested_default_local_schedule())
         self.schedule_entry = ttk.Entry(timing, textvariable=self.schedule_var, width=20)
         self.schedule_entry.pack(side="right")
         self.schedule_entry.bind("<KeyRelease>", lambda _event: self._refresh_preview())
@@ -637,7 +647,7 @@ class PublishingCenter:
             meta = self._current_metadata()
             validate_publication_metadata(meta)
             local_time = self.schedule_var.get().strip()
-            schedule_line = local_time or "Not scheduled — private by default."
+             schedule_line = local_time or "Not scheduled — private by default."
             hashtags = " ".join(meta.get("hashtags") or [])
             content = (
                 f"TITLE ({len(meta['title'])}/100)\n{meta['title']}\n\n"
