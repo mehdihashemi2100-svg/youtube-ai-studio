@@ -638,13 +638,16 @@ class PublishingCenter:
             validate_publication_metadata(meta)
             local_time = self.schedule_var.get().strip()
             schedule_line = local_time or "Not scheduled — private by default."
+            hashtags = " ".join(meta.get("hashtags") or [])
             content = (
                 f"TITLE ({len(meta['title'])}/100)\n{meta['title']}\n\n"
-                f"PUBLIC DESCRIPTION ({len(meta['description'])}/5000)\n{meta['description']}\n\n"
-                f"HIDDEN TAGS ({len(', '.join(meta['tags']))}/500 approx.)\n{', '.join(meta['tags'])}\n\n"
-                f"RELEASE TIME (local)\n{schedule_line}\n"
+                f"PUBLIC HASHTAGS ({len(meta.get('hashtags') or [])})\n{hashtags or 'No hashtags'}\n"
+                "(These are included in the public description below.)\n\n"
+                f"PUBLIC DESCRIPTION / CAPTION ({len(meta['description'])}/5000)\n{meta['description']}\n\n"
+                f"HIDDEN VIDEO TAGS ({len(', '.join(meta['tags']))}/500 approx.)\n{', '.join(meta['tags'])}\n\n"
+                f"RELEASE TIME (local PC time)\n{schedule_line}\n"
             )
-            state = "Preview valid. Hashtags appear in the public description; hidden tags do not."
+            state = "Preview valid. Public hashtags are shown separately and included in the description; hidden tags are not visible to viewers."
         except Exception as exc:
             content = f"PREVIEW NEEDS ATTENTION\n{exc}"
             state = str(exc)
