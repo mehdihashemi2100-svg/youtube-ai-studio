@@ -209,6 +209,24 @@ def public_credit_lines(data: dict[str, Any]) -> list[str]:
             credits.append(line)
     return credits
 
+def required_public_credit_lines(data: dict[str, Any]) -> list[str]:
+    """Identify licence-required credits that must survive user edits to the description."""
+    required: list[str] = []
+    for item in data.get("all_footage", []) or []:
+        if not isinstance(item, dict):
+            continue
+        license_name = str(item.get("license") or "").strip().lower()
+        if "cc by" not in license_name and not item.get("attribution_required"):
+            continue
+        creator = str(item.get("creator") or "").strip()
+        if not creator or creator.casefold() in {"unknown", "anonymous", "creator not supplied"}:
+            raise ValueError(
+                f"Required attribution is missing a named creator for source: {item.get('title') or item.get('id') or 'Untitled'}."
+            )
+        candidates = public_credit_lines({"all_footage": [item]})
+        required.extend(candidates)
+    return list(dict.fromkeys(required))
+
 
 def build_publication_metadata(data: dict[str, Any], project: Path) -> dict[str, Any]:
     """Create the editable default upload metadata with source attributions and readable hashtags."""
@@ -248,6 +266,7 @@ def build_publication_metadata(data: dict[str, Any], project: Path) -> dict[str,
         "tags": tags,
         "hashtags": combined,
         "credit_lines": credits,
+        "required_credit_lines": required_public_credit_lines(data),
         "category_id": "28",
     }
 
@@ -269,6 +288,15 @@ def validate_publication_metadata(metadata: dict[str, Any]) -> None:
         )
     if any(ch in description for ch in "<>"):
         raise ValueError("YouTube descriptions cannot contain < or > characters.")
+    missing_credits = [
+        line for line in (metadata.get("required_credit_lines") or [])
+        if str(line).casefold() not in description.casefold()
+    ]
+    if missing_credits:
+        raise ValueError(
+            "A licence-required creator/source credit was removed from the public description. "
+            "Restore the required attribution before publishing."
+        )
     if len([x for x in re.findall(r"(?<!\w)#[A-Za-z0-9_]+", description)]) > 60:
         raise ValueError("YouTube ignores hashtags when a video has more than 60. Reduce the hashtag count.")
     tag_length = sum(len(tag) + (2 if " " in tag else 0) for tag in tags) + max(0, len(tags) - 1)
@@ -601,6 +629,7 @@ class PublishingCenter:
             "hashtags": existing,
             "category_id": "28",
             "credit_lines": self.metadata.get("credit_lines", []),
+            "required_credit_lines": self.metadata.get("required_credit_lines", []),
         }
 
     def _refresh_preview(self) -> None:
