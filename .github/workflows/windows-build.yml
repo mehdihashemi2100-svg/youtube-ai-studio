@@ -60,7 +60,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not upgrade pip.' }
           & $python -m pip install -r requirements.txt
           if ($LASTEXITCODE -ne 0) { throw 'Could not install project requirements.' }
-          & $python -c "import requests, PIL, cv2, numpy, keyring, onnxruntime, piper, kokoro_onnx, phonemizer, espeakng_loader, faster_whisper, huggingface_hub, PyInstaller"
+          & $python -c "import requests, PIL, cv2, numpy, keyring, onnxruntime, piper, kokoro_onnx, phonemizer, espeakng_loader, faster_whisper, huggingface_hub, googleapiclient, google_auth_oauthlib, google_auth_httplib2, PyInstaller"
           if ($LASTEXITCODE -ne 0) { throw 'A required build dependency failed to import.' }
 
       - name: Run unit and standalone 2D tests
