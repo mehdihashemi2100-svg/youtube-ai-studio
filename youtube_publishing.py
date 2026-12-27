@@ -80,7 +80,9 @@ def connect_youtube_channels(client_secret_path: Path, data_dir: Path) -> list[d
             "YouTube publishing components are not installed. Reinstall this build or install its requirements."
         ) from exc
 
-    flow = InstalledAppFlow.from_client_secrets_file(str(secret_path), SCOPES)
+    flow = InstalledAppFlow.from_client_secrets_file(
+        str(secret_path), SCOPES, autogenerate_code_verifier=True,
+    )
     credentials = flow.run_local_server(
         host="localhost", port=0, open_browser=True, prompt="consent",
         authorization_prompt_message="Authorize Mehdi Smart Studio in the browser that opens.",
@@ -123,8 +125,8 @@ def disconnect_youtube_channel(channel_id: str, data_dir: Path) -> None:
     account = f"channel:{channel_id}"
     try:
         keyring.delete_password(SERVICE_NAME, account)
-    except Exception:
-        # A missing vault entry is already disconnected; do not make removal fatal.
+    except keyring.errors.PasswordDeleteError:
+        # No token was stored; metadata can still be cleaned up.
         pass
     channels = [x for x in load_connected_channels(data_dir) if x["channel_id"] != channel_id]
     _save_connected_channels(data_dir, channels)
