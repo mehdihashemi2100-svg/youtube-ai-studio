@@ -1,4 +1,4 @@
-"""Mehdi Smart Studio v1.4.6 - local-first video production desktop application with Kokoro narration and Piper failover.
+"""Mehdi Smart Studio v1.4.7 - local-first video production desktop application with Kokoro narration and Piper failover.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
 It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with automatic Piper backup, and FFmpeg for assembly.
@@ -172,7 +172,7 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.4.6"
+APP_VERSION = "1.4.7"
 APP_DISPLAY_NAME = "Mehdi Smart Studio"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
