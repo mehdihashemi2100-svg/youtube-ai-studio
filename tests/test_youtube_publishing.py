@@ -58,7 +58,44 @@ class YouTubePublishingTests(unittest.TestCase):
         self.assertIn("NASA", metadata["description"])
         self.assertTrue(metadata["description"].endswith(" ".join(metadata["hashtags"])))
         self.assertNotIn("PRIVATE_HASH_NOT_FOR_DESCRIPTION", metadata["description"])
-        self.assertEqual(len(metadata["hashtags"]), 2)
+        self.assertEqual(len(metadata["hashtags"]), 3)
+
+    def test_required_cc_by_credit_cannot_be_removed_before_upload(self):
+        data = {
+            "topic": "AI chips",
+            "title": "Inside AI Chips",
+            "description": "A technology documentary.",
+            "tags": ["AI"],
+            "all_footage": [{
+                "provider": "Wikimedia Commons",
+                "creator": "Jane Creator",
+                "title": "Chip wafer footage",
+                "page": "https://commons.wikimedia.org/wiki/File:Chip.mp4",
+                "license": "CC BY 4.0",
+                "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            }],
+        }
+        metadata = build_publication_metadata(data, Path("."))
+        validate_publication_metadata(metadata)
+        metadata["description"] = "Attribution accidentally removed."
+        with self.assertRaisesRegex(ValueError, "licence-required"):
+            validate_publication_metadata(metadata)
+
+    def test_cc_by_credit_requires_a_named_creator(self):
+        data = {
+            "title": "Inside AI Chips",
+            "description": "A technology documentary.",
+            "tags": [],
+            "all_footage": [{
+                "provider": "Wikimedia Commons",
+                "creator": "Unknown",
+                "title": "Unknown creator clip",
+                "license": "CC BY 4.0",
+                "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            }],
+        }
+        with self.assertRaisesRegex(ValueError, "named creator"):
+            build_publication_metadata(data, Path("."))
 
     def test_private_asset_audit_fields_are_not_public_credits(self):
         lines = public_credit_lines({
