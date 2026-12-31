@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import os
 import subprocess
 import tempfile
 import sys
@@ -54,6 +55,32 @@ class StartupPerformanceTests(unittest.TestCase):
         self.assertIn("SetCurrentProcessExplicitAppUserModelID", source)
         self.assertIn("root.iconbitmap(str(icon_path))", source)
         self.assertIn("root.iconphoto(True, root._studio_icon_photo)", source)
+
+
+    def test_windows_process_age_helper_measures_native_process_lifetime(self):
+        if os.name != "nt":
+            self.skipTest("Windows process creation time is only available on Windows.")
+        spec = importlib.util.spec_from_file_location("studio_process_timer", ROOT / "launcher.py")
+        self.assertIsNotNone(spec)
+        module = importlib.util.module_from_spec(spec)
+        self.assertIsNotNone(spec.loader)
+        spec.loader.exec_module(module)
+        elapsed = module._process_elapsed_seconds()
+        self.assertIsNotNone(elapsed)
+        self.assertGreaterEqual(elapsed, 0.0)
+
+    def test_animation_style_selector_uses_anime_motion_comic_hover_help(self):
+        source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn('values=["Auto", "Sketchbook", "Cinematic", "Anime / Motion Comic"]', source)
+        self.assertIn('self.animation_style_info_btn.bind("<Enter>", self._show_animation_style_tooltip)', source)
+        self.assertIn('self.animation_style_info_btn.bind("<Leave>", self._schedule_animation_style_tooltip_close)', source)
+        self.assertIn('"Anime / Motion Comic": "anime_motion_comic"', source)
+        self.assertNotIn("command=self.open_animation_style_guide", source)
+        self.assertNotIn("def open_animation_style_guide", source)
+
+    def test_installer_shortcuts_use_the_approved_ico_file(self):
+        source = (ROOT / "INSTALLER_SETUP.iss").read_text(encoding="utf-8")
+        self.assertIn('IconFilename: "{app}\\\\_internal\\\\assets\\\\app_icon.ico"', source)
 
     def test_importing_the_gui_does_not_load_research_or_media_engines(self):
         code = (
