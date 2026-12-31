@@ -80,7 +80,7 @@ class StartupPerformanceTests(unittest.TestCase):
 
     def test_installer_shortcuts_use_the_approved_ico_file(self):
         source = (ROOT / "INSTALLER_SETUP.iss").read_text(encoding="utf-8")
-        self.assertIn('IconFilename: "{app}\\\\_internal\\\\assets\\\\app_icon.ico"', source)
+        self.assertIn('IconFilename: "{app}\\_internal\\assets\\app_icon.ico"', source)
 
     def test_importing_the_gui_does_not_load_research_or_media_engines(self):
         code = (
