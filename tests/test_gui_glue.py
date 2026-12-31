@@ -74,67 +74,73 @@ class GuiGlueTests(unittest.TestCase):
         self.assertNotIn("os.startfile", source)
         self.assertNotIn("START_HERE_FA.txt", source)
 
-    def test_animation_style_info_does_not_leave_a_floating_hover_preview(self):
+    def test_animation_style_info_uses_text_hover_not_a_click_or_image_guide(self):
         build_source = inspect.getsource(app.StudioApp._build)
         style_button_block = build_source.split("self.animation_style_info_btn =", 1)[1].split(
             "# Source credentials", 1
         )[0]
-        self.assertNotIn(".bind(", style_button_block)
+        self.assertIn('bind("<Enter>", self._show_animation_style_tooltip)', style_button_block)
+        self.assertIn('bind("<Leave>", self._schedule_animation_style_tooltip_close)', style_button_block)
+        self.assertNotIn("command=", style_button_block)
+        source = inspect.getsource(app.StudioApp)
+        self.assertNotIn("def open_animation_style_guide", source)
+        self.assertNotIn("_animation_style_guide_window", source)
 
-        guide_source = inspect.getsource(app.StudioApp.open_animation_style_guide)
-        self.assertIn("self._cancel_help_popup_close()", guide_source)
-        self.assertIn("self._close_help_popup()", guide_source)
-        self.assertNotIn("_bind_hover_help", guide_source)
-        self.assertIn("WM_DELETE_WINDOW", guide_source)
-        self.assertIn("self._animation_style_guide_window", guide_source)
-        popup_source = inspect.getsource(app.StudioApp._show_help_popup)
-        self.assertIn("widget.winfo_toplevel()", popup_source)
-        self.assertIn("tk.Toplevel(parent)", popup_source)
+    def test_animation_style_help_matches_selected_style(self):
+        studio = object.__new__(app.StudioApp)
+        studio.animation_style = FakeVar("Anime / Motion Comic")
+        help_item = studio._current_animation_style_help()
+        self.assertEqual(help_item["key"], "anime_motion_comic")
+        self.assertIn("موشن‌کمیک", help_item["title"])
+        self.assertIn("شخصیت", help_item["purpose"])
+        studio.animation_style.set("Sketchbook")
+        self.assertEqual(studio._current_animation_style_help()["key"], "sketchbook")
 
-    def test_animation_style_guide_closes_its_detail_popup_with_the_guide(self):
+    def test_animation_style_tooltip_is_text_only_and_uses_selected_style(self):
+        studio = object.__new__(app.StudioApp)
+        studio.animation_style = FakeVar("Anime / Motion Comic")
+        studio.root = mock.MagicMock()
+        studio.root.winfo_screenwidth.return_value = 1920
+        studio.root.winfo_screenheight.return_value = 1080
+        studio.animation_style_info_btn = mock.MagicMock()
+        studio.animation_style_info_btn.winfo_rootx.return_value = 100
+        studio.animation_style_info_btn.winfo_rooty.return_value = 50
+        studio.animation_style_info_btn.winfo_width.return_value = 22
+        studio._animation_style_hover_popup = None
+        studio._animation_style_hover_close_job = None
+        popup = mock.MagicMock()
+        popup.winfo_reqwidth.return_value = 380
+        popup.winfo_reqheight.return_value = 190
+        with mock.patch.object(app.tk, "Toplevel", return_value=popup), \
+                mock.patch.object(app.tk, "Frame") as frame_factory, \
+                mock.patch.object(app.tk, "Label") as label_factory, \
+                mock.patch.object(app.tk, "Canvas") as canvas_factory:
+            studio._show_animation_style_tooltip()
+
+        self.assertIs(studio._animation_style_hover_popup, popup)
+        popup.wm_overrideredirect.assert_called_once_with(True)
+        popup.bind.assert_any_call("<Enter>", studio._cancel_animation_style_tooltip_close)
+        popup.bind.assert_any_call("<Leave>", studio._schedule_animation_style_tooltip_close)
+        label_texts = [call.kwargs.get("text", "") for call in label_factory.call_args_list]
+        self.assertTrue(any("Anime / Motion Comic" in str(value) for value in label_texts))
+        self.assertTrue(any("موشن‌کمیک" in str(value) for value in label_texts))
+        canvas_factory.assert_not_called()
+        self.assertTrue(frame_factory.called)
+
+    def test_animation_style_tooltip_closes_and_cancels_pending_close_job(self):
         studio = object.__new__(app.StudioApp)
         studio.root = mock.MagicMock()
-        studio._animation_style_guide_window = None
-        studio._active_help_popup = None
-        studio._help_close_job = None
-        studio._style_help_items = mock.MagicMock(return_value=[{
-            "title": "Auto — انتخاب هوشمند",
-            "purpose": "انتخاب سبک پس از تحقیق",
-            "best_for": "موضوعات متنوع",
-            "example": "یک نمونه",
-            "preview": "style_auto",
-        }])
-        studio._draw_help_preview = mock.MagicMock()
-        studio._cancel_help_popup_close = app.StudioApp._cancel_help_popup_close.__get__(studio)
-        studio._close_help_popup = app.StudioApp._close_help_popup.__get__(studio)
-        win = mock.MagicMock()
-        with mock.patch.object(app.tk, "Toplevel", return_value=win), \
-             mock.patch.object(app.tk, "Canvas"), \
-             mock.patch.object(app.ttk, "Frame"), \
-             mock.patch.object(app.ttk, "Label"):
-            studio.open_animation_style_guide()
-
+        studio._animation_style_hover_close_job = "after-job"
         popup = mock.MagicMock()
-        studio._active_help_popup = popup
-        close_callback = win.protocol.call_args.args[1]
-        close_callback()
+        popup.winfo_exists.return_value = True
+        studio._animation_style_hover_popup = popup
 
+        studio._close_animation_style_tooltip()
+
+        studio.root.after_cancel.assert_called_once_with("after-job")
         popup.destroy.assert_called_once()
-        win.destroy.assert_called_once()
-        self.assertIsNone(studio._active_help_popup)
-        self.assertIsNone(studio._animation_style_guide_window)
-
-    def test_animation_style_guide_is_single_instance(self):
-        studio = object.__new__(app.StudioApp)
-        existing = mock.MagicMock()
-        existing.winfo_exists.return_value = True
-        studio._animation_style_guide_window = existing
-        with mock.patch.object(app.tk, "Toplevel") as toplevel:
-            studio.open_animation_style_guide()
-        existing.deiconify.assert_called_once()
-        existing.lift.assert_called_once()
-        existing.focus_force.assert_called_once()
-        toplevel.assert_not_called()
+        self.assertIsNone(studio._animation_style_hover_close_job)
+        self.assertIsNone(studio._animation_style_hover_popup)
 
     def test_detail_popup_is_parented_to_the_guide_not_the_main_window(self):
         studio = object.__new__(app.StudioApp)
@@ -162,52 +168,6 @@ class GuiGlueTests(unittest.TestCase):
         for legacy_name in ("_bind_hover_help", "_selected_style_help", "_show_selected_style_popup"):
             with self.subTest(legacy_name=legacy_name):
                 self.assertNotIn(f"def {legacy_name}", source)
-
-    @unittest.skipUnless(sys.platform == "win32", "real Tk window lifecycle runs on the Windows CI runner")
-    def test_real_tk_guide_close_destroys_its_detail_popup(self):
-        root = app.tk.Tk()
-        try:
-            root.withdraw()
-            studio = object.__new__(app.StudioApp)
-            studio.root = root
-            studio._animation_style_guide_window = None
-            studio._active_help_popup = None
-            studio._help_close_job = None
-            studio._style_help_items = app.StudioApp._style_help_items.__get__(studio)
-            studio._draw_help_preview = mock.MagicMock()
-            studio._cancel_help_popup_close = app.StudioApp._cancel_help_popup_close.__get__(studio)
-            studio._close_help_popup = app.StudioApp._close_help_popup.__get__(studio)
-
-            studio.open_animation_style_guide()
-            guide = studio._animation_style_guide_window
-            self.assertIsNotNone(guide)
-            root.update_idletasks()
-            anchor = app.ttk.Button(guide, text="تفاصيل")
-            anchor.pack()
-            root.update_idletasks()
-
-            studio._show_help_popup(
-                anchor, "Preview", "Purpose", "Best for", "Example", "style_auto"
-            )
-            popup = studio._active_help_popup
-            self.assertTrue(popup.winfo_exists())
-            self.assertIs(popup.master, guide)
-
-            # Invoke the actual WM_DELETE_WINDOW callback registered by Tk.
-            close_command = guide.protocol("WM_DELETE_WINDOW")
-            self.assertTrue(close_command)
-            root.tk.call(close_command)
-            root.update_idletasks()
-
-            self.assertFalse(guide.winfo_exists())
-            self.assertFalse(popup.winfo_exists())
-            self.assertIsNone(studio._active_help_popup)
-            self.assertIsNone(studio._animation_style_guide_window)
-        finally:
-            try:
-                root.destroy()
-            except Exception:
-                pass
 
     def test_selected_voice_preview_routes_to_the_chosen_engine(self):
         studio, _ = self.make_app()
