@@ -47,6 +47,44 @@ def _read_app_version() -> str:
 APP_VERSION = _read_app_version()
 
 
+def _process_elapsed_seconds() -> float | None:
+    """Measure wall time since Windows created this process, including the PyInstaller bootloader."""
+    if os.name != "nt":
+        return None
+
+    class _FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", ctypes.c_uint32), ("dwHighDateTime", ctypes.c_uint32)]
+
+    try:
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        get_process_times = kernel32.GetProcessTimes
+        get_process_times.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(_FILETIME),
+            ctypes.POINTER(_FILETIME),
+            ctypes.POINTER(_FILETIME),
+            ctypes.POINTER(_FILETIME),
+        ]
+        get_process_times.restype = ctypes.c_int
+        created, exited, kernel, user = _FILETIME(), _FILETIME(), _FILETIME(), _FILETIME()
+        if not get_process_times(
+            kernel32.GetCurrentProcess(),
+            ctypes.byref(created), ctypes.byref(exited),
+            ctypes.byref(kernel), ctypes.byref(user),
+        ):
+            return None
+        now = _FILETIME()
+        kernel32.GetSystemTimeAsFileTime(ctypes.byref(now))
+
+        def ticks(value: _FILETIME) -> int:
+            return (int(value.dwHighDateTime) << 32) | int(value.dwLowDateTime)
+
+        return max(0.0, (ticks(now) - ticks(created)) / 10_000_000.0)
+    except Exception:
+        return None
+
+
 def _default_metrics_path() -> Path | None:
     """Keep a small, private startup timing report under the user's local app data."""
     custom = os.environ.get("MEHDI_STUDIO_STARTUP_METRICS", "").strip()
@@ -62,12 +100,16 @@ def main() -> None:
     started = time.perf_counter()
     metrics_path = _default_metrics_path()
     stages: dict[str, float] = {}
+    process_stages: dict[str, float] = {}
     metrics_lock = threading.Lock()
 
     def record(stage: str, status: str = "starting", error: str | None = None) -> None:
         now = time.perf_counter()
+        process_elapsed = _process_elapsed_seconds()
         with metrics_lock:
             stages[stage] = round(now - started, 3)
+            if process_elapsed is not None:
+                process_stages[stage] = round(process_elapsed, 3)
             import_done = stages.get("app_import_complete")
             ui_ready = stages.get("main_window_ready")
             payload = {
@@ -75,8 +117,8 @@ def main() -> None:
                 "version": APP_VERSION,
                 "status": status,
                 "timings_seconds": {
-                    "process_start_to_splash": stages.get("splash_visible"),
-                    "process_start_to_app_import": import_done,
+                    "process_start_to_splash": process_stages.get("splash_visible"),
+                    "process_start_to_app_import": process_stages.get("app_import_complete"),
                     "app_import_seconds": (
                         round(import_done - stages["splash_visible"], 3)
                         if import_done is not None and "splash_visible" in stages else None
@@ -85,9 +127,11 @@ def main() -> None:
                         round(ui_ready - import_done, 3)
                         if ui_ready is not None and import_done is not None else None
                     ),
-                    "process_start_to_main_window_ready": ui_ready,
+                    "process_start_to_main_window_ready": process_stages.get("main_window_ready"),
+                    "launcher_entry_to_main_window_ready": ui_ready,
                 },
-                "stages_seconds": dict(stages),
+                "stages_seconds_from_process_start": dict(process_stages),
+                "stages_seconds_from_launcher_entry": dict(stages),
                 "error": error,
             }
             if metrics_path is not None:
