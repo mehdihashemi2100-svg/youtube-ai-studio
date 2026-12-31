@@ -1,4 +1,4 @@
-"""Mehdi Smart Studio v1.4.7 - local-first video production desktop application with Kokoro narration and Piper failover.
+"""Mehdi Smart Studio v1.4.8 - local-first video production desktop application with Kokoro narration and Piper failover.
 
 This is a practical starter, not a claim that arbitrary Internet footage is copyright-safe.
 It searches selected official APIs and repositories with a conservative rights allowlist, uses local Ollama for scripting and optional vision, Kokoro AF Heart for default narration with automatic Piper backup, and FFmpeg for assembly.
@@ -2882,7 +2882,8 @@ class StudioApp:
         self.pending_voice_test_id: str | None = None
         self._voice_preview_stop_job = None
         self._guide_window = None
-        self._animation_style_guide_window = None
+        self._animation_style_hover_popup = None
+        self._animation_style_hover_close_job = None
         self.local_ai_setup_busy = False
         self._active_help_popup = None
         self._help_close_job = None
@@ -3040,85 +3041,114 @@ class StudioApp:
 
     def _style_help_items(self) -> list[dict[str, str]]:
         return [
-            {"key":"auto","title":"Auto — انتخاب هوشمند",
-             "purpose":"Qwen پس از تحقیق، یک سبک را از میان سه سبک تصویری انتخاب و دلیلش را در پروژه ثبت می‌کند.",
-             "best_for":"وقتی می‌خواهی سبک متناسب با موضوع، لحن و ساختار روایت به‌طور خودکار انتخاب شود.",
-             "example":"برای روایت اختراع ممکن است Sketchbook و برای داستان آینده‌نگر یا علمی‌تخیلی Anime Story را انتخاب کند.","preview":"style_auto"},
-            {"key":"sketchbook","title":"Sketchbook — دفتر طراحی",
-             "purpose":"ظاهر طراحی دستی با خطوط مدادی، بافت کاغذ و حس دفتر ایده‌پردازی.",
-             "best_for":"تاریخچه اختراع‌ها، ایده‌ها، مسیر شکل‌گیری محصول و توضیح مفاهیم.",
-             "example":"یک مخترع، طرح اولیه دستگاه را روی دفتر می‌کشد و قطعات کم‌کم نمایان می‌شوند.","preview":"style_sketchbook"},
-            {"key":"cinematic","title":"Cinematic — سینمایی",
-             "purpose":"فضای تاریک و دراماتیک، نورپردازی، کنتراست و حرکت‌های تصویری چشمگیر.",
-             "best_for":"داستان‌های پرهیجان فناوری، رقابت شرکت‌ها، اکتشافات و اتفاقات مهم.",
-             "example":"نمای نزدیک از یک ربات در نور کم و آشکارشدن تدریجی قابلیت آن.","preview":"style_cinematic"},
-            {"key":"anime_motion_comic","title":"Anime Story — انیمه داستانی",
-             "purpose":"روایت تصویری با طراحی شخصیت انیمه‌ای، قاب‌بندی دراماتیک، پس‌زمینه‌های داستانی و حرکت‌های محدود موشن‌کمیک.",
-             "best_for":"داستان‌های علمی‌تخیلی، آینده رباتیک، هوش مصنوعی و روایت‌های ماجراجویانه.",
-             "example":"شخصیت انیمه‌ای در یک آزمایشگاه آینده‌نگر با یک ربات هوشمند روبه‌رو می‌شود و داستان در چند صحنه پیش می‌رود. این نسخه هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق ندارد.","preview":"style_anime"}
+            {
+                "key": "auto", "title": "Auto — انتخاب هوشمند",
+                "purpose": "Qwen پس از تحقیق، یک سبک را از میان سه سبک تصویری انتخاب و دلیلش را در پروژه ثبت می‌کند.",
+                "best_for": "وقتی می‌خواهی سبک متناسب با موضوع، لحن و ساختار روایت به‌طور خودکار انتخاب شود.",
+                "example": "برای روایت اختراع ممکن است Sketchbook و برای داستان آینده‌نگر یا علمی‌تخیلی Anime / Motion Comic را انتخاب کند.",
+            },
+            {
+                "key": "sketchbook", "title": "Sketchbook — دفتر طراحی",
+                "purpose": "ظاهر طراحی دستی با خطوط مدادی، بافت کاغذ و حس دفتر ایده‌پردازی.",
+                "best_for": "تاریخچه اختراع‌ها، ایده‌ها، مسیر شکل‌گیری محصول و توضیح مفاهیم.",
+                "example": "یک مخترع، طرح اولیه دستگاه را روی دفتر می‌کشد و قطعات کم‌کم نمایان می‌شوند.",
+            },
+            {
+                "key": "cinematic", "title": "Cinematic — سینمایی",
+                "purpose": "فضای تاریک و دراماتیک، نورپردازی، کنتراست و حرکت‌های تصویری چشمگیر.",
+                "best_for": "داستان‌های پرهیجان فناوری، رقابت شرکت‌ها، اکتشافات و اتفاقات مهم.",
+                "example": "نمای نزدیک از یک ربات در نور کم و آشکارشدن تدریجی قابلیت آن.",
+            },
+            {
+                "key": "anime_motion_comic", "title": "Anime / Motion Comic — انیمه و موشن‌کمیک",
+                "purpose": "روایت تصویری با طراحی شخصیت انیمه‌ای، قاب‌بندی دراماتیک، پس‌زمینه‌های داستانی و حرکت‌های محدود موشن‌کمیک.",
+                "best_for": "داستان‌های علمی‌تخیلی، آینده رباتیک، هوش مصنوعی و روایت‌های ماجراجویانه.",
+                "example": "شخصیت انیمه‌ای در یک آزمایشگاه آینده‌نگر با یک ربات هوشمند روبه‌رو می‌شود. موتور فعلی procedural است و هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق ندارد.",
+            },
         ]
-    def open_animation_style_guide(self) -> None:
-        # Keep a single guide window. Repeated clicks bring the existing one
-        # forward instead of stacking multiple copies.
-        existing = self._animation_style_guide_window
-        if existing is not None:
+
+    def _current_animation_style_help(self) -> dict[str, str]:
+        selected = self.animation_style.get()
+        key = {
+            "Auto": "auto",
+            "Sketchbook": "sketchbook",
+            "Cinematic": "cinematic",
+            "Anime / Motion Comic": "anime_motion_comic",
+        }.get(selected, "auto")
+        return next(item for item in self._style_help_items() if item["key"] == key)
+
+    def _show_animation_style_tooltip(self, _event=None) -> None:
+        self._cancel_animation_style_tooltip_close()
+        self._close_animation_style_tooltip()
+        item = self._current_animation_style_help()
+
+        popup = tk.Toplevel(self.root)
+        popup.wm_overrideredirect(True)
+        popup.configure(background="#0F172A")
+        self._animation_style_hover_popup = popup
+        frame = tk.Frame(
+            popup, bg="#0F172A", padx=12, pady=10,
+            highlightbackground="#475569", highlightthickness=1,
+        )
+        frame.pack(fill="both", expand=True)
+        tk.Label(
+            frame, text=item["title"], bg="#0F172A", fg="#F8FAFC",
+            font=("Segoe UI", 10, "bold"), anchor="e",
+        ).pack(anchor="e", fill="x")
+        for label, key in (("کاربرد", "purpose"), ("مناسب برای", "best_for"), ("نمونه", "example")):
+            tk.Label(
+                frame, text=f"{label}: {item[key]}", bg="#0F172A", fg="#E2E8F0",
+                justify="right", anchor="e", wraplength=360,
+                font=("Segoe UI", 9),
+            ).pack(anchor="e", fill="x", pady=(5, 0))
+
+        popup.bind("<Enter>", self._cancel_animation_style_tooltip_close)
+        popup.bind("<Leave>", self._schedule_animation_style_tooltip_close)
+        try:
+            popup.update_idletasks()
+            width = max(330, popup.winfo_reqwidth())
+            height = popup.winfo_reqheight()
+            x = self.animation_style_info_btn.winfo_rootx() + self.animation_style_info_btn.winfo_width() + 8
+            y = self.animation_style_info_btn.winfo_rooty()
+            screen_w = self.root.winfo_screenwidth()
+            screen_h = self.root.winfo_screenheight()
+            if x + width > screen_w:
+                x = max(8, self.animation_style_info_btn.winfo_rootx() - width - 8)
+            y = max(8, min(y, screen_h - height - 8))
+            popup.geometry(f"+{x}+{y}")
+        except Exception:
+            popup.geometry("+40+40")
+
+    def _cancel_animation_style_tooltip_close(self, _event=None) -> None:
+        job = self._animation_style_hover_close_job
+        self._animation_style_hover_close_job = None
+        if job is not None:
             try:
-                if existing.winfo_exists():
-                    existing.deiconify()
-                    existing.lift()
-                    existing.focus_force()
-                    return
+                self.root.after_cancel(job)
             except Exception:
                 pass
-            self._animation_style_guide_window = None
 
-        # No previous hover/detail preview may remain behind the guide.
-        self._cancel_help_popup_close()
-        self._close_help_popup()
-
-        win = tk.Toplevel(self.root)
-        self._animation_style_guide_window = win
-        win.title("راهنمای تصویری سبک‌های انیمیشن دوبعدی")
-        win.geometry("880x620")
-        win.transient(self.root)
-
-        def close_guide() -> None:
-            # Detail previews are children of this guide, but explicitly
-            # destroy and clear the tracked reference as well.
-            self._cancel_help_popup_close()
-            self._close_help_popup()
-            self._animation_style_guide_window = None
-            try:
-                win.destroy()
-            except Exception:
-                pass
-
-        win.protocol("WM_DELETE_WINDOW", close_guide)
-        ttk.Label(win, text="برای هر سبک، کاربرد و نمونه تصویری را ببین. Auto انتخاب را پس از تحقیق به Qwen می‌سپارد.",
-                  wraplength=830, justify="right").pack(anchor="e", padx=14, pady=10)
-        for item in self._style_help_items():
-            row = ttk.Frame(win, padding=(12, 9), style="Card.TFrame")
-            row.pack(fill="x", padx=12, pady=5)
-            preview = tk.Canvas(row, width=140, height=76, bg="#111c33", highlightthickness=0)
-            preview.pack(side="right", padx=(0, 12))
-            self._draw_help_preview(preview, item["preview"])
-            info = ttk.Frame(row)
-            info.pack(side="right", fill="x", expand=True)
-            ttk.Label(info, text=item["title"], style="CardTitle.TLabel").pack(anchor="e")
-            ttk.Label(info, text="کاربرد: " + item["purpose"], wraplength=500, justify="right").pack(anchor="e")
-            ttk.Label(info, text="مناسب برای: " + item["best_for"], wraplength=500, justify="right").pack(anchor="e")
-            btn = ttk.Button(
-                row, text="ⓘ", width=3,
-                command=lambda x=item: self._show_help_popup(
-                    win, x["title"], x["purpose"], x["best_for"], x["example"], x["preview"]
-                ),
+    def _schedule_animation_style_tooltip_close(self, _event=None) -> None:
+        self._cancel_animation_style_tooltip_close()
+        try:
+            self._animation_style_hover_close_job = self.root.after(
+                250, self._close_animation_style_tooltip
             )
-            # Detailed previews are click-only; no hover popup is created.
-            btn.pack(side="left", padx=6)
-        ttk.Label(win, text="Anime Story از طراحی انیمه‌ای و قاب‌بندی داستانی استفاده می‌کند؛ موتور فعلی حرکت‌های سبک و موشن‌کمیک دارد و هنوز انیمیشن فریم‌به‌فریم حرفه‌ای یا لب‌خوانی دقیق نیست.",
-                  wraplength=830, justify="right").pack(anchor="e", padx=14, pady=8)
+        except Exception:
+            self._close_animation_style_tooltip()
 
-    # ---- layout -------------------------------------------------------------------------
+    def _close_animation_style_tooltip(self) -> None:
+        self._cancel_animation_style_tooltip_close()
+        popup = self._animation_style_hover_popup
+        self._animation_style_hover_popup = None
+        if popup is not None:
+            try:
+                if popup.winfo_exists():
+                    popup.destroy()
+            except Exception:
+                pass
+
+    # ---- layout    # ---- layout -------------------------------------------------------------------------
 
 
     def _build(self):
@@ -3352,13 +3382,13 @@ class StudioApp:
         ttk.Label(advanced, text="سبک انیمیشن دوبعدی", style="App.TLabel").grid(row=11, column=2, sticky="e", padx=(8, 0), pady=3)
         self.animation_style_combo = ttk.Combobox(
             advanced, textvariable=self.animation_style,
-            values=["Auto", "Sketchbook", "Cinematic", "Anime Story"],
+            values=["Auto", "Sketchbook", "Cinematic", "Anime / Motion Comic"],
             state="readonly", width=24)
         self.animation_style_combo.grid(row=11, column=1, sticky="ew", pady=3)
-        self.animation_style_info_btn = ttk.Button(
-            advanced, text="ⓘ", width=3, command=self.open_animation_style_guide)
+        self.animation_style_info_btn = ttk.Button(advanced, text="ⓘ", width=3)
         self.animation_style_info_btn.grid(row=11, column=0, sticky="w", padx=(0,6), pady=3)
-        # This control opens the full guide on click; no hover image popup.
+        self.animation_style_info_btn.bind("<Enter>", self._show_animation_style_tooltip)
+        self.animation_style_info_btn.bind("<Leave>", self._schedule_animation_style_tooltip_close)
 
         # Source credentials and open-license archives
         sources = card(tab_sources, "اتصال منابع و آرشیوهای ویدئویی")
@@ -3550,7 +3580,7 @@ class StudioApp:
                 "Auto": "auto",
                 "Sketchbook": "sketchbook",
                 "Cinematic": "cinematic",
-                "Anime Story": "anime_motion_comic",
+                "Anime / Motion Comic": "anime_motion_comic",
             }.get(self.animation_style.get(), "auto"),
         }
 
