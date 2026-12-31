@@ -17,10 +17,11 @@ a = Analysis(
     hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=['torch', 'tensorflow'], noarchive=False,
 )
 pyz = PYZ(a.pure)
+# One-folder worker: keep Python extensions and DLLs in the collected _internal folder.
 exe = EXE(
-    pyz, a.scripts, a.binaries, a.datas, [], name='PiperWorker', debug=False,
+    pyz, a.scripts, [], name='PiperWorker', debug=False,
     bootloader_ignore_signals=False, strip=False, upx=False, console=False,
     disable_windowed_traceback=True, argv_emulation=False, target_arch=None,
-    codesign_identity=None, entitlements_file=None,
+    codesign_identity=None, entitlements_file=None, exclude_binaries=True,
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='PiperWorker')
