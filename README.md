@@ -62,9 +62,9 @@ Windows x64 desktop application for researching and producing English-language t
 - **Auto** (default): Qwen selects one of the three visual styles after considering the topic, research and story.
 - **Sketchbook:** hand-drafted notebook/illustration look.
 - **Cinematic:** dramatic contrast and cinematic color treatment.
-- **Anime Story:** the recurring anime-inspired host changes gesture and expression for reveal, warning, comparison and question beats; camera push, panel borders, radial accents and short story callouts reinforce the beat.
+- **Anime / Motion Comic:** the recurring anime-inspired host changes gesture and expression for reveal, warning, comparison and question beats; camera push, panel borders, radial accents and short story callouts reinforce the beat.
 - Clean Editorial, Technical Blueprint and Character Cartoon are not part of the final selector.
-- Anime Story uses a lightweight procedural Pillow renderer with beat-aware gestures, expressions and motion-comic framing. It is not a professional frame-by-frame anime rig, and mouth movement is approximate rather than word-aligned lip sync.
+- Anime / Motion Comic uses a lightweight procedural Pillow renderer with beat-aware gestures, expressions and motion-comic framing. It is not a professional frame-by-frame anime rig, and mouth movement is approximate rather than word-aligned lip sync.
 
 ## Narration and captions
 - **Default voice:** Kokoro AF Heart (af_heart), using the compact int8 ONNX model.
