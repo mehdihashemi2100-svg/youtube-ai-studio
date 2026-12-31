@@ -172,7 +172,7 @@ except Exception:  # pragma: no cover
     tk = None  # type: ignore[assignment]
     filedialog = messagebox = ttk = None  # type: ignore[assignment]
 
-APP_VERSION = "1.4.7"
+APP_VERSION = "1.4.8"
 APP_DISPLAY_NAME = "Mehdi Smart Studio"
 PIPER_PINNED_VOICE = "en_US-ljspeech-medium"
 PIPER_VOICE_REVISION = "bae641dcb5a608cff81ccaf7ff018baaca1a33e1"
@@ -2862,8 +2862,17 @@ class StudioApp:
         self.root.title(f"{APP_DISPLAY_NAME} {APP_VERSION}")
         icon_path = RESOURCE_DIR / "assets" / "app_icon.ico"
         if icon_path.is_file():
-            try: self.root.iconbitmap(default=str(icon_path))
-            except Exception: pass
+            try:
+                self.root.iconbitmap(str(icon_path))
+            except Exception:
+                pass
+        icon_png = RESOURCE_DIR / "assets" / "app_icon.png"
+        if icon_png.is_file():
+            try:
+                self._studio_icon_photo = tk.PhotoImage(file=str(icon_png))
+                self.root.iconphoto(True, self._studio_icon_photo)
+            except Exception:
+                pass
         self.events: queue.Queue = queue.Queue()
         self._startup_key_loader = load_saved_api_keys
         self.busy = False
