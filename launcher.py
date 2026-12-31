@@ -23,6 +23,9 @@ def _read_app_version() -> str:
     bundle_dir = getattr(sys, "_MEIPASS", None)
     if bundle_dir:
         candidates.append(Path(bundle_dir) / "VERSION.txt")
+    # In a PyInstaller one-folder build, VERSION.txt is collected beside the EXE,
+    # while imported Python modules live under the _internal directory.
+    candidates.append(Path(sys.executable).resolve().parent / "VERSION.txt")
     candidates.append(Path(__file__).resolve().parent / "VERSION.txt")
     for candidate in candidates:
         try:
