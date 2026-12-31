@@ -101,6 +101,23 @@ class StartupPerformanceTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_all_pyinstaller_specs_use_real_one_folder_layout(self):
+        main_spec = (ROOT / "YouTubeAIStudio.spec").read_text(encoding="utf-8")
+        piper_spec = (ROOT / "PiperWorker.spec").read_text(encoding="utf-8")
+        kokoro_spec = (ROOT / "KokoroWorker.spec").read_text(encoding="utf-8")
+        for name, source in (
+            ("main app", main_spec),
+            ("Piper worker", piper_spec),
+            ("Kokoro worker", kokoro_spec),
+        ):
+            with self.subTest(package=name):
+                self.assertIn("exclude_binaries=True", source)
+                self.assertIn("COLLECT(exe, a.binaries, a.datas", source)
+        self.assertNotIn(
+            "exe = EXE(pyz, a.scripts, a.binaries, a.datas",
+            main_spec,
+        )
+
     def test_launcher_paints_before_importing_the_main_application(self):
         path = ROOT / "launcher.py"
         source = path.read_text(encoding="utf-8")
