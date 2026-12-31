@@ -108,7 +108,9 @@ jobs:
           if (!(Test-Path $resourceDist)) { $resourceDist = $appDist }
           $hooksPath = Join-Path $resourceDist 'hooks.json'
           $glossaryPath = Join-Path $resourceDist 'pronunciation_dictionary.json'
-          foreach ($asset in @($hooksPath, $glossaryPath)) {
+          $iconIcoPath = Join-Path $resourceDist 'assets\app_icon.ico'
+          $iconPngPath = Join-Path $resourceDist 'assets\app_icon.png'
+          foreach ($asset in @($hooksPath, $glossaryPath, $iconIcoPath, $iconPngPath)) {
             if (!(Test-Path $asset)) { throw "Required root-level JSON resource is missing: $asset" }
           }
           $hooks = Get-Content $hooksPath -Raw | ConvertFrom-Json
@@ -234,11 +236,38 @@ jobs:
           $uninstaller = Join-Path $installDir 'unins000.exe'
           if (!(Test-Path $appExe)) { throw 'Installed application executable is missing.' }
           if (!(Test-Path $uninstaller)) { throw 'Inno Setup uninstaller was not created.' }
+          $startupMetrics = Join-Path $env:RUNNER_TEMP 'mehdi-studio-startup-metrics.json'
+          Remove-Item $startupMetrics -Force -ErrorAction SilentlyContinue
+          $env:MEHDI_STUDIO_STARTUP_METRICS = $startupMetrics
           $appProcess = Start-Process -FilePath $appExe -WorkingDirectory $installDir -PassThru
-          Start-Sleep -Seconds 15
-          $appProcess.Refresh()
-          if ($appProcess.HasExited) { throw "The installed GUI exited during startup (exit code $($appProcess.ExitCode))." }
+          $startupDeadline = [DateTime]::UtcNow.AddSeconds(35)
+          $startupReport = $null
+          while ([DateTime]::UtcNow -lt $startupDeadline) {
+            Start-Sleep -Milliseconds 100
+            $appProcess.Refresh()
+            if ($appProcess.HasExited) {
+              throw "The installed GUI exited before reporting its main window (exit code $($appProcess.ExitCode))."
+            }
+            if (Test-Path $startupMetrics) {
+              try {
+                $startupReport = Get-Content $startupMetrics -Raw | ConvertFrom-Json
+                if ($startupReport.status -eq 'ready') { break }
+                if ($startupReport.status -eq 'error') { throw "Startup failed: $($startupReport.error)" }
+              } catch {
+                if ($_.Exception.Message -like 'Startup failed:*') { throw }
+              }
+            }
+          }
+          if (!$startupReport -or $startupReport.status -ne 'ready') {
+            throw "The app process survived but the main GUI did not become ready within 35 seconds. Diagnostics: $startupMetrics"
+          }
+          $readySeconds = [double]$startupReport.timings_seconds.process_start_to_main_window_ready
+          Write-Host "Main GUI is ready in $readySeconds seconds. Import: $($startupReport.timings_seconds.app_import_seconds)s; UI build: $($startupReport.timings_seconds.gui_build_seconds)s."
+          if ($readySeconds -gt 20) {
+            throw "Startup regression: the main GUI took $readySeconds seconds to become ready (limit 20 seconds on the Windows CI runner)."
+          }
           Stop-Process -Id $appProcess.Id -Force
+          Remove-Item Env:MEHDI_STUDIO_STARTUP_METRICS -ErrorAction SilentlyContinue
           Wait-Process -Id $appProcess.Id -ErrorAction SilentlyContinue
           $remove = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($remove.ExitCode)." }
