@@ -1,4 +1,4 @@
-# Mehdi Smart Studio 1.4.7
+# Mehdi Smart Studio 1.4.8
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
@@ -89,7 +89,7 @@ The product name shown by the app window, header, installer, Start Menu and desk
 ## Release status
 The product's Persian name is «استودیوی هوشمند مهدی». The approved icon artwork says YOUTUBE AI STUDIO; the Windows build generates a multi-size ICO from the source image.
 
-Version 1.4.7 is under Windows CI validation on the active feature branch. It is not a final installer until the complete test suite, documentary render tests, packaged HyperFrames render, Kokoro and Piper WAV checks, Whisper word timestamps, YouTube Publishing Center dependency/package checks, Setup build, silent install, GUI startup, and uninstall all pass.
+Version 1.4.8 adds an instrumented GUI-ready startup check and explicit Windows icon identity. Release status is published only after the Windows build, voice/render smoke checks, timed GUI startup, silent install, and uninstall pass.
 
 ## Diagnostics
 - Pipeline failures include the failed stage, likely cause and Persian recovery steps. The redacted technical traceback is retained in `ERROR_LOG.txt` inside the project folder.
