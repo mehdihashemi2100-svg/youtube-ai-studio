@@ -17,7 +17,25 @@ from tkinter import ttk, messagebox
 import traceback
 
 APP_NAME = "Mehdi Smart Studio"
-APP_VERSION = "1.4.5"
+def _read_app_version() -> str:
+    """Read the single source-of-truth version from VERSION.txt in source and frozen builds."""
+    candidates: list[Path] = []
+    bundle_dir = getattr(sys, "_MEIPASS", None)
+    if bundle_dir:
+        candidates.append(Path(bundle_dir) / "VERSION.txt")
+    candidates.append(Path(__file__).resolve().parent / "VERSION.txt")
+    for candidate in candidates:
+        try:
+            version = candidate.read_text(encoding="utf-8-sig").strip()
+        except (OSError, UnicodeError):
+            continue
+        parts = version.split(".")
+        if len(parts) == 3 and all(part.isdigit() for part in parts):
+            return version
+    return "1.4.7"
+
+
+APP_VERSION = _read_app_version()
 
 
 def main() -> None:
