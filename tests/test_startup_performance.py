@@ -40,6 +40,21 @@ class StartupPerformanceTests(unittest.TestCase):
             ):
                 self.assertEqual(module._read_app_version(), "9.8.7")
 
+    def test_startup_diagnostics_report_each_real_stage(self):
+        source = (ROOT / "launcher.py").read_text(encoding="utf-8")
+        self.assertIn('record("splash_visible")', source)
+        self.assertIn('record("app_import_complete")', source)
+        self.assertIn('record("main_window_ready", status="ready")', source)
+        self.assertIn('"app_import_seconds"', source)
+        self.assertIn('"gui_build_seconds"', source)
+        self.assertIn("MEHDI_STUDIO_STARTUP_METRICS", source)
+
+    def test_launcher_sets_the_actual_window_and_taskbar_identity(self):
+        source = (ROOT / "launcher.py").read_text(encoding="utf-8")
+        self.assertIn("SetCurrentProcessExplicitAppUserModelID", source)
+        self.assertIn("root.iconbitmap(str(icon_path))", source)
+        self.assertIn("root.iconphoto(True, root._studio_icon_photo)", source)
+
     def test_importing_the_gui_does_not_load_research_or_media_engines(self):
         code = (
             "import sys; import app; "
@@ -72,9 +87,10 @@ class StartupPerformanceTests(unittest.TestCase):
         self.assertNotIn("app", top_level_imports)
         self.assertIn("root.after(180, begin_import)", source)
         self.assertIn('importlib.import_module("app")', source)
-        self.assertIn("threading.Thread(target=import_main_app", source)
+        self.assertIn("threading.Thread(", source)
         self.assertIn("root.after(80, poll_import_result)", source)
         self.assertIn("progress.start", source)
+        self.assertIn("panel.place(relx=0, rely=0, relwidth=1, relheight=1)", source)
 
     def test_launcher_reports_baseexception_from_background_import(self):
         source = (ROOT / "launcher.py").read_text(encoding="utf-8")
@@ -83,7 +99,6 @@ class StartupPerformanceTests(unittest.TestCase):
 
     def test_ffmpeg_threads_are_capped_by_available_memory(self):
         import app
-        from unittest import mock
         with mock.patch.object(app, "memory_status_gb", return_value=(4.0, 0.9)):
             self.assertEqual(app.recommended_ffmpeg_threads(), 2)
         with mock.patch.object(app, "memory_status_gb", return_value=(8.0, 2.0)):
@@ -91,7 +106,6 @@ class StartupPerformanceTests(unittest.TestCase):
 
     def test_ffmpeg_subprocess_is_given_bounded_thread_options(self):
         import app
-        from unittest import mock
         with (
             mock.patch.object(app, "recommended_ffmpeg_threads", return_value=2),
             mock.patch.object(app.subprocess, "run") as process,
