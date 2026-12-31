@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import subprocess
+import tempfile
 import sys
 import unittest
 from pathlib import Path
@@ -21,6 +22,23 @@ class StartupPerformanceTests(unittest.TestCase):
         spec.loader.exec_module(module)
         expected = (ROOT / "VERSION.txt").read_text(encoding="utf-8-sig").strip()
         self.assertEqual(module.APP_VERSION, expected)
+
+    def test_frozen_launcher_reads_version_beside_executable(self):
+        spec = importlib.util.spec_from_file_location("studio_frozen_launcher", ROOT / "launcher.py")
+        self.assertIsNotNone(spec)
+        module = importlib.util.module_from_spec(spec)
+        self.assertIsNotNone(spec.loader)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            app_dir = Path(temp_dir)
+            internal_dir = app_dir / "_internal"
+            internal_dir.mkdir()
+            (app_dir / "VERSION.txt").write_text("9.8.7\\n", encoding="utf-8")
+            with (
+                mock.patch.object(module.sys, "_MEIPASS", str(internal_dir), create=True),
+                mock.patch.object(module.sys, "executable", str(app_dir / "MehdiSmartStudio.exe")),
+            ):
+                self.assertEqual(module._read_app_version(), "9.8.7")
 
     def test_importing_the_gui_does_not_load_research_or_media_engines(self):
         code = (
