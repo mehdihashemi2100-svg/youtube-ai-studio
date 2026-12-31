@@ -239,6 +239,7 @@ jobs:
           $startupMetrics = Join-Path $env:RUNNER_TEMP 'mehdi-studio-startup-metrics.json'
           Remove-Item $startupMetrics -Force -ErrorAction SilentlyContinue
           $env:MEHDI_STUDIO_STARTUP_METRICS = $startupMetrics
+          $startupWatch = [System.Diagnostics.Stopwatch]::StartNew()
           $appProcess = Start-Process -FilePath $appExe -WorkingDirectory $installDir -PassThru
           $startupDeadline = [DateTime]::UtcNow.AddSeconds(35)
           $startupReport = $null
@@ -261,10 +262,16 @@ jobs:
           if (!$startupReport -or $startupReport.status -ne 'ready') {
             throw "The app process survived but the main GUI did not become ready within 35 seconds. Diagnostics: $startupMetrics"
           }
-          $readySeconds = [double]$startupReport.timings_seconds.process_start_to_main_window_ready
-          Write-Host "Main GUI is ready in $readySeconds seconds. Import: $($startupReport.timings_seconds.app_import_seconds)s; UI build: $($startupReport.timings_seconds.gui_build_seconds)s."
-          if ($readySeconds -gt 20) {
-            throw "Startup regression: the main GUI took $readySeconds seconds to become ready (limit 20 seconds on the Windows CI runner)."
+          $startupWatch.Stop()
+          $processReadySeconds = $startupReport.timings_seconds.process_start_to_main_window_ready
+          if ($null -eq $processReadySeconds) {
+            throw "Windows process-creation timing is unavailable in the installed app diagnostics."
+          }
+          $processReadySeconds = [double]$processReadySeconds
+          $externalReadySeconds = [Math]::Round($startupWatch.Elapsed.TotalSeconds, 3)
+          Write-Host "Main GUI ready: external process-to-window $externalReadySeconds s; native process age $processReadySeconds s; app import $($startupReport.timings_seconds.app_import_seconds)s; UI build $($startupReport.timings_seconds.gui_build_seconds)s."
+          if ($externalReadySeconds -gt 20 -or $processReadySeconds -gt 20) {
+            throw "Startup regression: process-to-main-window readiness was $externalReadySeconds s externally and $processReadySeconds s natively (limit 20 seconds on the Windows CI runner)."
           }
           Stop-Process -Id $appProcess.Id -Force
           Remove-Item Env:MEHDI_STUDIO_STARTUP_METRICS -ErrorAction SilentlyContinue
