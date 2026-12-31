@@ -9,7 +9,7 @@ $PythonInfo = & $Python -c 'import struct,sys; print(f"{sys.version_info.major}.
 if ($LASTEXITCODE -ne 0 -or $PythonInfo -notmatch '^3\.12;64$') {
   throw "Build environment must be Python 3.12 x64; detected: $PythonInfo"
 }
-Write-Host "Building استودیوی هوشمند مهدی $Version for Windows x64" -ForegroundColor Cyan
+Write-Host "Building Mehdi Smart Studio $Version for Windows x64" -ForegroundColor Cyan
 
 Write-Host '[0/8] Generating the approved Mehdi Studio app icon...' -ForegroundColor Cyan
 & $Python (Join-Path $Root 'prepare_app_icon.py') --output-dir (Join-Path $Root 'assets')
@@ -201,7 +201,7 @@ Write-Host '[8/8] Compiling and validating the single-file Setup...' -Foreground
 New-Item -ItemType Directory -Force (Join-Path $Root 'installer_output') | Out-Null
 & $Compiler "/DMyAppVersion=$Version" (Join-Path $Root 'INSTALLER_SETUP.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
-$Setup = Join-Path $Root "installer_output\Mehdi_YouTubeAIStudio_Setup_v$Version.exe"
+$Setup = Join-Path $Root "installer_output\Mehdi_Smart_Studio_Setup_v$Version.exe"
 if (-not (Test-Path $Setup)) { throw "Setup output missing: $Setup" }
 if ((Get-Item $Setup).Length -lt 5MB) { throw 'Setup executable is unexpectedly small; refusing to publish an incomplete package.' }
 $ManifestLines = @(

@@ -1,8 +1,8 @@
-﻿#define MyAppName "استودیوی هوشمند مهدی"
+﻿#define MyAppName "Mehdi Smart Studio"
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
-#define MyAppPublisher "Mehdi's YouTube AI Studio"
+#define MyAppPublisher "Mehdi Smart Studio"
 [Setup]
 AppId={{D1B2F43D-5E87-49E2-9A73-5E3B2F0A9019}
 AppName={#MyAppName}
@@ -11,7 +11,7 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={localappdata}\Programs\YouTube AI Studio
 DefaultGroupName={#MyAppName}
 OutputDir=installer_output
-OutputBaseFilename=Mehdi_YouTubeAIStudio_Setup_v{#MyAppVersion}
+OutputBaseFilename=Mehdi_Smart_Studio_Setup_v{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -34,4 +34,4 @@ Source: "dist\YouTubeAIStudio\*"; DestDir: "{app}"; Flags: recursesubdirs ignore
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\YouTubeAIStudio.exe"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\YouTubeAIStudio.exe"; Tasks: desktopicon
 [Run]
-Filename: "{app}\YouTubeAIStudio.exe"; Description: "Launch YouTube AI Studio"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\YouTubeAIStudio.exe"; Description: "Launch Mehdi Smart Studio"; Flags: nowait postinstall skipifsilent

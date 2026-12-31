@@ -1,4 +1,4 @@
-# Main Windows-only PyInstaller one-folder build. Piper runs as a separate worker executable.
+# Main Windows-only PyInstaller one-folder build. A small launcher paints first, then imports the full GUI.
 from PyInstaller.utils.hooks import collect_all
 from pathlib import Path
 root = Path(SPECPATH)
@@ -76,7 +76,7 @@ for source in kokoro_worker_root.rglob('*'):
 
 binaries = []
 hidden = []
-for package in ['PIL', 'cv2', 'numpy', 'keyring', 'trafilatura', 'pypdf', 'pyttsx3', 'requests', 'psutil', 'faster_whisper', 'ctranslate2', 'av', 'tokenizers', 'huggingface_hub']:
+for package in ['PIL', 'cv2', 'numpy', 'keyring', 'trafilatura', 'pypdf', 'pyttsx3', 'requests', 'psutil', 'faster_whisper', 'ctranslate2', 'av', 'tokenizers', 'huggingface_hub', 'googleapiclient', 'google_auth_oauthlib', 'google_auth_httplib2', 'google.auth', 'google.oauth2']:
     try:
         d, b, h = collect_all(package)
         datas += d
@@ -85,8 +85,13 @@ for package in ['PIL', 'cv2', 'numpy', 'keyring', 'trafilatura', 'pypdf', 'pytts
     except Exception:
         pass
 
-a = Analysis(['app.py'], pathex=[str(root)], binaries=binaries, datas=datas,
-             hiddenimports=hidden + ['animation_2d', 'animation_skill', 'gis_map', 'whisper_alignment', 'hyperframes_engine'], hookspath=[], hooksconfig={}, runtime_hooks=[],
+a = Analysis(['launcher.py'], pathex=[str(root)], binaries=binaries, datas=datas,
+             hiddenimports=hidden + [
+                 'app', 'research_engine', 'archive_video_sources', 'footage_rights',
+                 'footage_optimizer', 'soundtrack', 'hardware', 'motion_graphics',
+                 'dependency_setup', 'animation_skill', 'pronunciation',
+                 'animation_2d', 'gis_map', 'whisper_alignment', 'hyperframes_engine', 'media_studio', 'pipeline_resume', 'youtube_publishing', 'googleapiclient.discovery', 'googleapiclient.http', 'google_auth_oauthlib.flow', 'google.oauth2.credentials', 'google.auth.transport.requests',
+             ], hookspath=[], hooksconfig={}, runtime_hooks=[],
              excludes=['matplotlib', 'torch', 'tensorflow', 'piper', 'onnxruntime'], noarchive=False)
 pyz = PYZ(a.pure)
 app_icon = root / 'assets' / 'app_icon.ico'

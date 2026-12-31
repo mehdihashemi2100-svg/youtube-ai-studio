@@ -147,22 +147,57 @@ def _start_ollama(executable: Path, progress: Callable[[str], None] | None = Non
     raise RuntimeError("Ollama was installed but its local service did not start. Check its Windows application/logs.")
 
 
-def _pull_model(model: str, progress: Callable[[str], None] | None = None) -> None:
-    """Pull a model with immediate streaming updates and retries for interrupted transfers.
+def _probe_ollama_registry(progress: Callable[[str], None] | None = None) -> None:
+    """Advisory reachability check for Ollama's public registry.
 
-    Ollama keeps successfully downloaded blobs on disk, so retrying the same model
-    lets its local service reuse completed layers instead of starting from zero.
+    A 401 response from the registry root is a normal auth challenge and proves
+    that DNS/TLS/host connectivity work. Ollama can use a separate proxy setting,
+    so a failed Python probe is reported but never prevents the real local pull.
+    """
+    try:
+        response = requests.get(
+            "https://registry.ollama.ai/v2/",
+            headers={"User-Agent": "Mehdi-YouTube-AI-Studio/1.4.3"},
+            timeout=(8, 15),
+        )
+        if response.status_code >= 500:
+            raise requests.HTTPError(f"Registry returned HTTP {response.status_code}.")
+        if progress:
+            progress(
+                f"اتصال به رجیستری Ollama برقرار است (HTTP {response.status_code})؛ "
+                "دریافت مدل از سرویس محلی شروع می‌شود."
+            )
+    except requests.RequestException as exc:
+        if progress:
+            progress(
+                f"بررسی دسترسی به رجیستری موفق نبود ({exc}). "
+                "دریافت از طریق Ollama محلی امتحان می‌شود؛ اگر متوقف ماند، VPN، پراکسی، DNS و فایروال را بررسی کنید."
+            )
+
+
+def _pull_model(
+    model: str,
+    progress: Callable[[str], None] | None = None,
+    *,
+    stall_timeout_seconds: float = 120.0,
+) -> None:
+    """Pull a model with buffered NDJSON reads, a byte-progress watchdog and retries.
+
+    Ollama retains completed layers on disk. A retry therefore asks the local
+    service to reuse completed blobs rather than starting the model download over.
     """
     attempts = 3
     last_error: Exception | None = None
 
     for attempt in range(1, attempts + 1):
-        last_completed = 0
-        last_digest = ""
-        last_tick = time.monotonic()
+        layer_progress: dict[str, tuple[int, float]] = {}
+        last_any_byte_progress = time.monotonic()
         completed_successfully = False
         if progress:
-            progress(f"اتصال به Ollama برای دریافت {model}؛ تلاش {attempt} از {attempts}...")
+            progress(
+                f"اتصال به Ollama محلی برای دریافت {model}؛ تلاش {attempt} از {attempts}. "
+                "پایش پیشرفت واقعیِ بایت‌های دانلود فعال است."
+            )
 
         try:
             with requests.post(
@@ -176,11 +211,14 @@ def _pull_model(model: str, progress: Callable[[str], None] | None = None) -> No
                 except requests.HTTPError as exc:
                     status_code = getattr(getattr(exc, "response", None), "status_code", None)
                     if status_code not in (408, 429) and not (status_code is not None and status_code >= 500):
-                        raise RuntimeError(f"Ollama rejected the model download (HTTP {status_code or 'error'}): {exc}") from exc
+                        raise RuntimeError(
+                            f"Ollama rejected the model download (HTTP {status_code or 'error'}): {exc}"
+                        ) from exc
                     raise
 
-                # Avoid requests' default 512-byte buffering so progress is not held back.
-                for line in response.iter_lines(chunk_size=1, decode_unicode=True):
+                # One-byte chunks cause excessive Python/urllib3 overhead on multi-GB layers.
+                # 1 KiB retains prompt UI updates without iterating once for every response byte.
+                for line in response.iter_lines(chunk_size=1024, decode_unicode=True):
                     if not line:
                         continue
                     try:
@@ -193,35 +231,52 @@ def _pull_model(model: str, progress: Callable[[str], None] | None = None) -> No
                     status = str(item.get("status", "Downloading model"))
                     if status.strip().lower() == "success":
                         completed_successfully = True
+
                     completed = int(item.get("completed") or 0)
                     total = int(item.get("total") or 0)
                     digest = str(item.get("digest") or "")
 
-                    if progress:
-                        if total:
-                            now = time.monotonic()
-                            if digest != last_digest or completed < last_completed:
-                                last_completed = completed
-                                last_tick = now
-                                last_digest = digest
-                                speed_mib = 0.0
-                            else:
-                                elapsed = max(0.001, now - last_tick)
-                                speed_mib = max(0, completed - last_completed) / elapsed / (1024 ** 2)
-                                last_completed = completed
-                                last_tick = now
-                            percent = max(0.0, min(100.0, completed / total * 100.0))
-                            progress(
-                                f"{status}: {percent:.1f}% "
-                                f"({completed / 1024**2:.0f}/{total / 1024**2:.0f} MB) "
-                                f"— سرعت {speed_mib:.2f} MB/s"
-                            )
+                    if total and status.lower().startswith("pulling"):
+                        now = time.monotonic()
+                        previous_completed, previous_tick = layer_progress.get(digest, (0, now))
+                        if digest not in layer_progress:
+                            speed_mib = 0.0
+                            layer_progress[digest] = (completed, now)
+                            if completed > 0:
+                                last_any_byte_progress = now
+                        elif completed > previous_completed:
+                            speed_mib = (completed - previous_completed) / max(0.001, now - previous_tick) / (1024 ** 2)
+                            layer_progress[digest] = (completed, now)
+                            last_any_byte_progress = now
+                        elif completed < previous_completed:
+                            speed_mib = 0.0
+                            layer_progress[digest] = (completed, now)
+                            last_any_byte_progress = now
                         else:
-                            progress(status)
+                            speed_mib = 0.0
+
+                        stalled_for = now - last_any_byte_progress
+                        if stalled_for >= stall_timeout_seconds:
+                            layer_mb = completed / (1024 ** 2)
+                            total_mb = total / (1024 ** 2)
+                            raise requests.Timeout(
+                                f"No model bytes received for {stalled_for:.0f} seconds "
+                                f"(last layer {layer_mb:.0f}/{total_mb:.0f} MB)."
+                            )
+
+                        percent = max(0.0, min(100.0, completed / total * 100.0))
+                        downloaded_mb = sum(value[0] for value in layer_progress.values()) / (1024 ** 2)
+                        if progress:
+                            progress(
+                                f"لایه فعلی {percent:.1f}% ({completed / 1024**2:.0f}/{total / 1024**2:.0f} MB)؛ "
+                                f"مجموع لایه‌های دریافت‌شده {downloaded_mb:.0f} MB؛ سرعت {speed_mib:.2f} MB/s."
+                            )
+                    elif progress:
+                        progress(status)
 
             if completed_successfully:
                 return
-            raise requests.ConnectionError("Ollama closed the pull stream before reporting success.")
+            raise requests.ConnectionError("Ollama closed the pull stream before reporting final success.")
 
         except RuntimeError:
             raise
@@ -233,16 +288,17 @@ def _pull_model(model: str, progress: Callable[[str], None] | None = None) -> No
         if attempt < attempts:
             if progress:
                 progress(
-                    f"ارتباط دانلود قطع یا متوقف شد ({last_error}); "
-                    f"تلاش مجدد {attempt + 1} از {attempts}؛ فایل‌های دریافت‌شده حفظ می‌شوند."
+                    f"دانلود مدل متوقف یا بدون پیشرفت شده است ({last_error})؛ "
+                    f"تلاش مجدد {attempt + 1} از {attempts}. لایه‌های کامل‌شده حفظ می‌شوند."
                 )
             time.sleep(min(2 * attempt, 4))
         else:
             break
 
     raise RuntimeError(
-        f"دانلود {model} پس از {attempts} تلاش کامل نشد. "
-        f"آخرین خطای ارتباط با سرویس Ollama: {last_error}"
+        f"Could not finish downloading {model} after {attempts} attempts. "
+        f"Last Ollama/registry transfer error: {last_error}. "
+        "Check access to registry.ollama.ai plus VPN, proxy, DNS and firewall settings."
     ) from last_error
 
 
@@ -295,6 +351,7 @@ def prepare_local_ai(
     if target not in existing:
         if progress:
             progress(f"Downloading {model}; model weights are about 0.5–2.5 GB depending on the selected Qwen3 size.")
+            _probe_ollama_registry(progress)
         _pull_model(model, progress)
     else:
         if progress:

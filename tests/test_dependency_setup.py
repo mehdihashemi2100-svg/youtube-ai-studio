@@ -30,7 +30,7 @@ class FakePullResponse:
 
 
 class DependencySetupTests(unittest.TestCase):
-    def test_pull_stream_is_unbuffered_and_reports_progress_and_speed(self):
+    def test_pull_stream_reports_layer_progress_and_speed(self):
         response = FakePullResponse([
             {"status": "pulling", "digest": "layer-a", "completed": 5 * 1024**2, "total": 10 * 1024**2},
             {"status": "pulling", "digest": "layer-a", "completed": 8 * 1024**2, "total": 10 * 1024**2},
@@ -39,9 +39,37 @@ class DependencySetupTests(unittest.TestCase):
         progress = []
         with mock.patch.object(ds.requests, "post", return_value=response):
             ds._pull_model("qwen3:1.7b", progress.append)
-        self.assertEqual(response.chunk_size, 1)
+        self.assertEqual(response.chunk_size, 1024)
         self.assertTrue(any("80.0%" in item for item in progress))
         self.assertTrue(any("MB/s" in item for item in progress))
+
+    def test_pull_retries_when_same_progress_is_reported_without_new_bytes(self):
+        stalled = FakePullResponse([
+            {"status": "pulling", "digest": "layer-a", "completed": 4 * 1024**2, "total": 10 * 1024**2},
+            {"status": "pulling", "digest": "layer-a", "completed": 4 * 1024**2, "total": 10 * 1024**2},
+        ])
+        completed = FakePullResponse([{"status": "success"}])
+        progress = []
+        with (
+            mock.patch.object(ds.requests, "post", side_effect=[stalled, completed]) as post,
+            mock.patch.object(ds.time, "sleep"),
+        ):
+            ds._pull_model("qwen3:1.7b", progress.append, stall_timeout_seconds=0.000001)
+        self.assertEqual(post.call_count, 2)
+        self.assertTrue(any("تلاش مجدد 2 از 3" in item for item in progress))
+
+    def test_registry_probe_reports_reachable_auth_challenge(self):
+        response = mock.Mock(status_code=401)
+        progress = []
+        with mock.patch.object(ds.requests, "get", return_value=response):
+            ds._probe_ollama_registry(progress.append)
+        self.assertTrue(any("HTTP 401" in item and "رجیستری" in item for item in progress))
+
+    def test_registry_probe_is_advisory_when_dns_or_proxy_fails(self):
+        progress = []
+        with mock.patch.object(ds.requests, "get", side_effect=requests.ConnectionError("DNS error")):
+            ds._probe_ollama_registry(progress.append)
+        self.assertTrue(any("از طریق Ollama محلی امتحان می‌شود" in item for item in progress))
 
     def test_pull_retries_a_stream_closed_before_final_success(self):
         partial = FakePullResponse([

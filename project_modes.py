@@ -38,3 +38,12 @@ def validate_project_duration(mode: str | None, duration_minutes: int) -> None:
         raise ValueError("Project duration must be between 1 and 30 minutes.")
     if is_standalone_animation_project(mode) and duration > 3:
         raise ValueError("Full 2D animation mode is limited to 1–3 minute Shorts. Use documentary mode for longer videos.")
+
+
+def validate_project_duration_seconds(mode: str | None, duration_seconds: int) -> None:
+    """Validate the user-facing duration field, which is always expressed in seconds."""
+    seconds = int(duration_seconds)
+    if not 60 <= seconds <= 1800:
+        raise ValueError("Project duration must be between 60 and 1800 seconds.")
+    if is_standalone_animation_project(mode) and seconds > 180:
+        raise ValueError("Full 2D animation mode is limited to 60–180 seconds. Use documentary mode for longer videos.")

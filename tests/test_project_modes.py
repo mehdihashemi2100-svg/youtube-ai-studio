@@ -4,6 +4,7 @@ from project_modes import (
     DOCUMENTARY_FOOTAGE, FULL_2D_ANIMATION, DEFAULT_PROJECT_MODE,
     normalize_project_mode, uses_real_footage, allows_generated_animation_insert,
     is_standalone_animation_project, validate_project_duration,
+    validate_project_duration_seconds,
 )
 import app
 
@@ -31,6 +32,18 @@ class ProjectModeTests(unittest.TestCase):
         source = inspect.getsource(app.render_project)
         self.assertNotIn('render_2d_video', source)
         self.assertNotIn('render_full_2d_project', source)
+
+    def test_second_based_duration_limits(self):
+        validate_project_duration_seconds(DOCUMENTARY_FOOTAGE, 60)
+        validate_project_duration_seconds(DOCUMENTARY_FOOTAGE, 1800)
+        with self.assertRaises(ValueError):
+            validate_project_duration_seconds(DOCUMENTARY_FOOTAGE, 59)
+        with self.assertRaises(ValueError):
+            validate_project_duration_seconds(DOCUMENTARY_FOOTAGE, 1801)
+        validate_project_duration_seconds(FULL_2D_ANIMATION, 60)
+        validate_project_duration_seconds(FULL_2D_ANIMATION, 180)
+        with self.assertRaises(ValueError):
+            validate_project_duration_seconds(FULL_2D_ANIMATION, 181)
 
     def test_2d_short_duration_is_limited(self):
         validate_project_duration(FULL_2D_ANIMATION, 1)
