@@ -233,6 +233,11 @@ jobs:
             throw "Silent installation failed with exit code $($installer.ExitCode)."
           }
           $appExe = Join-Path $installDir 'YouTubeAIStudio.exe'
+          $installedExeBytes = (Get-Item $appExe).Length
+          Write-Host "Installed launcher EXE size: $installedExeBytes bytes."
+          if ($installedExeBytes -gt 100MB) {
+            throw "Installed launcher EXE is too large ($installedExeBytes bytes); the one-folder runtime was embedded instead of collected."
+          }
           $uninstaller = Join-Path $installDir 'unins000.exe'
           if (!(Test-Path $appExe)) { throw 'Installed application executable is missing.' }
           if (!(Test-Path $uninstaller)) { throw 'Inno Setup uninstaller was not created.' }
@@ -356,6 +361,11 @@ jobs:
           $lines | Set-Content -Encoding UTF8 $diagnostics
           if (Test-Path 'SYSTEM_CHECK_REPORT.txt') {
             Get-Content 'SYSTEM_CHECK_REPORT.txt' | Add-Content -Encoding UTF8 $diagnostics
+          }
+          $startupMetrics = Join-Path $env:RUNNER_TEMP 'mehdi-studio-startup-metrics.json'
+          if (Test-Path $startupMetrics) {
+            Add-Content -Encoding UTF8 $diagnostics '--- GUI STARTUP METRICS ---'
+            Get-Content $startupMetrics | Add-Content -Encoding UTF8 $diagnostics
           }
           if (Test-Path 'installer_output') {
             Get-ChildItem 'installer_output' -File -ErrorAction SilentlyContinue |
