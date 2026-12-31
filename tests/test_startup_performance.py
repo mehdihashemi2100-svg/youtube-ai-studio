@@ -33,7 +33,7 @@ class StartupPerformanceTests(unittest.TestCase):
             app_dir = Path(temp_dir)
             internal_dir = app_dir / "_internal"
             internal_dir.mkdir()
-            (app_dir / "VERSION.txt").write_text("9.8.7\\n", encoding="utf-8")
+            (app_dir / "VERSION.txt").write_text("9.8.7\n", encoding="utf-8")
             with (
                 mock.patch.object(module.sys, "_MEIPASS", str(internal_dir), create=True),
                 mock.patch.object(module.sys, "executable", str(app_dir / "MehdiSmartStudio.exe")),
