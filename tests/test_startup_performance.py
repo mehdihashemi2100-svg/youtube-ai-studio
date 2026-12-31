@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import subprocess
 import sys
 import unittest
@@ -12,6 +13,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class StartupPerformanceTests(unittest.TestCase):
+    def test_launcher_version_matches_version_file(self):
+        spec = importlib.util.spec_from_file_location("studio_launcher", ROOT / "launcher.py")
+        self.assertIsNotNone(spec)
+        module = importlib.util.module_from_spec(spec)
+        self.assertIsNotNone(spec.loader)
+        spec.loader.exec_module(module)
+        expected = (ROOT / "VERSION.txt").read_text(encoding="utf-8-sig").strip()
+        self.assertEqual(module.APP_VERSION, expected)
+
     def test_importing_the_gui_does_not_load_research_or_media_engines(self):
         code = (
             "import sys; import app; "
