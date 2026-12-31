@@ -33,8 +33,9 @@ a = Analysis(
     noarchive=False,
 )
 pyz = PYZ(a.pure)
+# One-folder worker: keep Python extensions and DLLs in the collected _internal folder.
 exe = EXE(
-    pyz, a.scripts, a.binaries, a.datas, [],
+    pyz, a.scripts, [],
     name="KokoroWorker",
     debug=False,
     bootloader_ignore_signals=False,
@@ -46,5 +47,6 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    exclude_binaries=True,
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="KokoroWorker")
