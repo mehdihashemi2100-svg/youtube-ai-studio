@@ -95,8 +95,11 @@ a = Analysis(['launcher.py'], pathex=[str(root)], binaries=binaries, datas=datas
              excludes=['matplotlib', 'torch', 'tensorflow', 'piper', 'onnxruntime'], noarchive=False)
 pyz = PYZ(a.pure)
 app_icon = root / 'assets' / 'app_icon.ico'
-exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name='YouTubeAIStudio', debug=False,
+# This is a one-folder build. Keep DLLs and data beside the EXE in _internal;
+# embedding them in the EXE as well creates a huge duplicate PKG and slows launch.
+exe = EXE(pyz, a.scripts, [], name='YouTubeAIStudio', debug=False,
           bootloader_ignore_signals=False, strip=False, upx=False, console=False,
           disable_windowed_traceback=False, argv_emulation=False, target_arch=None,
-          codesign_identity=None, entitlements_file=None, icon=str(app_icon) if app_icon.is_file() else None)
+          codesign_identity=None, entitlements_file=None, icon=str(app_icon) if app_icon.is_file() else None,
+          exclude_binaries=True)
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='YouTubeAIStudio')

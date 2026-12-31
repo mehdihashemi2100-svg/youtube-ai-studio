@@ -31,7 +31,7 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 [Files]
 Source: "dist\YouTubeAIStudio\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\YouTubeAIStudio.exe"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\YouTubeAIStudio.exe"; Tasks: desktopicon
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\YouTubeAIStudio.exe"; IconFilename: "{app}\_internal\assets\app_icon.ico"; IconIndex: 0
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\YouTubeAIStudio.exe"; IconFilename: "{app}\_internal\assets\app_icon.ico"; IconIndex: 0; Tasks: desktopicon
 [Run]
 Filename: "{app}\YouTubeAIStudio.exe"; Description: "Launch Mehdi Smart Studio"; Flags: nowait postinstall skipifsilent

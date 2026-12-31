@@ -1,22 +1,10 @@
-گزارش آزمون — استودیوی هوشمند مهدی 1.4.1
+گزارش آزمون — Mehdi Smart Studio 1.4.8
 
-وضعیت: تغییرات در شاخهٔ مستقل برای اجرای CI ویندوز آماده شده‌اند؛ نتیجهٔ PASS تنها پس از اجرای workflow ثبت می‌شود.
+وضعیت: در انتظار Windows CI.
 
-آزمون‌های اضافه/به‌روزشده:
-- تشخیص cue روایی Anime Story برای reveal، warning و question و تفاوت فریم در طول زمان.
-- ترکیب تطابق واژگانی با Vision Score و امتیاز کامل‌بودن فرادادهٔ فوتیج.
-- رد مجوزهای NC/ND/SA، CC BY بدون سازنده، نبود صفحهٔ آیتم و تطبیق وضعیت NASA/DVIDS با منبع و صفحهٔ مجوز.
-- تشخیص خطاهای API، فوتیج، RAM و رندر؛ ساخت پیام فارسی با مرحلهٔ ناموفق و ذخیرهٔ ERROR_LOG.txt.
-
-گیت‌های لازم:
-1. اجرای کامل run_ci_tests.py --unit-and-2d-only.
-2. تست رندر مستند با فوتیج و منابع متعدد.
-3. رندر بسته‌بندی‌شدهٔ HyperFrames.
-4. WAV واقعی Kokoro AF Heart و Piper و timestamp کلمه‌ای Whisper.
-5. Setup، نصب بی‌صدا، اجرای GUI و حذف نصب.
-6. تأیید Build Manifest و SHA-256.
-
-محدودیت‌ها:
-- Anime Story رندرر سبک procedural است؛ نه ریگ فریم‌به‌فریم حرفه‌ای یا lip-sync دقیق.
-- policy حقوقی صرفاً screening فراداده است و تضمین حقوقی یا جلوگیری قطعی از Content ID نیست.
-- آزمون CI جای آزمایش واقعی منابع RAM/GPU روی کامپیوتر کاربر را نمی‌گیرد.
+تست‌های اضافه:
+- هر سه spec مربوط به برنامه، Piper و Kokoro باید از الگوی one-folder استفاده کنند: exclude_binaries=True و انتقال binaries/datas به COLLECT.
+- Build باید اگر EXE اصلی یا Worker بیش از ۱۰۰MB باشد شکست بخورد.
+- اندازهٔ فایل‌های اجرایی در Build Manifest ذخیره می‌شود.
+- تست نصب زمان واقعی process-to-main-window-ready را بررسی می‌کند و از زنده‌ماندن سادهٔ process نتیجه نمی‌گیرد.
+- بررسی ICO/PNG، شناسهٔ ویندوز، iconbitmap/iconphoto و منبع آیکون میان‌برها.

@@ -1,4 +1,4 @@
-# Mehdi Smart Studio 1.4.7
+# Mehdi Smart Studio 1.4.8
 
 Windows x64 desktop application for researching and producing English-language technology videos, with a separate 2D animation mode and Persian user interface.
 
@@ -62,9 +62,9 @@ Windows x64 desktop application for researching and producing English-language t
 - **Auto** (default): Qwen selects one of the three visual styles after considering the topic, research and story.
 - **Sketchbook:** hand-drafted notebook/illustration look.
 - **Cinematic:** dramatic contrast and cinematic color treatment.
-- **Anime Story:** the recurring anime-inspired host changes gesture and expression for reveal, warning, comparison and question beats; camera push, panel borders, radial accents and short story callouts reinforce the beat.
+- **Anime / Motion Comic:** the recurring anime-inspired host changes gesture and expression for reveal, warning, comparison and question beats; camera push, panel borders, radial accents and short story callouts reinforce the beat.
 - Clean Editorial, Technical Blueprint and Character Cartoon are not part of the final selector.
-- Anime Story uses a lightweight procedural Pillow renderer with beat-aware gestures, expressions and motion-comic framing. It is not a professional frame-by-frame anime rig, and mouth movement is approximate rather than word-aligned lip sync.
+- Anime / Motion Comic uses a lightweight procedural Pillow renderer with beat-aware gestures, expressions and motion-comic framing. It is not a professional frame-by-frame anime rig, and mouth movement is approximate rather than word-aligned lip sync.
 
 ## Narration and captions
 - **Default voice:** Kokoro AF Heart (af_heart), using the compact int8 ONNX model.
@@ -89,7 +89,7 @@ The product name shown by the app window, header, installer, Start Menu and desk
 ## Release status
 The product's Persian name is «استودیوی هوشمند مهدی». The approved icon artwork says YOUTUBE AI STUDIO; the Windows build generates a multi-size ICO from the source image.
 
-Version 1.4.7 is under Windows CI validation on the active feature branch. It is not a final installer until the complete test suite, documentary render tests, packaged HyperFrames render, Kokoro and Piper WAV checks, Whisper word timestamps, YouTube Publishing Center dependency/package checks, Setup build, silent install, GUI startup, and uninstall all pass.
+Version 1.4.8 adds an instrumented GUI-ready startup check and explicit Windows icon identity. Release status is published only after the Windows build, voice/render smoke checks, timed GUI startup, silent install, and uninstall pass.
 
 ## Diagnostics
 - Pipeline failures include the failed stage, likely cause and Persian recovery steps. The redacted technical traceback is retained in `ERROR_LOG.txt` inside the project folder.

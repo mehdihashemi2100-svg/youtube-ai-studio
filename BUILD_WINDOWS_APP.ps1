@@ -123,18 +123,31 @@ Write-Host "HyperFrames runtime smoke test passed ($HfSmokeBytes bytes; Node $Hf
 Write-Host '[5/8] Building the separate PiperWorker...' -ForegroundColor Cyan
 & $Python -m PyInstaller --noconfirm --clean (Join-Path $Root 'PiperWorker.spec')
 if ($LASTEXITCODE -ne 0) { throw 'PiperWorker PyInstaller build failed.' }
-if (-not (Test-Path (Join-Path $Root 'dist\PiperWorker\PiperWorker.exe'))) { throw 'PiperWorker.exe was not generated.' }
+$PiperWorkerExe = Join-Path $Root 'dist\PiperWorker\PiperWorker.exe'
+if (-not (Test-Path $PiperWorkerExe)) { throw 'PiperWorker.exe was not generated.' }
+if ((Get-Item $PiperWorkerExe).Length -gt 100MB) {
+  throw "PiperWorker.exe is unexpectedly large ($((Get-Item $PiperWorkerExe).Length) bytes). A one-folder worker must keep dependencies outside the EXE."
+}
 
 Write-Host '[5b/8] Building the separate Kokoro AF Heart worker...' -ForegroundColor Cyan
 & $Python -m PyInstaller --noconfirm --clean (Join-Path $Root 'KokoroWorker.spec')
 if ($LASTEXITCODE -ne 0) { throw 'KokoroWorker PyInstaller build failed.' }
-if (-not (Test-Path (Join-Path $Root 'dist\KokoroWorker\KokoroWorker.exe'))) { throw 'KokoroWorker.exe was not generated.' }
+$KokoroWorkerExe = Join-Path $Root 'dist\KokoroWorker\KokoroWorker.exe'
+if (-not (Test-Path $KokoroWorkerExe)) { throw 'KokoroWorker.exe was not generated.' }
+if ((Get-Item $KokoroWorkerExe).Length -gt 100MB) {
+  throw "KokoroWorker.exe is unexpectedly large ($((Get-Item $KokoroWorkerExe).Length) bytes). A one-folder worker must keep dependencies outside the EXE."
+}
 
 Write-Host '[6/8] Building the GUI with private Python and HyperFrames runtimes...' -ForegroundColor Cyan
 & $Python -m PyInstaller --noconfirm --clean (Join-Path $Root 'YouTubeAIStudio.spec')
 if ($LASTEXITCODE -ne 0) { throw 'Main application PyInstaller build failed.' }
 $AppDist = Join-Path $Root 'dist\YouTubeAIStudio'
-if (-not (Test-Path (Join-Path $AppDist 'YouTubeAIStudio.exe'))) { throw 'Main application executable was not generated.' }
+$MainAppExe = Join-Path $AppDist 'YouTubeAIStudio.exe'
+if (-not (Test-Path $MainAppExe)) { throw 'Main application executable was not generated.' }
+$MainAppExeBytes = (Get-Item $MainAppExe).Length
+if ($MainAppExeBytes -gt 100MB) {
+  throw "YouTubeAIStudio.exe is unexpectedly large ($MainAppExeBytes bytes). This is a one-folder build; dependencies must live in _internal, not inside the launcher EXE."
+}
 # PyInstaller 6+ stores collected data/binaries under _internal; RESOURCE_DIR in app.py points there.
 $ResourceDist = Join-Path $AppDist '_internal'
 if (-not (Test-Path $ResourceDist)) { $ResourceDist = $AppDist }
@@ -209,8 +222,11 @@ $ManifestLines = @(
   "File: $(Split-Path -Leaf $Setup)",
   "Size bytes: $((Get-Item $Setup).Length)",
   "Setup SHA256: $((Get-FileHash -Algorithm SHA256 $Setup).Hash)",
-  "Main EXE SHA256: $((Get-FileHash -Algorithm SHA256 (Join-Path $AppDist 'YouTubeAIStudio.exe')).Hash)",
+  "Main EXE size bytes: $MainAppExeBytes",
+  "Main EXE SHA256: $((Get-FileHash -Algorithm SHA256 $MainAppExe).Hash)",
+  "PiperWorker EXE size bytes: $((Get-Item (Join-Path $ResourceDist 'piper_worker\PiperWorker.exe')).Length)",
   "PiperWorker SHA256: $((Get-FileHash -Algorithm SHA256 $WorkerExe).Hash)",
+  "KokoroWorker EXE size bytes: $((Get-Item (Join-Path $ResourceDist 'kokoro_worker\KokoroWorker.exe')).Length)",
   "KokoroWorker SHA256: $((Get-FileHash -Algorithm SHA256 $KokoroWorkerExe).Hash)",
   "Kokoro AF Heart: downloaded after install from official kokoro-onnx model-files-v1.1 release; model SHA256 verified in-app",
   "Piper voice: installed after Setup from the in-app downloader or official links in VOICE_INSTALL_GUIDE_FA.txt",

@@ -108,7 +108,9 @@ jobs:
           if (!(Test-Path $resourceDist)) { $resourceDist = $appDist }
           $hooksPath = Join-Path $resourceDist 'hooks.json'
           $glossaryPath = Join-Path $resourceDist 'pronunciation_dictionary.json'
-          foreach ($asset in @($hooksPath, $glossaryPath)) {
+          $iconIcoPath = Join-Path $resourceDist 'assets\app_icon.ico'
+          $iconPngPath = Join-Path $resourceDist 'assets\app_icon.png'
+          foreach ($asset in @($hooksPath, $glossaryPath, $iconIcoPath, $iconPngPath)) {
             if (!(Test-Path $asset)) { throw "Required root-level JSON resource is missing: $asset" }
           }
           $hooks = Get-Content $hooksPath -Raw | ConvertFrom-Json
@@ -231,14 +233,53 @@ jobs:
             throw "Silent installation failed with exit code $($installer.ExitCode)."
           }
           $appExe = Join-Path $installDir 'YouTubeAIStudio.exe'
+          $installedExeBytes = (Get-Item $appExe).Length
+          Write-Host "Installed launcher EXE size: $installedExeBytes bytes."
+          if ($installedExeBytes -gt 100MB) {
+            throw "Installed launcher EXE is too large ($installedExeBytes bytes); the one-folder runtime was embedded instead of collected."
+          }
           $uninstaller = Join-Path $installDir 'unins000.exe'
           if (!(Test-Path $appExe)) { throw 'Installed application executable is missing.' }
           if (!(Test-Path $uninstaller)) { throw 'Inno Setup uninstaller was not created.' }
+          $startupMetrics = Join-Path $env:RUNNER_TEMP 'mehdi-studio-startup-metrics.json'
+          Remove-Item $startupMetrics -Force -ErrorAction SilentlyContinue
+          $env:MEHDI_STUDIO_STARTUP_METRICS = $startupMetrics
+          $startupWatch = [System.Diagnostics.Stopwatch]::StartNew()
           $appProcess = Start-Process -FilePath $appExe -WorkingDirectory $installDir -PassThru
-          Start-Sleep -Seconds 15
-          $appProcess.Refresh()
-          if ($appProcess.HasExited) { throw "The installed GUI exited during startup (exit code $($appProcess.ExitCode))." }
+          $startupDeadline = [DateTime]::UtcNow.AddSeconds(35)
+          $startupReport = $null
+          while ([DateTime]::UtcNow -lt $startupDeadline) {
+            Start-Sleep -Milliseconds 100
+            $appProcess.Refresh()
+            if ($appProcess.HasExited) {
+              throw "The installed GUI exited before reporting its main window (exit code $($appProcess.ExitCode))."
+            }
+            if (Test-Path $startupMetrics) {
+              try {
+                $startupReport = Get-Content $startupMetrics -Raw | ConvertFrom-Json
+                if ($startupReport.status -eq 'ready') { break }
+                if ($startupReport.status -eq 'error') { throw "Startup failed: $($startupReport.error)" }
+              } catch {
+                if ($_.Exception.Message -like 'Startup failed:*') { throw }
+              }
+            }
+          }
+          if (!$startupReport -or $startupReport.status -ne 'ready') {
+            throw "The app process survived but the main GUI did not become ready within 35 seconds. Diagnostics: $startupMetrics"
+          }
+          $startupWatch.Stop()
+          $processReadySeconds = $startupReport.timings_seconds.process_start_to_main_window_ready
+          if ($null -eq $processReadySeconds) {
+            throw "Windows process-creation timing is unavailable in the installed app diagnostics."
+          }
+          $processReadySeconds = [double]$processReadySeconds
+          $externalReadySeconds = [Math]::Round($startupWatch.Elapsed.TotalSeconds, 3)
+          Write-Host "Main GUI ready: external process-to-window $externalReadySeconds s; native process age $processReadySeconds s; app import $($startupReport.timings_seconds.app_import_seconds)s; UI build $($startupReport.timings_seconds.gui_build_seconds)s."
+          if ($externalReadySeconds -gt 20 -or $processReadySeconds -gt 20) {
+            throw "Startup regression: process-to-main-window readiness was $externalReadySeconds s externally and $processReadySeconds s natively (limit 20 seconds on the Windows CI runner)."
+          }
           Stop-Process -Id $appProcess.Id -Force
+          Remove-Item Env:MEHDI_STUDIO_STARTUP_METRICS -ErrorAction SilentlyContinue
           Wait-Process -Id $appProcess.Id -ErrorAction SilentlyContinue
           $remove = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($remove.ExitCode)." }
@@ -320,6 +361,11 @@ jobs:
           $lines | Set-Content -Encoding UTF8 $diagnostics
           if (Test-Path 'SYSTEM_CHECK_REPORT.txt') {
             Get-Content 'SYSTEM_CHECK_REPORT.txt' | Add-Content -Encoding UTF8 $diagnostics
+          }
+          $startupMetrics = Join-Path $env:RUNNER_TEMP 'mehdi-studio-startup-metrics.json'
+          if (Test-Path $startupMetrics) {
+            Add-Content -Encoding UTF8 $diagnostics '--- GUI STARTUP METRICS ---'
+            Get-Content $startupMetrics | Add-Content -Encoding UTF8 $diagnostics
           }
           if (Test-Path 'installer_output') {
             Get-ChildItem 'installer_output' -File -ErrorAction SilentlyContinue |
